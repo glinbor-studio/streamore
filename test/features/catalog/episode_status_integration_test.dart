@@ -185,7 +185,7 @@ void main() {
   ) async {
     _tallScreen(tester);
     final repo = DemoCatalogRepository(
-      () => Future.value(File('assets/demo/demo.json').readAsStringSync()),
+      () => Future.syncValue(File('assets/demo/demo.json').readAsStringSync()),
     );
     final series = (await repo.series()).first;
     final detail = await repo.seriesDetail(series);
@@ -230,7 +230,7 @@ void main() {
       overrides: [
         progressRepositoryProvider.overrideWithValue(
           PrefsProgressRepository(
-            reader: () => Future.value(
+            reader: () => Future.syncValue(
               jsonEncode([
                 _progress(
                   key: 'episode:1',
