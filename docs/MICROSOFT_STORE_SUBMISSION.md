@@ -82,15 +82,15 @@ Los avisos sobre Bulgaria/euro y tablas de conversión no afectan porque el prec
 |---|---|
 | Categoría | **Fotos y vídeo** → subcategoría **Reproductores de vídeo / Vídeo**. Si no aparece, *Entretenimiento*. |
 | Categoría secundaria | Vacía. |
-| URL de directiva de privacidad | `https://github.com/Glinbor10/streamore/blob/main/docs/PRIVACY.md` |
+| URL de directiva de privacidad | `https://github.com/glinbor/streamore/blob/main/docs/PRIVACY.md` |
 | ¿Accede/recopila/transmite información personal? | **Sí** → solo **credenciales de inicio de sesión / información de cuenta**. Explicar que se guardan solo en el dispositivo y se envían únicamente al servidor elegido por el usuario. |
-| Support info → Sitio web | `https://github.com/Glinbor10/streamore/issues` |
+| Support info → Sitio web | `https://github.com/glinbor/streamore/issues` |
 | Teléfono / dirección | Vacío (opcional). |
 | Modo de presentación (Mixed Reality) | **No**; la app es 2D. No marcas "Sentado y de pie" ni "Todas las experiencias". |
 | Declaraciones de producto | Todas sin marcar. |
 | Requisitos de sistema | Todo **No especificado** (o celda vacía si no existe esa opción). No marcar teclado/ratón como obligatorio: provoca avisos de incompatibilidad. |
 
-**Trampa ya detectada:** Partner Center rechaza `https://raw.githubusercontent.com/Glinbor10/streamore/main/docs/PRIVACY.md` con *"La URL de privacidad no es una URL válida"*, aunque responda 200 `text/plain`. Usar la URL `github.com/.../blob/...` (`text/html`) y pegarla **sin espacios ni saltos de línea**.
+**Trampa ya detectada:** Partner Center rechaza `https://raw.githubusercontent.com/glinbor/streamore/main/docs/PRIVACY.md` con *"La URL de privacidad no es una URL válida"*, aunque responda 200 `text/plain`. Usar la URL `github.com/.../blob/...` (`text/html`) y pegarla **sin espacios ni saltos de línea**.
 
 ### 2.4 Clasificación por edades (IARC)
 
@@ -209,9 +209,9 @@ The app only connects to an Xtream server explicitly entered by the user. No ser
 - runFullTrust is required because playback uses the Win32 media_kit/libmpv engine and credentials use the Windows Credential Manager.
 - Some Xtream providers only offer plain HTTP; the app allows the user to configure such a server. Traffic goes directly to the server the user chose.
 
-Privacy policy: https://github.com/Glinbor10/streamore/blob/main/docs/PRIVACY.md
+Privacy policy: https://github.com/glinbor/streamore/blob/main/docs/PRIVACY.md
 
-Contact: GitHub → Security tab → Report a vulnerability, https://github.com/Glinbor10/streamore
+Contact: GitHub → Security tab → Report a vulnerability, https://github.com/glinbor/streamore
 ```
 
 Fuente canónica en el repo: `docs/CERTIFICATION_NOTES.md` (actualizar la línea de privacidad si se cambia la URL).
@@ -312,7 +312,7 @@ Los botones de episodios indican a qué episodio vas y se ocultan al reproducir.
 
 | Síntoma | Causa | Solución |
 |---|---|---|
-| *"La URL de privacidad no es una URL válida"* | Partner Center rechaza `raw.githubusercontent.com` (`text/plain`); además había un espacio delante. | Usar `https://github.com/Glinbor10/streamore/blob/main/docs/PRIVACY.md` (`text/html`), sin espacios. |
+| *"La URL de privacidad no es una URL válida"* | Partner Center rechaza `raw.githubusercontent.com` (`text/plain`); además había un espacio delante. | Usar `https://github.com/glinbor/streamore/blob/main/docs/PRIVACY.md` (`text/html`), sin espacios. |
 | Captura rechazada por tamaño | El test genera 1280 × 800. | Copia local del test con `Size(1366, 768)`. |
 | `flutter run -d windows` falla con *"An Application Control policy…"* | Smart App Control está `On`; el `.exe`/`setup.exe` sin firmar se bloquea. | **No desactivar SAC.** Seguir `docs/WINDOWS_QA.md`: VM desechable para el día a día y paquete firmado de Store para preproducción. |
 | Login 403 con el proveedor | El servidor bloqueaba el User-Agent `IPTVSmartersPlayer`. | User-Agent `okhttp/4.12.0` en `lib/shared/user_agent_client.dart` (PR #27). |
