@@ -7,7 +7,7 @@ import 'package:streamora/features/player/domain/playback.dart';
 
 void main() {
   final repo = DemoCatalogRepository(
-    () => Future.value(File('assets/demo/demo.json').readAsStringSync()),
+    () => Future.syncValue(File('assets/demo/demo.json').readAsStringSync()),
   );
 
   test('movie target uses the repository url and a progress key', () async {

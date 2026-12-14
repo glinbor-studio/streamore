@@ -10,7 +10,8 @@ import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 class _DatedRepository extends DemoCatalogRepository {
   new()
     : super(
-        () => Future.value(File('assets/demo/demo.json').readAsStringSync()),
+        () =>
+            Future.syncValue(File('assets/demo/demo.json').readAsStringSync()),
       );
 
   @override

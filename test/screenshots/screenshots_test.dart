@@ -51,7 +51,7 @@ Future<void> _loadFonts(WidgetTester tester) async {
     final loader = FontLoader(family);
     for (final n in names) {
       final bytes = find(n).readAsBytesSync();
-      loader.addFont(Future.value(ByteData.sublistView(bytes)));
+      loader.addFont(Future.syncValue(ByteData.sublistView(bytes)));
     }
     await loader.load();
   }
@@ -109,7 +109,7 @@ Future<void> _pump(
           libraryRepositoryProvider.overrideWithValue(library),
         progressRepositoryProvider.overrideWithValue(
           PrefsProgressRepository(
-            reader: () => Future.value(_seededProgress()),
+            reader: () => Future.syncValue(_seededProgress()),
             writer: (_) => Future.value(),
           ),
         ),
@@ -121,8 +121,9 @@ Future<void> _pump(
         ),
         catalogRepositoryProvider.overrideWithValue(
           DemoCatalogRepository(
-            () =>
-                Future.value(File('assets/demo/demo.json').readAsStringSync()),
+            () => Future.syncValue(
+              File('assets/demo/demo.json').readAsStringSync(),
+            ),
           ),
         ),
       ],
@@ -449,7 +450,7 @@ void _librarySuite(String platform, Size size, double dpr) {
       size,
       dpr,
       library: PrefsLibraryRepository(
-        reader: () => Future.value(_seededLibrary(withItems: withItems)),
+        reader: () => Future.syncValue(_seededLibrary(withItems: withItems)),
         writer: (_) => Future.value(),
       ),
     );
