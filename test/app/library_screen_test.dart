@@ -161,7 +161,7 @@ LibraryItem _movie(int id, String folderId, int addedAtMs) => LibraryItem(
 
 void main() {
   final demo = DemoCatalogRepository(
-    () => Future.value(File('assets/demo/demo.json').readAsStringSync()),
+    () => Future.syncValue(File('assets/demo/demo.json').readAsStringSync()),
   );
 
   Future<_Repo> pumpLibrary(

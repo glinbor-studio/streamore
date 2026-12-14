@@ -34,8 +34,9 @@ Future<void> pumpApp(
         authRepositoryProvider.overrideWithValue(repo),
         catalogRepositoryProvider.overrideWithValue(
           DemoCatalogRepository(
-            () =>
-                Future.value(File('assets/demo/demo.json').readAsStringSync()),
+            () => Future.syncValue(
+              File('assets/demo/demo.json').readAsStringSync(),
+            ),
           ),
         ),
       ],
