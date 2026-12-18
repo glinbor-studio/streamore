@@ -52,6 +52,7 @@ class _MoviesContent extends ConsumerWidget {
     );
 
     return CustomScrollView(
+      scrollCacheExtent: const ScrollCacheExtent.viewport(1),
       slivers: [
         const SliverToBoxAdapter(child: TopPad()),
         SliverToBoxAdapter(

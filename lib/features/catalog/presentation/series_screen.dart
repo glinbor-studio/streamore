@@ -44,6 +44,7 @@ class _SeriesContent extends ConsumerWidget {
     final filtered = ref.watch(filteredSeriesProvider).value ?? const [];
 
     return CustomScrollView(
+      scrollCacheExtent: const ScrollCacheExtent.viewport(1),
       slivers: [
         const SliverToBoxAdapter(child: TopPad()),
         SliverToBoxAdapter(
