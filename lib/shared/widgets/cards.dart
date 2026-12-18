@@ -82,6 +82,28 @@ class PosterCard extends StatelessWidget {
                             child: _Badge(label: badge!),
                           ),
                         if (progress != null)
+                          // Says that a tap resumes playback right away.
+                          const Center(
+                            key: Key('resume-mark'),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Color(0x99000000),
+                                shape: BoxShape.circle,
+                                border: Border.fromBorderSide(
+                                  BorderSide(color: Colors.white70, width: 1.5),
+                                ),
+                              ),
+                              child: Padding(
+                                padding: EdgeInsets.all(10),
+                                child: Icon(
+                                  Icons.play_arrow_rounded,
+                                  color: Colors.white,
+                                  size: 30,
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (progress != null)
                           Positioned(
                             left: 0,
                             right: 0,

@@ -34,4 +34,30 @@ void main() {
     expect(title - cardLeft, greaterThanOrEqualTo(4));
     expect(subtitle - cardLeft, greaterThanOrEqualTo(4));
   });
+
+  for (final (progress, shown) in [(0.4, true), (null, false)]) {
+    testWidgets('a resume play mark shows only with progress ($progress)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: Center(
+              child: PosterCard(
+                title: 'Sintel',
+                progress: progress,
+                onTap: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.byKey(const Key('resume-mark')),
+        shown ? findsOneWidget : findsNothing,
+      );
+    });
+  }
 }
