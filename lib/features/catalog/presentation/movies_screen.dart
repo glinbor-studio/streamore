@@ -93,10 +93,7 @@ class _MoviesContent extends ConsumerWidget {
               return PosterCard(
                 title: m.title,
                 imageUrl: m.posterUrl,
-                subtitle: [
-                  if (m.year != null) m.year!,
-                  if (m.rating != null) '${m.rating!.toStringAsFixed(1)}/10',
-                ].join('  ·  '),
+                subtitle: posterSubtitle(year: m.year, rating: m.rating),
                 onTap: () => open(m),
               );
             },

@@ -25,6 +25,17 @@ class _Repository extends DemoCatalogRepository {
   ];
 }
 
+class _Source implements TrendingSource {
+  @override
+  Future<List<TrendingTitle>> movies() async => const [
+    TrendingTitle(tmdbId: 1, rank: 0, title: 'Film 3', year: 2024),
+    TrendingTitle(tmdbId: 2, rank: 1, title: 'Film 7', year: 2024),
+  ];
+
+  @override
+  Future<List<TrendingTitle>> series() async => const [];
+}
+
 /// Pumps the movies screen in a [width] x [height] window, beside a
 /// [sidebar]-wide panel that stands for the navigation rail.
 Future<void> _pump(
@@ -58,6 +69,11 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+Finder _rowCards() => find.descendant(
+  of: find.byKey(const Key('trending-row')),
+  matching: find.byType(PosterCard),
+);
+
 Finder _gridCards() => find.descendant(
   of: find.byType(SliverGrid),
   matching: find.byType(PosterCard),
@@ -78,5 +94,31 @@ void main() {
 
     final card = tester.getSize(_gridCards().first).width;
     expect(card, closeTo(posterCardWidth(700), 0.5));
+  });
+
+  for (final (name, width, sidebar) in [
+    ('phone', 411.0, 0.0),
+    ('wide window with a rail', 1600.0, 240.0),
+  ]) {
+    testWidgets('row cards match the grid cards on a $name', (tester) async {
+      await _pump(tester, width: width, sidebar: sidebar, source: _Source());
+
+      expect(
+        tester.getSize(_rowCards().first),
+        tester.getSize(_gridCards().first),
+      );
+    });
+  }
+
+  testWidgets('row cards show year and rating like the grid', (tester) async {
+    await _pump(tester, source: _Source());
+
+    expect(
+      find.descendant(
+        of: _rowCards().first,
+        matching: find.text('2024  ·  7.0/10'),
+      ),
+      findsOneWidget,
+    );
   });
 }

@@ -127,6 +127,12 @@ class DomainCategoryChips extends StatelessWidget {
   );
 }
 
+/// Line under a catalog poster: year and rating, when known.
+String posterSubtitle({String? year, double? rating}) => [
+  if (year != null && year.isNotEmpty) year,
+  if (rating != null) '${rating.toStringAsFixed(1)}/10',
+].join('  ·  ');
+
 /// Widest a channel column may be, from the window [width].
 double channelGridExtent(double width) =>
     (width / 6).clamp(220, 320).toDouble();

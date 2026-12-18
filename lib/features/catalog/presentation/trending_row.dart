@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
+import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/movie_detail_screen.dart';
 import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
@@ -42,12 +43,13 @@ class TrendingMoviesRow extends ConsumerWidget {
     final movies = ref.watch(trendingMoviesProvider).value ?? const <Movie>[];
     return _TrendingRow(
       count: movies.length,
-      card: (i) {
+      card: (i, width) {
         final m = movies[i];
         return PosterCard(
           title: m.title,
           imageUrl: m.posterUrl,
-          subtitle: m.year,
+          width: width,
+          subtitle: posterSubtitle(year: m.year, rating: m.rating),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => MovieDetailScreen(movie: m),
@@ -69,12 +71,13 @@ class TrendingSeriesRow extends ConsumerWidget {
     final series = ref.watch(trendingSeriesProvider).value ?? const <Series>[];
     return _TrendingRow(
       count: series.length,
-      card: (i) {
+      card: (i, width) {
         final s = series[i];
         return PosterCard(
           title: s.title,
           imageUrl: s.coverUrl,
-          subtitle: s.year,
+          width: width,
+          subtitle: posterSubtitle(year: s.year, rating: s.rating),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => SeriesDetailScreen(series: s),
@@ -90,7 +93,7 @@ class _TrendingRow extends StatelessWidget {
   const new({required this.count, required this.card});
 
   final int count;
-  final Widget Function(int index) card;
+  final Widget Function(int index, double width) card;
 
   @override
   Widget build(BuildContext context) {
@@ -99,10 +102,10 @@ class _TrendingRow extends StatelessWidget {
       key: const Key('trending-row'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionRow(
+        PosterRow(
           title: 'Tendencias',
           itemCount: count,
-          itemBuilder: (_, i) => card(i),
+          itemBuilder: (_, i, width) => card(i, width),
         ),
         Padding(
           padding: const EdgeInsets.only(left: 8),

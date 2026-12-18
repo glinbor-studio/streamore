@@ -133,6 +133,41 @@ class SectionRow extends StatelessWidget {
   }
 }
 
+/// [SectionRow] of poster cards as wide as the cards of a poster grid in the
+/// same space, so rows and grid line up.
+class PosterRow extends StatelessWidget {
+  /// Creates a row of [itemCount] cards; [itemBuilder] gets the card width.
+  const new({
+    required this.title,
+    required this.itemCount,
+    required this.itemBuilder,
+    super.key,
+  });
+
+  /// Row title.
+  final String title;
+
+  /// Number of cards.
+  final int itemCount;
+
+  /// Builds card `index` at `width`.
+  final Widget Function(BuildContext context, int index, double width)
+  itemBuilder;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = posterCardWidth(constraints.maxWidth);
+      return SectionRow(
+        title: title,
+        height: width / posterCardAspectRatio,
+        itemCount: itemCount,
+        itemBuilder: (context, i) => itemBuilder(context, i, width),
+      );
+    },
+  );
+}
+
 const _smallWords = {
   'a',
   'al',

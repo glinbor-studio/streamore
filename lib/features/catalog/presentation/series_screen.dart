@@ -87,10 +87,7 @@ class _SeriesContent extends ConsumerWidget {
               return PosterCard(
                 title: s.title,
                 imageUrl: s.coverUrl,
-                subtitle: [
-                  if (s.year != null) s.year!,
-                  if (s.rating != null) '${s.rating!.toStringAsFixed(1)}/10',
-                ].join('  ·  '),
+                subtitle: posterSubtitle(year: s.year, rating: s.rating),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => SeriesDetailScreen(series: s),
