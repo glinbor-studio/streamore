@@ -5,10 +5,12 @@ import 'package:streamora/app/downloads.dart';
 import 'package:streamora/app/episode_status.dart';
 import 'package:streamora/app/library_toggle.dart';
 import 'package:streamora/app/watched.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/media_labels.dart';
 import 'package:streamora/features/catalog/domain/next_episode.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
+import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
@@ -49,6 +51,8 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final series = widget.series;
+    final copies =
+        ref.watch(seriesCopiesProvider).value?[series.id]?.copies ?? [series];
     final detail = ref.watch(seriesDetailProvider(series));
     final watchedKeys = ref.watch(watchedKeysProvider).value ?? <String>{};
     final episodeProgress =
@@ -85,7 +89,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
         next != null && episodeProgress.containsKey('episode:${next.id}');
 
     final meta = [
-      if (series.year != null) series.year!,
+      ?seriesCopiesYear([series, ...copies]),
       if (series.rating != null) '${series.rating!.toStringAsFixed(1)}/10',
     ].join('  ·  ');
 
@@ -124,10 +128,26 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  series.title,
+                  cleanTitle(series.title),
                   style: Theme.of(context).textTheme.headlineMedium
                       ?.copyWith(fontWeight: FontWeight.w900),
                 ),
+                if (copies.length > 1) ...[
+                  const SizedBox(height: 14),
+                  QualityPicker(
+                    labels: qualityLabels([for (final c in copies) c.title]),
+                    ids: [for (final c in copies) c.id],
+                    selectedId: series.id,
+                    // Each copy has its own episodes: open it in place.
+                    onSelected: (id) => Navigator.of(context).pushReplacement(
+                      PageRouteBuilder<void>(
+                        pageBuilder: (_, _, _) => SeriesDetailScreen(
+                          series: copies.firstWhere((c) => c.id == id),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 6),
                 Text(meta, style: const TextStyle(color: AppColors.textMuted)),
                 if (genres.isNotEmpty) ...[

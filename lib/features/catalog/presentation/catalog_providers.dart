@@ -170,6 +170,31 @@ final filteredMovieGroupsProvider =
           .whenData((items) => dedupeCopies(items, (m) => index[m.id]));
     });
 
+/// Every series id mapped to the copies of its title (4K, HD...).
+final seriesCopiesProvider = FutureProvider<Map<int, CopyGroup<Series>>>((
+  ref,
+) async {
+  final series = await ref.watch(seriesListProvider.future);
+  final groups = groupCopies(
+    series,
+    titleOf: (s) => s.title,
+    yearOf: (s) => s.year,
+  );
+  return {
+    for (final g in groups)
+      for (final s in g.copies) s.id: g,
+  };
+});
+
+/// [filteredSeriesProvider] with each title once, as its copies.
+final filteredSeriesGroupsProvider =
+    Provider<AsyncValue<List<CopyGroup<Series>>>>((ref) {
+      final index = ref.watch(seriesCopiesProvider).value ?? const {};
+      return ref
+          .watch(filteredSeriesProvider)
+          .whenData((items) => dedupeCopies(items, (s) => index[s.id]));
+    });
+
 /// [items] as copy groups, each group once, in the order of [items].
 List<CopyGroup<T>> dedupeCopies<T>(
   List<T> items,

@@ -42,7 +42,7 @@ class _SeriesContent extends ConsumerWidget {
     final notifier = ref.read(seriesQueryProvider.notifier);
     final categories =
         ref.watch(seriesCategoriesProvider).value ?? const <MediaCategory>[];
-    final filtered = ref.watch(filteredSeriesProvider).value ?? const [];
+    final filtered = ref.watch(filteredSeriesGroupsProvider).value ?? const [];
 
     return CustomScrollView(
       scrollCacheExtent: const ScrollCacheExtent.viewport(1),
@@ -105,11 +105,13 @@ class _SeriesContent extends ConsumerWidget {
             top: 12,
             itemCount: filtered.length,
             itemBuilder: (context, i) {
-              final s = filtered[i];
-              return PosterCard(
+              final group = filtered[i];
+              final s = group.best;
+              return catalogPosterCard(
                 title: s.title,
                 imageUrl: s.coverUrl,
-                subtitle: posterSubtitle(year: s.year, rating: s.rating),
+                year: seriesCopiesYear(group.copies),
+                rating: s.rating,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => SeriesDetailScreen(series: s),

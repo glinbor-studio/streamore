@@ -164,7 +164,14 @@ List<String> qualityLabels(List<String> titles) {
 
 /// First year known among [copies], from their data or their titles.
 String? copiesYear(Iterable<Movie> copies) =>
-    copies.map((c) => c.year ?? yearInTitle(c.title)).nonNulls.firstOrNull;
+    _firstYear([for (final c in copies) (c.title, c.year)]);
+
+/// First year known among series [copies].
+String? seriesCopiesYear(Iterable<Series> copies) =>
+    _firstYear([for (final c in copies) (c.title, c.year)]);
+
+String? _firstYear(List<(String, String?)> copies) =>
+    copies.map((c) => c.$2 ?? yearInTitle(c.$1)).nonNulls.firstOrNull;
 
 /// Row of chips to pick one copy of a title by its quality.
 class QualityPicker extends StatelessWidget {
