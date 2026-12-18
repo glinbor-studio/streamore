@@ -89,11 +89,15 @@ class SectionRow extends StatelessWidget {
     required this.itemCount,
     required this.itemBuilder,
     this.height = 270,
+    this.trailing,
     super.key,
   });
 
   /// Row title.
   final String title;
+
+  /// Optional widget on the title line, after the title (a credit, a link).
+  final Widget? trailing;
 
   /// Number of items.
   final int itemCount;
@@ -111,10 +115,15 @@ class SectionRow extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w700),
+          child: Row(
+            children: [
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+            ],
           ),
         ),
         SizedBox(
@@ -141,11 +150,15 @@ class PosterRow extends StatelessWidget {
     required this.title,
     required this.itemCount,
     required this.itemBuilder,
+    this.trailing,
     super.key,
   });
 
   /// Row title.
   final String title;
+
+  /// Optional widget on the title line.
+  final Widget? trailing;
 
   /// Number of cards.
   final int itemCount;
@@ -160,6 +173,7 @@ class PosterRow extends StatelessWidget {
       final width = posterCardWidth(constraints.maxWidth);
       return SectionRow(
         title: title,
+        trailing: trailing,
         height: width / posterCardAspectRatio,
         itemCount: itemCount,
         itemBuilder: (context, i) => itemBuilder(context, i, width),

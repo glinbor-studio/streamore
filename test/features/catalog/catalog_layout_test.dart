@@ -121,4 +121,16 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('the TMDB credit sits on the Tendencias title line', (
+    tester,
+  ) async {
+    await _pump(tester, source: _Source());
+
+    final credit = tester.getRect(find.byKey(const Key('tmdb-attribution')));
+    final title = tester.getRect(find.text('Tendencias'));
+    expect(credit.center.dy, closeTo(title.center.dy, 4));
+    expect(credit.left, greaterThan(title.right));
+    expect(credit.bottom, lessThan(tester.getRect(_rowCards().first).top));
+  });
 }
