@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:streamora/app/continue_watching.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/features/catalog/presentation/catalog_home.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
@@ -43,6 +44,19 @@ class _SeriesContent extends ConsumerWidget {
     final categories =
         ref.watch(seriesCategoriesProvider).value ?? const <MediaCategory>[];
     final filtered = ref.watch(filteredSeriesGroupsProvider).value ?? const [];
+    final shelves = ref.watch(seriesShelvesProvider);
+    final copies = ref.watch(seriesCopiesProvider).value ?? const {};
+    final trending = ref.watch(trendingSeriesProvider).value ?? const [];
+    final featured =
+        (trending.isEmpty
+                ? shelves.firstOrNull?.items.firstOrNull
+                : copies[trending.first.id])
+            ?.best ??
+        trending.firstOrNull;
+
+    void open(Series s) => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => SeriesDetailScreen(series: s)),
+    );
 
     return CustomScrollView(
       scrollCacheExtent: const ScrollCacheExtent.viewport(1),
@@ -71,12 +85,40 @@ class _SeriesContent extends ConsumerWidget {
             ),
           ),
         ),
-        if (query.isEmpty)
+        if (query.isEmpty) ...[
+          if (featured != null)
+            SliverToBoxAdapter(
+              child: FeaturedSeriesHero(
+                series: featured,
+                onInfo: () => open(featured),
+              ),
+            ),
           const SliverToBoxAdapter(
             child: ContinueWatchingSection(kind: PlaybackKind.episode),
           ),
-        if (query.isEmpty) const SliverToBoxAdapter(child: TrendingSeriesRow()),
-        if (filtered.isEmpty)
+          const SliverToBoxAdapter(child: TrendingSeriesRow()),
+          SliverList.builder(
+            itemCount: shelves.length,
+            itemBuilder: (context, i) {
+              final shelf = shelves[i];
+              return ShelfRow<Series>(
+                shelf: shelf,
+                onSeeAll: shelf.categoryId == null
+                    ? notifier.browseAll
+                    : () => notifier.selectCategory(shelf.categoryId),
+                card: (group, width) => catalogPosterCard(
+                  title: group.best.title,
+                  imageUrl: group.best.coverUrl,
+                  year: seriesCopiesYear(group.copies),
+                  rating: group.best.rating,
+                  width: width,
+                  onTap: () => open(group.best),
+                ),
+              );
+            },
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: shellBottomPadding)),
+        ] else if (filtered.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyView(
@@ -94,10 +136,7 @@ class _SeriesContent extends ConsumerWidget {
               catalogGridTitle(
                 all: 'Todas las series',
                 searching: query.text.trim().isNotEmpty,
-                category: categories
-                    .where((c) => c.id == query.categoryId)
-                    .map((c) => categoryLabel(c.name))
-                    .firstOrNull,
+                category: categoryLabelOf(categories, query.categoryId),
               ),
             ),
           ),
@@ -112,11 +151,7 @@ class _SeriesContent extends ConsumerWidget {
                 imageUrl: s.coverUrl,
                 year: seriesCopiesYear(group.copies),
                 rating: s.rating,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => SeriesDetailScreen(series: s),
-                  ),
-                ),
+                onTap: () => open(s),
               );
             },
           ),

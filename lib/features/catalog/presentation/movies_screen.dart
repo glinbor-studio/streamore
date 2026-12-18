@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/features/catalog/presentation/catalog_home.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/movie_detail_screen.dart';
@@ -48,6 +49,16 @@ class _MoviesContent extends ConsumerWidget {
         ref.watch(movieCategoriesProvider).value ?? const <MediaCategory>[];
     final filtered = ref.watch(filteredMovieGroupsProvider).value ?? const [];
 
+    final shelves = ref.watch(movieShelvesProvider);
+    final copies = ref.watch(movieCopiesProvider).value ?? const {};
+    final trending = ref.watch(trendingMoviesProvider).value ?? const [];
+    final featured =
+        (trending.isEmpty
+                ? shelves.firstOrNull?.items.firstOrNull
+                : copies[trending.first.id])
+            ?.best ??
+        trending.firstOrNull;
+
     void open(Movie m) => Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => MovieDetailScreen(movie: m)),
     );
@@ -79,10 +90,39 @@ class _MoviesContent extends ConsumerWidget {
             ),
           ),
         ),
-        if (query.isEmpty && continueWatching != null)
-          SliverToBoxAdapter(child: continueWatching),
-        if (query.isEmpty) const SliverToBoxAdapter(child: TrendingMoviesRow()),
-        if (filtered.isEmpty)
+        if (query.isEmpty) ...[
+          if (featured != null)
+            SliverToBoxAdapter(
+              child: FeaturedMovieHero(
+                movie: featured,
+                onInfo: () => open(featured),
+              ),
+            ),
+          if (continueWatching != null)
+            SliverToBoxAdapter(child: continueWatching),
+          const SliverToBoxAdapter(child: TrendingMoviesRow()),
+          SliverList.builder(
+            itemCount: shelves.length,
+            itemBuilder: (context, i) {
+              final shelf = shelves[i];
+              return ShelfRow<Movie>(
+                shelf: shelf,
+                onSeeAll: shelf.categoryId == null
+                    ? notifier.browseAll
+                    : () => notifier.selectCategory(shelf.categoryId),
+                card: (group, width) => catalogPosterCard(
+                  title: group.best.title,
+                  imageUrl: group.best.posterUrl,
+                  year: copiesYear(group.copies),
+                  rating: group.best.rating,
+                  width: width,
+                  onTap: () => open(group.best),
+                ),
+              );
+            },
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: shellBottomPadding)),
+        ] else if (filtered.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyView(
@@ -100,10 +140,7 @@ class _MoviesContent extends ConsumerWidget {
               catalogGridTitle(
                 all: 'Todas las películas',
                 searching: query.text.trim().isNotEmpty,
-                category: categories
-                    .where((c) => c.id == query.categoryId)
-                    .map((c) => categoryLabel(c.name))
-                    .firstOrNull,
+                category: categoryLabelOf(categories, query.categoryId),
               ),
             ),
           ),

@@ -228,6 +228,13 @@ String catalogGridTitle({
   bool searching = false,
 }) => searching ? 'Resultados' : category ?? all;
 
+/// Label of category [id] among [categories], as the chips show it.
+String? categoryLabelOf(List<MediaCategory> categories, int? id) {
+  final i = categories.indexWhere((c) => c.id == id);
+  if (i < 0) return null;
+  return categoryLabelsOf([for (final c in categories) c.name])[i];
+}
+
 /// Section title over a catalog grid, styled like the row titles.
 class CatalogGridTitle extends StatelessWidget {
   /// Creates the title.

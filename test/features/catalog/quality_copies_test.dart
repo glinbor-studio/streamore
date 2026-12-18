@@ -140,6 +140,8 @@ void main() {
     expect(cards.map((c) => c.title), ['Dexter', 'Nocturno']);
     expect(cards.first.badge, '4K');
 
+    await tester.ensureVisible(find.byType(PosterCard).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(PosterCard).first);
     await tester.pumpAndSettle();
     expect(find.byType(SeriesDetailScreen), findsOneWidget);

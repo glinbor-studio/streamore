@@ -117,10 +117,14 @@ class SectionRow extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
           child: Row(
             children: [
-              Text(
-                title,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
               if (trailing != null) ...[const SizedBox(width: 8), trailing!],
             ],
@@ -235,6 +239,32 @@ String categoryLabel(String name) {
       .join(' ');
 }
 
+/// Readable labels for a section's category [names]: [categoryLabel],
+/// minus a first word most of them share ("Cine Acción" → "Acción"), since
+/// the section already says it.
+List<String> categoryLabelsOf(List<String> names) {
+  final labels = [for (final n in names) categoryLabel(n)];
+  if (labels.length < 2) return labels;
+  final firsts = <String, int>{};
+  for (final l in labels) {
+    final space = l.indexOf(' ');
+    if (space > 0) {
+      final word = l.substring(0, space);
+      firsts[word] = (firsts[word] ?? 0) + 1;
+    }
+  }
+  final common = firsts.entries
+      .where((e) => e.value >= labels.length * 0.7)
+      .map((e) => e.key)
+      .firstOrNull;
+  if (common == null) return labels;
+  final prefix = '$common ';
+  return [
+    for (final l in labels)
+      if (l.startsWith(prefix)) l.substring(prefix.length) else l,
+  ];
+}
+
 /// Horizontal category filter chips, starting with an "all" chip.
 class CategoryChips extends StatelessWidget {
   /// Creates the chips.
@@ -278,11 +308,13 @@ class CategoryChips extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.only(left: 8, right: 16),
               children: [
-                for (final c in categories)
+                for (final (i, label) in categoryLabelsOf([
+                  for (final c in categories) c.name,
+                ]).indexed)
                   _chip(
-                    categoryLabel(c.name),
-                    selectedId == c.id,
-                    () => onSelected(c.id),
+                    label,
+                    selectedId == categories[i].id,
+                    () => onSelected(categories[i].id),
                   ),
               ],
             ),
@@ -389,14 +421,15 @@ class HeroBanner extends StatelessWidget {
                     Text(plot!, maxLines: 2, overflow: TextOverflow.ellipsis),
                   ],
                   const SizedBox(height: 16),
-                  Row(
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
                     children: [
                       FilledButton.icon(
                         onPressed: onPlay,
                         icon: const Icon(Icons.play_arrow),
                         label: const Text('Reproducir'),
                       ),
-                      const SizedBox(width: 12),
                       OutlinedButton.icon(
                         onPressed: onInfo,
                         icon: const Icon(Icons.info_outline),

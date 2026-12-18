@@ -111,6 +111,8 @@ void main() {
     expect(logo, findsOneWidget);
     expect(find.bySemanticsLabel('TMDB'), findsWidgets);
 
+    await tester.ensureVisible(find.byKey(const Key('tmdb-attribution')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('tmdb-attribution')));
     await tester.pumpAndSettle();
     expect(find.textContaining('no está respaldado'), findsOneWidget);

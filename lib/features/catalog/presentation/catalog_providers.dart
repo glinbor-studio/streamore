@@ -4,6 +4,7 @@ import 'package:streamora/features/catalog/domain/catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/trending.dart';
+import 'package:streamora/shared/widgets/layout.dart' show categoryLabelsOf;
 
 /// The repository of the current session. Overridden by the app composition.
 final catalogRepositoryProvider = Provider<CatalogRepository>(
@@ -111,6 +112,9 @@ class CatalogQueryNotifier extends Notifier<CatalogQuery> {
 
   /// Sets the search text.
   void setText(String text) => state = state.withText(text);
+
+  /// Shows the whole catalog as a grid.
+  void browseAll() => state = state.withBrowseAll();
 }
 
 /// Filter of the Live TV section.
@@ -194,6 +198,70 @@ final filteredSeriesGroupsProvider =
           .watch(filteredSeriesProvider)
           .whenData((items) => dedupeCopies(items, (s) => index[s.id]));
     });
+
+/// Movies home rows: recently added, then one row per category.
+final movieShelvesProvider = Provider<List<CatalogShelf<Movie>>>((ref) {
+  final movies = ref.watch(moviesProvider).value ?? const <Movie>[];
+  final categories =
+      ref.watch(movieCategoriesProvider).value ?? const <MediaCategory>[];
+  final index = ref.watch(movieCopiesProvider).value ?? const {};
+  return buildShelves(
+    movies,
+    categories,
+    groupOf: (m) => index[m.id],
+    categoryOf: (m) => m.categoryId,
+  );
+});
+
+/// Series home rows: recently added, then one row per category.
+final seriesShelvesProvider = Provider<List<CatalogShelf<Series>>>((ref) {
+  final series = ref.watch(seriesListProvider).value ?? const <Series>[];
+  final categories =
+      ref.watch(seriesCategoriesProvider).value ?? const <MediaCategory>[];
+  final index = ref.watch(seriesCopiesProvider).value ?? const {};
+  return buildShelves(
+    series,
+    categories,
+    groupOf: (s) => index[s.id],
+    categoryOf: (s) => s.categoryId,
+  );
+});
+
+/// One home row: a title, the category it previews (null for "recent")
+/// and its titles.
+typedef CatalogShelf<T> = ({
+  String title,
+  int? categoryId,
+  List<CopyGroup<T>> items,
+});
+
+/// Home rows for [items] (already in display order): "Recién añadidas"
+/// with the first [perShelf] titles, then one row per non-empty category.
+List<CatalogShelf<T>> buildShelves<T>(
+  List<T> items,
+  List<MediaCategory> categories, {
+  required CopyGroup<T>? Function(T item) groupOf,
+  required int? Function(T item) categoryOf,
+  int perShelf = 20,
+}) {
+  if (items.isEmpty) return const [];
+  final byCategory = <int, List<T>>{};
+  for (final item in items) {
+    final id = categoryOf(item);
+    if (id != null) byCategory.putIfAbsent(id, () => []).add(item);
+  }
+  final labels = categoryLabelsOf([for (final c in categories) c.name]);
+  List<CopyGroup<T>> first(List<T> list) => dedupeCopies(
+    list.take(perShelf * 3).toList(),
+    groupOf,
+  ).take(perShelf).toList();
+  return [
+    (title: 'Recién añadidas', categoryId: null, items: first(items)),
+    for (var i = 0; i < categories.length; i++)
+      if (byCategory[categories[i].id] case final list?)
+        (title: labels[i], categoryId: categories[i].id, items: first(list)),
+  ];
+}
 
 /// [items] as copy groups, each group once, in the order of [items].
 List<CopyGroup<T>> dedupeCopies<T>(
