@@ -7,7 +7,7 @@ With "Seguir viendo" and "Tendencias" above the grid, Películas and Series push
 1. Poster grids take their column width from the content area (`PosterGrid`), not the window.
 2. Rows (`PosterRow`) use the same card width and height as the grid, and trending cards show year and rating.
 3. The TMDB credit (logo + info) sits on the "Tendencias" title line.
-4. The grid gets a title: "Todas las películas / Todas las series · N", the picked category, or "Resultados · N" while searching.
+4. The grid gets a title: "Todas las películas / Todas las series", the picked category, or "Resultados" while searching.
 5. Search field and category chips stay pinned while scrolling.
 
 ## Out of scope
