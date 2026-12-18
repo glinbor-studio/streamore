@@ -49,7 +49,7 @@ La reproducción usa [media_kit](https://github.com/media-kit/media-kit) con lib
 
 ## Contacto
 
-Para preguntas sobre privacidad, contacta con el desarrollador de forma privada mediante **GitHub → pestaña Security → Report a vulnerability** en <https://github.com/glinbor/streamore>.
+Para preguntas sobre privacidad, contacta con el desarrollador de forma privada mediante **GitHub → pestaña Security → Report a vulnerability** en <https://github.com/glinbor-studio/streamore>.
 
 ## Cambios
 
