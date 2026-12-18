@@ -99,6 +99,15 @@ void main() {
     expect(find.byType(AppBar), findsOneWidget);
   });
 
+  testWidgets('on a phone sign-out hides in the account menu', (tester) async {
+    await pumpDemo(tester, const Size(360, 800));
+    expect(find.byKey(const Key('logout')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('profile-menu')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('logout')), findsOneWidget);
+  });
+
   testWidgets('desktop width uses a NavigationRail', (tester) async {
     await pumpDemo(tester, const Size(700, 900));
     expect(find.byType(IconRail), findsOneWidget);

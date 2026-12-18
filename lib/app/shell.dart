@@ -121,12 +121,26 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
           ],
         ),
         actions: [
-          IconButton(
-            key: const Key('logout'),
-            tooltip: 'Cerrar sesión',
-            icon: const Icon(Icons.logout, color: AppColors.textMuted),
-            onPressed: () => unawaited(_confirmSignOut(context)),
+          PopupMenuButton<void>(
+            key: const Key('profile-menu'),
+            tooltip: 'Cuenta',
+            icon: const Icon(
+              Icons.account_circle_outlined,
+              color: AppColors.textMuted,
+            ),
+            itemBuilder: (context) => [
+              PopupMenuItem<void>(
+                key: const Key('logout'),
+                onTap: () => unawaited(_confirmSignOut(context)),
+                child: const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.logout),
+                  title: Text('Cerrar sesión'),
+                ),
+              ),
+            ],
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: body,
