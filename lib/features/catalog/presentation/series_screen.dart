@@ -6,6 +6,7 @@ import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
+import 'package:streamora/features/catalog/presentation/trending_row.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
@@ -65,6 +66,7 @@ class _SeriesContent extends ConsumerWidget {
           const SliverToBoxAdapter(
             child: ContinueWatchingSection(kind: PlaybackKind.episode),
           ),
+        if (query.isEmpty) const SliverToBoxAdapter(child: TrendingSeriesRow()),
         if (filtered.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,

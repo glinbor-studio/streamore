@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/features/catalog/domain/trending.dart';
 
 /// The repository of the current session. Overridden by the app composition.
 final catalogRepositoryProvider = Provider<CatalogRepository>(
@@ -46,6 +47,41 @@ final seriesListProvider = FutureProvider<List<Series>>((ref) async {
     (item) => item.addedAt,
     yearOf: (item) => item.year,
   );
+});
+
+/// Where trending lists come from, or null when there is none (no TMDB token,
+/// or Demo Mode). Overridden by the app composition.
+final trendingSourceProvider = Provider<TrendingSource?>((ref) => null);
+
+/// Catalog movies that are trending this week, in trending order. Empty when
+/// there is no source or it fails: the row then simply does not show.
+final trendingMoviesProvider = FutureProvider<List<Movie>>((ref) async {
+  final source = ref.watch(trendingSourceProvider);
+  if (source == null) return const [];
+  final movies = await ref.watch(moviesProvider.future);
+  try {
+    return matchTrending(await source.movies(), movies, yearOf: (m) => m.year);
+  } on Object {
+    return const [];
+  }
+});
+
+/// Catalog series that are trending this week, in trending order. Empty when
+/// there is no source or it fails.
+final trendingSeriesProvider = FutureProvider<List<Series>>((ref) async {
+  final source = ref.watch(trendingSourceProvider);
+  if (source == null) return const [];
+  final series = await ref.watch(seriesListProvider.future);
+  try {
+    return matchTrending(
+      await source.series(),
+      series,
+      yearOf: (s) => s.year,
+      laterYearsMatch: true,
+    );
+  } on Object {
+    return const [];
+  }
 });
 
 /// Extra information of a movie.
