@@ -55,19 +55,28 @@ class _MoviesContent extends ConsumerWidget {
     return CustomScrollView(
       scrollCacheExtent: const ScrollCacheExtent.viewport(1),
       slivers: [
-        const SliverToBoxAdapter(child: TopPad()),
-        SliverToBoxAdapter(
-          child: SearchField(
-            initialText: query.text,
-            onChanged: notifier.setText,
-            hint: 'Buscar películas',
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: DomainCategoryChips(
-            categories: categories,
-            selectedId: query.categoryId,
-            onSelected: notifier.selectCategory,
+        // Search and chips stay pinned so they are at hand anywhere in the
+        // grid; the background hides the posters scrolling under them.
+        PinnedHeaderSliver(
+          child: ColoredBox(
+            color: AppColors.background,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const TopPad(),
+                SearchField(
+                  initialText: query.text,
+                  onChanged: notifier.setText,
+                  hint: 'Buscar películas',
+                ),
+                DomainCategoryChips(
+                  categories: categories,
+                  selectedId: query.categoryId,
+                  onSelected: notifier.selectCategory,
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
           ),
         ),
         if (query.isEmpty && continueWatching != null)
@@ -85,26 +94,33 @@ class _MoviesContent extends ConsumerWidget {
                 ..selectCategory(null),
             ),
           )
-        else
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, shellBottomPadding),
-            sliver: SliverGrid.builder(
-              gridDelegate: posterGridDelegateFor(context),
-              itemCount: filtered.length,
-              itemBuilder: (_, i) {
-                final m = filtered[i];
-                return PosterCard(
-                  title: m.title,
-                  imageUrl: m.posterUrl,
-                  subtitle: [
-                    if (m.year != null) m.year!,
-                    if (m.rating != null) '${m.rating!.toStringAsFixed(1)}/10',
-                  ].join('  ·  '),
-                  onTap: () => open(m),
-                );
-              },
+        else ...[
+          SliverToBoxAdapter(
+            child: CatalogGridTitle(
+              catalogGridTitle(
+                all: 'Todas las películas',
+                searching: query.text.trim().isNotEmpty,
+                category: categories
+                    .where((c) => c.id == query.categoryId)
+                    .map((c) => categoryLabel(c.name))
+                    .firstOrNull,
+              ),
             ),
           ),
+          PosterGrid(
+            top: 12,
+            itemCount: filtered.length,
+            itemBuilder: (_, i) {
+              final m = filtered[i];
+              return PosterCard(
+                title: m.title,
+                imageUrl: m.posterUrl,
+                subtitle: posterSubtitle(year: m.year, rating: m.rating),
+                onTap: () => open(m),
+              );
+            },
+          ),
+        ],
       ],
     );
   }
@@ -120,15 +136,17 @@ class _MoviesSkeleton extends StatelessWidget {
         baseColor: AppColors.surfaceHigh,
         highlightColor: AppColors.surface,
       ),
-      child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 124, 16, 16),
-        gridDelegate: posterGridDelegateFor(context),
-        itemCount: 12,
-        itemBuilder: (_, _) => PosterCard(
-          title: 'Cargando título',
-          subtitle: '2024',
-          onTap: () {},
+      child: LayoutBuilder(
+        builder: (context, constraints) => GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 124, 16, 16),
+          gridDelegate: posterGridDelegate(constraints.maxWidth),
+          itemCount: 12,
+          itemBuilder: (_, _) => PosterCard(
+            title: 'Cargando título',
+            subtitle: '2024',
+            onTap: () {},
+          ),
         ),
       ),
     );

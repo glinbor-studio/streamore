@@ -47,19 +47,28 @@ class _SeriesContent extends ConsumerWidget {
     return CustomScrollView(
       scrollCacheExtent: const ScrollCacheExtent.viewport(1),
       slivers: [
-        const SliverToBoxAdapter(child: TopPad()),
-        SliverToBoxAdapter(
-          child: SearchField(
-            initialText: query.text,
-            onChanged: notifier.setText,
-            hint: 'Buscar series',
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: DomainCategoryChips(
-            categories: categories,
-            selectedId: query.categoryId,
-            onSelected: notifier.selectCategory,
+        // Search and chips stay pinned so they are at hand anywhere in the
+        // grid; the background hides the posters scrolling under them.
+        PinnedHeaderSliver(
+          child: ColoredBox(
+            color: AppColors.background,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const TopPad(),
+                SearchField(
+                  initialText: query.text,
+                  onChanged: notifier.setText,
+                  hint: 'Buscar series',
+                ),
+                DomainCategoryChips(
+                  categories: categories,
+                  selectedId: query.categoryId,
+                  onSelected: notifier.selectCategory,
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
           ),
         ),
         if (query.isEmpty)
@@ -79,30 +88,37 @@ class _SeriesContent extends ConsumerWidget {
                 ..selectCategory(null),
             ),
           )
-        else
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, shellBottomPadding),
-            sliver: SliverGrid.builder(
-              gridDelegate: posterGridDelegateFor(context),
-              itemCount: filtered.length,
-              itemBuilder: (context, i) {
-                final s = filtered[i];
-                return PosterCard(
-                  title: s.title,
-                  imageUrl: s.coverUrl,
-                  subtitle: [
-                    if (s.year != null) s.year!,
-                    if (s.rating != null) '${s.rating!.toStringAsFixed(1)}/10',
-                  ].join('  ·  '),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => SeriesDetailScreen(series: s),
-                    ),
-                  ),
-                );
-              },
+        else ...[
+          SliverToBoxAdapter(
+            child: CatalogGridTitle(
+              catalogGridTitle(
+                all: 'Todas las series',
+                searching: query.text.trim().isNotEmpty,
+                category: categories
+                    .where((c) => c.id == query.categoryId)
+                    .map((c) => categoryLabel(c.name))
+                    .firstOrNull,
+              ),
             ),
           ),
+          PosterGrid(
+            top: 12,
+            itemCount: filtered.length,
+            itemBuilder: (context, i) {
+              final s = filtered[i];
+              return PosterCard(
+                title: s.title,
+                imageUrl: s.coverUrl,
+                subtitle: posterSubtitle(year: s.year, rating: s.rating),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SeriesDetailScreen(series: s),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ],
     );
   }
@@ -118,15 +134,17 @@ class _SeriesSkeleton extends StatelessWidget {
         baseColor: AppColors.surfaceHigh,
         highlightColor: AppColors.surface,
       ),
-      child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 124, 16, 16),
-        gridDelegate: posterGridDelegateFor(context),
-        itemCount: 12,
-        itemBuilder: (_, _) => PosterCard(
-          title: 'Cargando título',
-          subtitle: '2024',
-          onTap: () {},
+      child: LayoutBuilder(
+        builder: (context, constraints) => GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 124, 16, 16),
+          gridDelegate: posterGridDelegate(constraints.maxWidth),
+          itemCount: 12,
+          itemBuilder: (_, _) => PosterCard(
+            title: 'Cargando título',
+            subtitle: '2024',
+            onTap: () {},
+          ),
         ),
       ),
     );

@@ -12,6 +12,75 @@ const desktopBreakpoint = 600.0;
 /// Width from which the navigation rail shows labels beside its icons.
 const railExtendedBreakpoint = 840.0;
 
+/// Gap between poster columns, in grids and rows alike.
+const posterSpacing = 12.0;
+
+/// Side padding of poster grids and rows.
+const posterSidePadding = 16.0;
+
+/// Width over height of a poster card: the 2:3 poster plus title and
+/// subtitle lines.
+const posterCardAspectRatio = 0.52;
+
+/// Widest a poster column may be for a content area [width] wide.
+double posterGridExtent(double width) => (width / 7).clamp(170, 260).toDouble();
+
+/// Width of each poster card in a grid (or row) laid out in a content area
+/// [width] wide, with the same rule as [posterGridDelegate].
+double posterCardWidth(double width) {
+  final usable = width - 2 * posterSidePadding;
+  final extent = posterGridExtent(width);
+  final columns = (usable / (extent + posterSpacing)).ceil().clamp(1, 1000);
+  return (usable - posterSpacing * (columns - 1)) / columns;
+}
+
+/// Poster grid for a content area [width] wide (about 7 columns at most).
+SliverGridDelegate posterGridDelegate(double width) =>
+    SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: posterGridExtent(width),
+      mainAxisSpacing: 16,
+      crossAxisSpacing: posterSpacing,
+      childAspectRatio: posterCardAspectRatio,
+    );
+
+/// Sliver grid of poster cards sized from the width it is actually given
+/// (the content area beside the navigation rail, not the whole window).
+class PosterGrid extends StatelessWidget {
+  /// Creates a grid of [itemCount] cards built lazily.
+  const new({
+    required this.itemCount,
+    required this.itemBuilder,
+    this.top = 16,
+    super.key,
+  });
+
+  /// Number of cards.
+  final int itemCount;
+
+  /// Builds card `index`.
+  final NullableIndexedWidgetBuilder itemBuilder;
+
+  /// Space above the first row.
+  final double top;
+
+  @override
+  Widget build(BuildContext context) => SliverLayoutBuilder(
+    builder: (context, constraints) => SliverPadding(
+      padding: EdgeInsets.fromLTRB(
+        posterSidePadding,
+        top,
+        posterSidePadding,
+        shellBottomPadding,
+      ),
+      sliver: SliverGrid.builder(
+        gridDelegate: posterGridDelegate(constraints.crossAxisExtent),
+        itemCount: itemCount,
+        itemBuilder: itemBuilder,
+      ),
+    ),
+  );
+}
+
 /// Section title followed by a horizontally scrolling row of cards.
 class SectionRow extends StatelessWidget {
   /// Creates a row of `itemCount` items built lazily.
@@ -20,11 +89,15 @@ class SectionRow extends StatelessWidget {
     required this.itemCount,
     required this.itemBuilder,
     this.height = 270,
+    this.trailing,
     super.key,
   });
 
   /// Row title.
   final String title;
+
+  /// Optional widget on the title line, after the title (a credit, a link).
+  final Widget? trailing;
 
   /// Number of items.
   final int itemCount;
@@ -42,10 +115,15 @@ class SectionRow extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w700),
+          child: Row(
+            children: [
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+            ],
           ),
         ),
         SizedBox(
@@ -62,6 +140,46 @@ class SectionRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// [SectionRow] of poster cards as wide as the cards of a poster grid in the
+/// same space, so rows and grid line up.
+class PosterRow extends StatelessWidget {
+  /// Creates a row of [itemCount] cards; [itemBuilder] gets the card width.
+  const new({
+    required this.title,
+    required this.itemCount,
+    required this.itemBuilder,
+    this.trailing,
+    super.key,
+  });
+
+  /// Row title.
+  final String title;
+
+  /// Optional widget on the title line.
+  final Widget? trailing;
+
+  /// Number of cards.
+  final int itemCount;
+
+  /// Builds card `index` at `width`.
+  final Widget Function(BuildContext context, int index, double width)
+  itemBuilder;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = posterCardWidth(constraints.maxWidth);
+      return SectionRow(
+        title: title,
+        trailing: trailing,
+        height: width / posterCardAspectRatio,
+        itemCount: itemCount,
+        itemBuilder: (context, i) => itemBuilder(context, i, width),
+      );
+    },
+  );
 }
 
 const _smallWords = {

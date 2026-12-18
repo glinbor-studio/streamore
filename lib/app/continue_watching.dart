@@ -100,14 +100,15 @@ class ContinueWatchingSection extends ConsumerWidget {
       );
     }
 
-    final cards = <Widget>[];
+    final cards = <Widget Function(double width)>[];
     for (final p in progress) {
       switch (p.kind) {
         case PlaybackKind.movie:
           final movie = movies.where((m) => m.id == p.id).firstOrNull;
           if (movie == null) continue;
           cards.add(
-            PosterCard(
+            (width) => PosterCard(
+              width: width,
               title: movie.title,
               imageUrl: movie.posterUrl,
               subtitle: 'Reanudar',
@@ -123,7 +124,8 @@ class ContinueWatchingSection extends ConsumerWidget {
           final show = series.where((s) => s.id == p.seriesId).firstOrNull;
           if (show == null) continue;
           cards.add(
-            _ContinueEpisodeCard(
+            (width) => _ContinueEpisodeCard(
+              width: width,
               progress: p,
               show: show,
               onRemove: () => remove(p),
@@ -134,21 +136,23 @@ class ContinueWatchingSection extends ConsumerWidget {
       }
     }
     if (cards.isEmpty) return const SizedBox.shrink();
-    return SectionRow(
+    return PosterRow(
       title: 'Seguir viendo',
       itemCount: cards.length,
-      itemBuilder: (_, i) => cards[i],
+      itemBuilder: (_, i, width) => cards[i](width),
     );
   }
 }
 
 class _ContinueEpisodeCard extends ConsumerWidget {
   const new({
+    required this.width,
     required this.progress,
     required this.show,
     required this.onRemove,
   });
 
+  final double width;
   final WatchProgress progress;
   final Series show;
   final VoidCallback onRemove;
@@ -163,6 +167,7 @@ class _ContinueEpisodeCard extends ConsumerWidget {
               .firstOrNull;
 
     return PosterCard(
+      width: width,
       title: show.title,
       imageUrl: show.coverUrl,
       subtitle: continueEpisodeSubtitle(progress.subtitle),

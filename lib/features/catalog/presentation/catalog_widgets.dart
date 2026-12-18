@@ -127,21 +127,42 @@ class DomainCategoryChips extends StatelessWidget {
   );
 }
 
-/// Widest a poster column may be, from [posterGridExtent].
-double posterGridExtent(double width) => (width / 7).clamp(170, 260).toDouble();
+/// Line under a catalog poster: year and rating, when known.
+String posterSubtitle({String? year, double? rating}) => [
+  if (year != null && year.isNotEmpty) year,
+  if (rating != null) '${rating.toStringAsFixed(1)}/10',
+].join('  ·  ');
+
+/// Title above a catalog grid: [all] for the whole catalog, the
+/// [category] when one is picked, or "Resultados" while [searching].
+String catalogGridTitle({
+  required String all,
+  String? category,
+  bool searching = false,
+}) => searching ? 'Resultados' : category ?? all;
+
+/// Section title over a catalog grid, styled like the row titles.
+class CatalogGridTitle extends StatelessWidget {
+  /// Creates the title.
+  const new(this.text, {super.key});
+
+  /// Text, usually from [catalogGridTitle].
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.titleLarge
+          ?.copyWith(fontWeight: FontWeight.w700),
+    ),
+  );
+}
 
 /// Widest a channel column may be, from the window [width].
 double channelGridExtent(double width) =>
     (width / 6).clamp(220, 320).toDouble();
-
-/// Poster grid whose columns grow with the window (about 7 across at most).
-SliverGridDelegate posterGridDelegateFor(BuildContext context) =>
-    SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: posterGridExtent(MediaQuery.sizeOf(context).width),
-      mainAxisSpacing: 16,
-      crossAxisSpacing: 12,
-      childAspectRatio: 0.52,
-    );
 
 /// Channel grid whose columns grow with the window.
 SliverGridDelegate channelGridDelegateFor(BuildContext context) =>
