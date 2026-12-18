@@ -23,12 +23,19 @@ final movieCategoriesProvider = FutureProvider<List<MediaCategory>>(
   (ref) => ref.watch(catalogRepositoryProvider).movieCategories(),
 );
 
-/// All movies, most recently added to the provider's catalog first.
+/// Current time used to rank the catalog. Overridden in tests.
+final catalogClockProvider = Provider<DateTime Function()>(
+  (ref) => DateTime.now,
+);
+
+/// All movies, trending first (new and well rated, see [sortEntriesByTrend]).
 final moviesProvider = FutureProvider<List<Movie>>((ref) async {
   final movies = await ref.watch(catalogRepositoryProvider).movies();
-  return sortEntriesByAddedAt(
+  return sortEntriesByTrend(
     movies,
-    (movie) => movie.addedAt,
+    now: ref.read(catalogClockProvider)(),
+    addedAtOf: (movie) => movie.addedAt,
+    ratingOf: (movie) => movie.rating,
     yearOf: (movie) => movie.year,
   );
 });
@@ -38,13 +45,17 @@ final seriesCategoriesProvider = FutureProvider<List<MediaCategory>>(
   (ref) => ref.watch(catalogRepositoryProvider).seriesCategories(),
 );
 
-/// All series, most recently added to the provider's catalog first.
+/// All series, trending first. The added date of a series is its last
+/// update, so a new episode moves it up, however old the show is.
 final seriesListProvider = FutureProvider<List<Series>>((ref) async {
   final series = await ref.watch(catalogRepositoryProvider).series();
-  return sortEntriesByAddedAt(
+  return sortEntriesByTrend(
     series,
-    (item) => item.addedAt,
+    now: ref.read(catalogClockProvider)(),
+    addedAtOf: (item) => item.addedAt,
+    ratingOf: (item) => item.rating,
     yearOf: (item) => item.year,
+    ageReuploads: false,
   );
 });
 
