@@ -7,6 +7,7 @@ import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/trending.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
+import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/movies_screen.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
@@ -132,5 +133,39 @@ void main() {
     expect(credit.center.dy, closeTo(title.center.dy, 4));
     expect(credit.left, greaterThan(title.right));
     expect(credit.bottom, lessThan(tester.getRect(_rowCards().first).top));
+  });
+
+  test('the grid title names what the grid shows and how many', () {
+    expect(
+      catalogGridTitle(all: 'Todas las películas', count: 1234),
+      'Todas las películas · 1.234',
+    );
+    expect(
+      catalogGridTitle(all: 'Todas las series', category: 'Drama', count: 12),
+      'Drama · 12',
+    );
+    expect(
+      catalogGridTitle(
+        all: 'Todas las series',
+        category: 'Drama',
+        searching: true,
+        count: 3,
+      ),
+      'Resultados · 3',
+    );
+    expect(
+      catalogGridTitle(all: 'Todas las películas', count: 1234567),
+      'Todas las películas · 1.234.567',
+    );
+  });
+
+  testWidgets('a title separates the rows from the grid', (tester) async {
+    await _pump(tester, source: _Source());
+
+    final title = find.text('Todas las películas · 30');
+    expect(title, findsOneWidget);
+    final top = tester.getRect(title);
+    expect(top.top, greaterThan(tester.getRect(_rowCards().first).bottom));
+    expect(top.bottom, lessThan(tester.getRect(_gridCards().first).top));
   });
 }

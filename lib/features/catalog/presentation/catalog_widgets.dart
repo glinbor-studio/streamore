@@ -133,6 +133,49 @@ String posterSubtitle({String? year, double? rating}) => [
   if (rating != null) '${rating.toStringAsFixed(1)}/10',
 ].join('  ·  ');
 
+/// Title above a catalog grid: [all] for the whole catalog, the
+/// [category] when one is picked, "Resultados" while [searching], each
+/// followed by the [count] of titles.
+String catalogGridTitle({
+  required String all,
+  required int count,
+  String? category,
+  bool searching = false,
+}) {
+  final label = searching ? 'Resultados' : category ?? all;
+  return '$label · ${_thousands(count)}';
+}
+
+/// [n] with dots between thousands, as written in Spanish (1.234).
+String _thousands(int n) {
+  final digits = '$n';
+  final out = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) out.write('.');
+    out.write(digits[i]);
+  }
+  return out.toString();
+}
+
+/// Section title over a catalog grid, styled like the row titles.
+class CatalogGridTitle extends StatelessWidget {
+  /// Creates the title.
+  const new(this.text, {super.key});
+
+  /// Text, usually from [catalogGridTitle].
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.titleLarge
+          ?.copyWith(fontWeight: FontWeight.w700),
+    ),
+  );
+}
+
 /// Widest a channel column may be, from the window [width].
 double channelGridExtent(double width) =>
     (width / 6).clamp(220, 320).toDouble();

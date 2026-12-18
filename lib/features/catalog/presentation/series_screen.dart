@@ -79,8 +79,22 @@ class _SeriesContent extends ConsumerWidget {
                 ..selectCategory(null),
             ),
           )
-        else
+        else ...[
+          SliverToBoxAdapter(
+            child: CatalogGridTitle(
+              catalogGridTitle(
+                all: 'Todas las series',
+                count: filtered.length,
+                searching: query.text.trim().isNotEmpty,
+                category: categories
+                    .where((c) => c.id == query.categoryId)
+                    .map((c) => categoryLabel(c.name))
+                    .firstOrNull,
+              ),
+            ),
+          ),
           PosterGrid(
+            top: 12,
             itemCount: filtered.length,
             itemBuilder: (context, i) {
               final s = filtered[i];
@@ -96,6 +110,7 @@ class _SeriesContent extends ConsumerWidget {
               );
             },
           ),
+        ],
       ],
     );
   }

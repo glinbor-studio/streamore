@@ -85,8 +85,22 @@ class _MoviesContent extends ConsumerWidget {
                 ..selectCategory(null),
             ),
           )
-        else
+        else ...[
+          SliverToBoxAdapter(
+            child: CatalogGridTitle(
+              catalogGridTitle(
+                all: 'Todas las películas',
+                count: filtered.length,
+                searching: query.text.trim().isNotEmpty,
+                category: categories
+                    .where((c) => c.id == query.categoryId)
+                    .map((c) => categoryLabel(c.name))
+                    .firstOrNull,
+              ),
+            ),
+          ),
           PosterGrid(
+            top: 12,
             itemCount: filtered.length,
             itemBuilder: (_, i) {
               final m = filtered[i];
@@ -98,6 +112,7 @@ class _MoviesContent extends ConsumerWidget {
               );
             },
           ),
+        ],
       ],
     );
   }
