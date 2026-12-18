@@ -8,6 +8,9 @@ import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/domain/credential_store.dart';
 import 'package:streamora/features/auth/domain/credentials.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
+import 'package:streamora/features/catalog/data/prefs_channel_prefs_repository.dart';
+import 'package:streamora/features/catalog/domain/channel_prefs.dart';
+import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
 import 'package:streamora/features/downloads/domain/download_item.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/library/domain/library_repository.dart';
@@ -130,6 +133,8 @@ WatchProgress _entry() => const WatchProgress(
 void main() {
   late String? blob;
   late PrefsProgressRepository progress;
+  String? channelBlob;
+  late PrefsChannelPrefsRepository channels;
   late _FakeWatchedRepository watched;
   late _FakeLibraryRepository library;
   late int cacheClears;
@@ -158,6 +163,12 @@ void main() {
       writer: (v) async => blob = v,
     );
     await progress.save(_entry());
+    channelBlob = null;
+    channels = PrefsChannelPrefsRepository(
+      reader: () async => channelBlob,
+      writer: (v) async => channelBlob = v,
+    );
+    await channels.save(const ChannelPrefs(favorites: [1], recent: [2]));
   });
 
   ProviderContainer containerWith(CredentialStore store) {
@@ -169,6 +180,7 @@ void main() {
         progressRepositoryProvider.overrideWithValue(progress),
         watchedRepositoryProvider.overrideWithValue(watched),
         libraryRepositoryProvider.overrideWithValue(library),
+        channelPrefsRepositoryProvider.overrideWithValue(channels),
         downloadManagerProvider.overrideWithValue(downloads.manager),
         imageCacheClearerProvider.overrideWithValue(() async => cacheClears++),
       ],
@@ -197,6 +209,9 @@ void main() {
       expect(watched.clears, 1);
       expect(await library.all(), isEmpty);
       expect(library.clears, 1);
+      final prefs = await channels.load();
+      expect(prefs.favorites, isEmpty);
+      expect(prefs.recent, isEmpty);
       expect(cacheClears, 1);
       expect(downloads.manager.items, isEmpty);
       expect(downloads.storage.files, isEmpty);
@@ -218,6 +233,7 @@ void main() {
       expect(watched.clears, 0);
       expect(await library.all(), isNotEmpty);
       expect(library.clears, 0);
+      expect((await channels.load()).favorites, [1]);
       expect(cacheClears, 0);
       expect(downloads.storage.files, isNotEmpty);
     },
