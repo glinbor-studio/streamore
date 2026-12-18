@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
@@ -93,7 +94,29 @@ void main() {
 
     expect(find.text('Tendencias'), findsOneWidget);
     expect(_rowTitles(tester), ['Gladiator II (2024)', '[4K] Wicked (2024)']);
-    expect(find.textContaining('TMDB'), findsWidgets);
+    expect(find.byKey(const Key('tmdb-attribution')), findsOneWidget);
+  });
+
+  testWidgets('the row credits TMDB with its logo and notice', (tester) async {
+    await _pump(tester, const MoviesScreen(), source: _Source());
+
+    final logo = find.descendant(
+      of: find.byKey(const Key('tmdb-attribution')),
+      matching: find.byType(SvgPicture),
+    );
+    expect(logo, findsOneWidget);
+    expect(find.bySemanticsLabel('TMDB'), findsWidgets);
+
+    await tester.tap(find.byKey(const Key('tmdb-attribution')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('no está respaldado'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(SvgPicture),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('series show the trending shows of the catalog', (tester) async {

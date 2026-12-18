@@ -14,7 +14,7 @@ El proveedor Xtream no da visualizaciones. Las apps IPTV modernas (IPTVX, AnyTV,
 2. Emparejar en el dispositivo por título limpio (sin «[4K]», «ES |», año, «Temporada N»…) en español u original, y año (±1; en series vale un año posterior).
 3. Mostrar la fila con hasta 20 títulos, en orden de tendencia; oculta al buscar o filtrar por categoría.
 4. Token de TMDB por `--dart-define=TMDB_READ_TOKEN` desde el secreto de CI `TMDB_READ_TOKEN` en el workflow de Release. Sin token, o en modo Demo, no hay fila.
-5. Atribución: texto «Tendencias semanales de TMDB» bajo la fila y diálogo con el aviso que pide TMDB.
+5. Atribución: logo oficial de TMDB y «Tendencias semanales» bajo la fila, y diálogo con el logo y el aviso que pide TMDB.
 
 ## Fuera de alcance
 

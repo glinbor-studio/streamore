@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
@@ -12,6 +13,24 @@ import 'package:streamora/shared/widgets/layout.dart';
 const tmdbNotice =
     'Streamore usa la API de TMDB, pero no está respaldado ni certificado '
     'por TMDB.';
+
+/// Official TMDB logo (blue, short), as TMDB asks apps to show it. Kept
+/// small so it is less prominent than the app's own brand, as its terms
+/// require.
+class TmdbLogo extends StatelessWidget {
+  /// Creates the logo at [height] logical pixels.
+  const new({this.height = 12, super.key});
+
+  /// Logo height.
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => SvgPicture.asset(
+    'assets/tmdb/tmdb_logo_short.svg',
+    height: height,
+    semanticsLabel: 'TMDB',
+  );
+}
 
 /// "Tendencias" row of movies: catalog titles trending on TMDB this week.
 class TrendingMoviesRow extends ConsumerWidget {
@@ -93,10 +112,18 @@ class _TrendingRow extends StatelessWidget {
               context: context,
               builder: (context) => AlertDialog(
                 title: const Text('Tendencias de TMDB'),
-                content: const Text(
-                  'La fila «Tendencias» muestra los títulos de tu catálogo '
-                  'que están en la lista semanal de tendencias de TMDB '
-                  '(themoviedb.org).\n\n$tmdbNotice',
+                content: const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TmdbLogo(height: 20),
+                    SizedBox(height: 16),
+                    Text(
+                      'La fila «Tendencias» muestra los títulos de tu catálogo '
+                      'que están en la lista semanal de tendencias de TMDB '
+                      '(themoviedb.org).\n\n$tmdbNotice',
+                    ),
+                  ],
                 ),
                 actions: [
                   TextButton(
@@ -106,14 +133,17 @@ class _TrendingRow extends StatelessWidget {
                 ],
               ),
             ),
-            icon: const Icon(
-              Icons.info_outline,
-              size: 16,
-              color: AppColors.textMuted,
-            ),
-            label: const Text(
-              'Tendencias semanales de TMDB',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+            icon: const TmdbLogo(),
+            label: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Tendencias semanales',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                ),
+                SizedBox(width: 4),
+                Icon(Icons.info_outline, size: 14, color: AppColors.textMuted),
+              ],
             ),
           ),
         ),
