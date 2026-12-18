@@ -52,6 +52,7 @@ class _ExpandableTextState extends State<ExpandableText> {
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   minimumSize: const Size(48, 40),
+                  alignment: Alignment.centerLeft,
                 ),
                 onPressed: () => setState(() => _expanded = !_expanded),
                 child: Text(_expanded ? 'Menos' : 'Más'),

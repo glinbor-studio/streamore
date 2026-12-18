@@ -22,6 +22,11 @@ void main() {
 
     expect(_maxLines(tester), 3);
     expect(find.text('Más'), findsOneWidget);
+    // The button lines up with the text it opens.
+    expect(
+      tester.getTopLeft(find.text('Más')).dx,
+      tester.getTopLeft(find.byKey(const Key('expandable-text'))).dx,
+    );
 
     await tester.tap(find.text('Más'));
     await tester.pump();
