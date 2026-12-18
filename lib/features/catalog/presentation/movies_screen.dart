@@ -46,7 +46,7 @@ class _MoviesContent extends ConsumerWidget {
     final notifier = ref.read(movieQueryProvider.notifier);
     final categories =
         ref.watch(movieCategoriesProvider).value ?? const <MediaCategory>[];
-    final filtered = ref.watch(filteredMoviesProvider).value ?? const [];
+    final filtered = ref.watch(filteredMovieGroupsProvider).value ?? const [];
 
     void open(Movie m) => Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => MovieDetailScreen(movie: m)),
@@ -111,11 +111,13 @@ class _MoviesContent extends ConsumerWidget {
             top: 12,
             itemCount: filtered.length,
             itemBuilder: (_, i) {
-              final m = filtered[i];
-              return PosterCard(
+              final group = filtered[i];
+              final m = group.best;
+              return catalogPosterCard(
                 title: m.title,
                 imageUrl: m.posterUrl,
-                subtitle: posterSubtitle(year: m.year, rating: m.rating),
+                year: copiesYear(group.copies),
+                rating: m.rating,
                 onTap: () => open(m),
               );
             },

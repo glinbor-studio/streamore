@@ -19,8 +19,12 @@ class PosterCard extends StatelessWidget {
     this.onRemove,
     this.removeKey = const Key('continue-remove'),
     this.removeTooltip = 'Quitar de Seguir viendo',
+    this.badge,
     super.key,
   });
+
+  /// Short tag drawn on the poster corner (a quality such as "4K").
+  final String? badge;
 
   /// Item title.
   final String title;
@@ -71,6 +75,12 @@ class PosterCard extends StatelessWidget {
                       fit: StackFit.expand,
                       children: [
                         Artwork(title: title, imageUrl: imageUrl),
+                        if (badge != null)
+                          Positioned(
+                            top: 6,
+                            left: 6,
+                            child: _Badge(label: badge!),
+                          ),
                         if (progress != null)
                           Positioned(
                             left: 0,
@@ -130,6 +140,33 @@ class PosterCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Small tag drawn on a poster corner.
+class _Badge extends StatelessWidget {
+  const new({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Colors.black.withValues(alpha: 0.72),
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: Colors.white24),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.4,
+        ),
+      ),
+    ),
+  );
 }
 
 /// Small X button that removes a card from its list.

@@ -7,7 +7,6 @@ import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/movie_detail_screen.dart';
 import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
-import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
 /// Notice TMDB asks every app using its API to show.
@@ -45,11 +44,12 @@ class TrendingMoviesRow extends ConsumerWidget {
       count: movies.length,
       card: (i, width) {
         final m = movies[i];
-        return PosterCard(
+        return catalogPosterCard(
           title: m.title,
           imageUrl: m.posterUrl,
           width: width,
-          subtitle: posterSubtitle(year: m.year, rating: m.rating),
+          year: m.year,
+          rating: m.rating,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => MovieDetailScreen(movie: m),
@@ -73,11 +73,12 @@ class TrendingSeriesRow extends ConsumerWidget {
       count: series.length,
       card: (i, width) {
         final s = series[i];
-        return PosterCard(
+        return catalogPosterCard(
           title: s.title,
           imageUrl: s.coverUrl,
           width: width,
-          subtitle: posterSubtitle(year: s.year, rating: s.rating),
+          year: s.year,
+          rating: s.rating,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => SeriesDetailScreen(series: s),

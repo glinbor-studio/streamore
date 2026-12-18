@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/trending.dart';
 
@@ -143,6 +144,46 @@ final filteredMoviesProvider = Provider<AsyncValue<List<Movie>>>((ref) {
       .watch(moviesProvider)
       .whenData((items) => filterEntries(items, query));
 });
+
+/// Every movie id mapped to the copies of its title (4K, HD...).
+final movieCopiesProvider = FutureProvider<Map<int, CopyGroup<Movie>>>((
+  ref,
+) async {
+  final movies = await ref.watch(moviesProvider.future);
+  final groups = groupCopies(
+    movies,
+    titleOf: (m) => m.title,
+    yearOf: (m) => m.year,
+  );
+  return {
+    for (final g in groups)
+      for (final m in g.copies) m.id: g,
+  };
+});
+
+/// [filteredMoviesProvider] with each title once, as its copies.
+final filteredMovieGroupsProvider =
+    Provider<AsyncValue<List<CopyGroup<Movie>>>>((ref) {
+      final index = ref.watch(movieCopiesProvider).value ?? const {};
+      return ref
+          .watch(filteredMoviesProvider)
+          .whenData((items) => dedupeCopies(items, (m) => index[m.id]));
+    });
+
+/// [items] as copy groups, each group once, in the order of [items].
+List<CopyGroup<T>> dedupeCopies<T>(
+  List<T> items,
+  CopyGroup<T>? Function(T item) groupOf,
+) {
+  final seen = <CopyGroup<T>>{};
+  return [
+    for (final item in items)
+      if (groupOf(item) case final group?)
+        if (seen.add(group)) group else ...[]
+      else
+        CopyGroup([item]),
+  ];
+}
 
 /// Series after applying [seriesQueryProvider].
 final filteredSeriesProvider = Provider<AsyncValue<List<Series>>>((ref) {

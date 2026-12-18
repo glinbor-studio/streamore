@@ -93,7 +93,11 @@ void main() {
     await _pump(tester, const MoviesScreen(), source: _Source());
 
     expect(find.text('Tendencias'), findsOneWidget);
-    expect(_rowTitles(tester), ['Gladiator II (2024)', '[4K] Wicked (2024)']);
+    expect(_rowTitles(tester), ['Gladiator II', 'Wicked']);
+    expect(tester.widgetList<PosterCard>(_rowCards()).map((c) => c.badge), [
+      null,
+      '4K',
+    ]);
     expect(find.byKey(const Key('tmdb-attribution')), findsOneWidget);
   });
 
@@ -122,7 +126,7 @@ void main() {
   testWidgets('series show the trending shows of the catalog', (tester) async {
     await _pump(tester, const SeriesScreen(), source: _Source());
 
-    expect(_rowTitles(tester), ['The Bear (2025)']);
+    expect(_rowTitles(tester), ['The Bear']);
   });
 
   testWidgets('without a TMDB token there is no trending row', (tester) async {
