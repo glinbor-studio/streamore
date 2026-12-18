@@ -70,6 +70,33 @@ void main() {
       expect(_titles(result), ['[4K] Dune: Parte Dos (2024)']);
     });
 
+    test('two trending entries with the same title show it once', () {
+      final result = matchTrending(
+        [
+          _trend(1, 'Dune: Parte dos', year: 2024),
+          _trend(2, 'Dune: Parte dos', year: 2024),
+        ],
+        catalog,
+        yearOf: (m) => m.year,
+      );
+      expect(_titles(result), ['[4K] Dune: Parte Dos (2024)']);
+    });
+
+    test('copies with and without a year still show once', () {
+      final result = matchTrending(
+        [
+          _trend(1, 'Tiempo de victoria', year: 2025),
+          _trend(2, 'Tiempo de victoria', original: 'Nuremberg', year: 2025),
+        ],
+        [
+          Movie(id: 1, title: '[4K] Tiempo de victoria'),
+          Movie(id: 2, title: 'Tiempo de victoria (2025)', year: '2025'),
+        ],
+        yearOf: (m) => m.year,
+      );
+      expect(result.map((m) => m.id), [1]);
+    });
+
     test('the year tells remakes and sequels apart', () {
       final result = matchTrending(
         [_trend(1, 'Gladiator', year: 2000)],

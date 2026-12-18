@@ -76,7 +76,8 @@ String trendingMatchKey(String title) {
 /// with [laterYearsMatch] (series, whose provider year is often the latest
 /// season) a later catalog year also matches. Each trending title takes the
 /// first matching entry in [catalog] order, so copies such as 4K and HD
-/// appear once. Returns at most [limit] entries.
+/// appear once, even when several trending entries share the title. Returns at
+/// most [limit] entries.
 List<T> matchTrending<T extends CatalogEntry>(
   List<TrendingTitle> trending,
   List<T> catalog, {
@@ -90,14 +91,20 @@ List<T> matchTrending<T extends CatalogEntry>(
     if (key.isNotEmpty) (byKey[key] ??= []).add(entry);
   }
 
+  int? yearOfEntry(T entry) =>
+      releaseYear(yearOf(entry)) ?? releaseYear(entry.title);
+
   bool yearFits(T entry, int? wanted) {
-    final year = releaseYear(yearOf(entry)) ?? releaseYear(entry.title);
+    final year = yearOfEntry(entry);
     if (year == null || wanted == null) return true;
     if (laterYearsMatch && year >= wanted) return true;
     return (year - wanted).abs() <= 1;
   }
 
-  final used = <T>{};
+  // Copies of one title (4K, HD...) share key and year: once one is shown,
+  // the others are skipped even if another trending entry matches them.
+  final shown = <String>{};
+  String identity(String key, T entry) => '$key|${yearOfEntry(entry)}';
   final result = <T>[];
   final ordered = [...trending]..sort((a, b) => a.rank.compareTo(b.rank));
   for (final t in ordered) {
@@ -106,19 +113,13 @@ List<T> matchTrending<T extends CatalogEntry>(
       trendingMatchKey(t.title),
       if (t.originalTitle != null) trendingMatchKey(t.originalTitle!),
     };
-    T? match;
     for (final key in keys) {
-      for (final entry in byKey[key] ?? <T>[]) {
-        if (!used.contains(entry) && yearFits(entry, t.year)) {
-          match = entry;
-          break;
-        }
-      }
-      if (match != null) break;
-    }
-    if (match != null) {
-      used.add(match);
-      result.add(match);
+      final match = (byKey[key] ?? <T>[])
+          .where((entry) => yearFits(entry, t.year))
+          .firstOrNull;
+      if (match == null) continue;
+      if (shown.add(identity(key, match))) result.add(match);
+      break;
     }
   }
   return result;
