@@ -62,7 +62,11 @@ class Artwork extends StatelessWidget {
           memCacheWidth: width,
           memCacheHeight: height,
           fit: fit,
-          fadeInDuration: const Duration(milliseconds: 200),
+          // Swap the placeholder out fast: the package default keeps its title
+          // over the poster for a second, and fading layers cost paint while
+          // scrolling.
+          fadeInDuration: Durations.short4,
+          fadeOutDuration: Durations.short3,
           placeholder: (_, _) => fallback,
           errorWidget: (_, _, _) => fallback,
         );
