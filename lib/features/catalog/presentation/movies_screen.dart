@@ -99,7 +99,6 @@ class _MoviesContent extends ConsumerWidget {
             child: CatalogGridTitle(
               catalogGridTitle(
                 all: 'Todas las películas',
-                count: filtered.length,
                 searching: query.text.trim().isNotEmpty,
                 category: categories
                     .where((c) => c.id == query.categoryId)

@@ -93,7 +93,6 @@ class _SeriesContent extends ConsumerWidget {
             child: CatalogGridTitle(
               catalogGridTitle(
                 all: 'Todas las series',
-                count: filtered.length,
                 searching: query.text.trim().isNotEmpty,
                 category: categories
                     .where((c) => c.id == query.categoryId)

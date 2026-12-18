@@ -134,28 +134,12 @@ String posterSubtitle({String? year, double? rating}) => [
 ].join('  ·  ');
 
 /// Title above a catalog grid: [all] for the whole catalog, the
-/// [category] when one is picked, "Resultados" while [searching], each
-/// followed by the [count] of titles.
+/// [category] when one is picked, or "Resultados" while [searching].
 String catalogGridTitle({
   required String all,
-  required int count,
   String? category,
   bool searching = false,
-}) {
-  final label = searching ? 'Resultados' : category ?? all;
-  return '$label · ${_thousands(count)}';
-}
-
-/// [n] with dots between thousands, as written in Spanish (1.234).
-String _thousands(int n) {
-  final digits = '$n';
-  final out = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) out.write('.');
-    out.write(digits[i]);
-  }
-  return out.toString();
-}
+}) => searching ? 'Resultados' : category ?? all;
 
 /// Section title over a catalog grid, styled like the row titles.
 class CatalogGridTitle extends StatelessWidget {

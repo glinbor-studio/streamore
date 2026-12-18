@@ -135,34 +135,26 @@ void main() {
     expect(credit.bottom, lessThan(tester.getRect(_rowCards().first).top));
   });
 
-  test('the grid title names what the grid shows and how many', () {
+  test('the grid title names what the grid shows, without a count', () {
+    expect(catalogGridTitle(all: 'Todas las películas'), 'Todas las películas');
     expect(
-      catalogGridTitle(all: 'Todas las películas', count: 1234),
-      'Todas las películas · 1.234',
-    );
-    expect(
-      catalogGridTitle(all: 'Todas las series', category: 'Drama', count: 12),
-      'Drama · 12',
+      catalogGridTitle(all: 'Todas las series', category: 'Drama'),
+      'Drama',
     );
     expect(
       catalogGridTitle(
         all: 'Todas las series',
         category: 'Drama',
         searching: true,
-        count: 3,
       ),
-      'Resultados · 3',
-    );
-    expect(
-      catalogGridTitle(all: 'Todas las películas', count: 1234567),
-      'Todas las películas · 1.234.567',
+      'Resultados',
     );
   });
 
   testWidgets('a title separates the rows from the grid', (tester) async {
     await _pump(tester, source: _Source());
 
-    final title = find.text('Todas las películas · 30');
+    final title = find.text('Todas las películas');
     expect(title, findsOneWidget);
     final top = tester.getRect(title);
     expect(top.top, greaterThan(tester.getRect(_rowCards().first).bottom));
