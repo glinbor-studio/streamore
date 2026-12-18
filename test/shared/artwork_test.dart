@@ -22,6 +22,22 @@ Widget _artworkAt(double width, double height) => MediaQuery(
 );
 
 void main() {
+  testWidgets('the placeholder clears quickly once the image arrives', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_artworkAt(140, 210));
+
+    final image = tester.widget<CachedNetworkImage>(
+      find.byType(CachedNetworkImage),
+    );
+
+    // The package default keeps the placeholder title visible for a second
+    // over the poster, and every fading poster costs extra paint while
+    // scrolling.
+    expect(image.fadeOutDuration, lessThanOrEqualTo(Durations.short3));
+    expect(image.fadeInDuration, lessThanOrEqualTo(Durations.short4));
+  });
+
   testWidgets('a file: address shows the saved image without the network', (
     tester,
   ) async {
