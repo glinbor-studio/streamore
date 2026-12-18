@@ -3,14 +3,10 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
-import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 
-String? _yearOf(CatalogEntry item) => switch (item) {
-  Movie(:final year) => year,
-  Series(:final year) => year,
-  _ => null,
-};
+final _now = DateTime.utc(2026, 12, 18);
 
 void main() {
   late ProviderContainer container;
@@ -25,6 +21,7 @@ void main() {
             ),
           ),
         ),
+        catalogClockProvider.overrideWithValue(() => _now),
       ],
     );
     await Future.wait([
@@ -50,15 +47,29 @@ void main() {
         .liveChannels();
     expect(live.map((c) => c.id), source.map((c) => c.id));
 
-    for (final section in [
-      container.read(moviesProvider).value!,
-      container.read(seriesListProvider).value!,
-    ]) {
-      final years = [
-        for (final item in section) int.tryParse(_yearOf(item) ?? '') ?? -1,
-      ];
-      expect(years, [...years]..sort((a, b) => b.compareTo(a)));
-    }
+    final movies = container.read(moviesProvider).value!;
+    expect(
+      movies,
+      sortEntriesByTrend(
+        movies.reversed.toList(),
+        now: _now,
+        addedAtOf: (m) => m.addedAt,
+        ratingOf: (m) => m.rating,
+        yearOf: (m) => m.year,
+      ),
+    );
+    final series = container.read(seriesListProvider).value!;
+    expect(
+      series,
+      sortEntriesByTrend(
+        series.reversed.toList(),
+        now: _now,
+        addedAtOf: (s) => s.addedAt,
+        ratingOf: (s) => s.rating,
+        yearOf: (s) => s.year,
+        ageReuploads: false,
+      ),
+    );
     expect(
       container.read(filteredMoviesProvider).value,
       container.read(moviesProvider).value,

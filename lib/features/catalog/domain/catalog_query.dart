@@ -94,6 +94,74 @@ List<T> sortEntriesByAddedAt<T extends CatalogEntry>(
   return result;
 }
 
+/// Days after which recency alone halves a title's trend score.
+const _trendHalfLifeDays = 14.0;
+
+/// Rating used for titles the provider did not rate (the middle of 0-10).
+const _defaultRating = 5.0;
+
+/// Age in days of a title for the trend score, or null when unknown.
+///
+/// Uses the added date. With [ageReuploads], a title released more than a
+/// year before it was added (an old film uploaded again) is aged by its
+/// release instead. Without an added date, the middle of the release year
+/// stands in.
+double? _trendAgeDays(
+  DateTime now,
+  DateTime? addedAt,
+  int? year, {
+  required bool ageReuploads,
+}) {
+  double daysSince(DateTime date) =>
+      now.difference(date).inHours / Duration.hoursPerDay;
+
+  final releaseAge = year == null ? null : daysSince(DateTime.utc(year, 7));
+  if (addedAt == null) return releaseAge;
+  final addedAge = daysSince(addedAt);
+  if (releaseAge == null || !ageReuploads) return addedAge;
+  return addedAge > releaseAge - 365 ? addedAge : releaseAge - 365;
+}
+
+/// Returns a copy of [items] ordered by trend: what is new and well rated
+/// first.
+///
+/// The provider gives no view counts, so the score combines how recently the
+/// title arrived ([addedAtOf]) and its 0-10 rating ([ratingOf]; unrated
+/// titles count as 5): the rating divided by `1 + age / 14 days`.
+///
+/// [yearOf] stands in when there is no added date and, with [ageReuploads]
+/// (for movies), keeps an old film uploaded again from counting as new; leave
+/// it off for series, whose added date is their last episode. Titles without
+/// any date go last. Ties fall back to the title. Does not modify [items]. Run
+/// once when a section is loaded; filtering preserves this order.
+List<T> sortEntriesByTrend<T extends CatalogEntry>(
+  List<T> items, {
+  required DateTime now,
+  required DateTime? Function(T entry) addedAtOf,
+  required double? Function(T entry) ratingOf,
+  required String? Function(T entry) yearOf,
+  bool ageReuploads = true,
+}) {
+  double score(T entry) {
+    final age = _trendAgeDays(
+      now,
+      addedAtOf(entry),
+      releaseYear(yearOf(entry)),
+      ageReuploads: ageReuploads,
+    );
+    if (age == null) return -1;
+    final rating = (ratingOf(entry) ?? _defaultRating).clamp(0, 10);
+    return rating / (1 + (age < 0 ? 0 : age) / _trendHalfLifeDays);
+  }
+
+  final scored = [for (final item in items) (item: item, score: score(item))]
+    ..sort((a, b) {
+      final byScore = b.score.compareTo(a.score);
+      return byScore != 0 ? byScore : _compareTitle(a.item, b.item);
+    });
+  return [for (final entry in scored) entry.item];
+}
+
 /// Returns the entries of [items] that satisfy [query].
 ///
 /// A linear scan over precomputed search keys: no allocations per item.
