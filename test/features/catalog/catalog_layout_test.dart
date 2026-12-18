@@ -168,4 +168,18 @@ void main() {
     expect(top.top, greaterThan(tester.getRect(_rowCards().first).bottom));
     expect(top.bottom, lessThan(tester.getRect(_gridCards().first).top));
   });
+
+  testWidgets('search and chips stay on screen while the grid scrolls', (
+    tester,
+  ) async {
+    await _pump(tester, source: _Source());
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1500));
+    await tester.pumpAndSettle();
+
+    final search = find.byType(TextFormField);
+    expect(search.hitTestable(), findsOneWidget);
+    expect(find.text('Todos').hitTestable(), findsOneWidget);
+    expect(tester.getRect(search).top, greaterThanOrEqualTo(0));
+  });
 }

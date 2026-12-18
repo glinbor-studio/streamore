@@ -55,19 +55,28 @@ class _MoviesContent extends ConsumerWidget {
     return CustomScrollView(
       scrollCacheExtent: const ScrollCacheExtent.viewport(1),
       slivers: [
-        const SliverToBoxAdapter(child: TopPad()),
-        SliverToBoxAdapter(
-          child: SearchField(
-            initialText: query.text,
-            onChanged: notifier.setText,
-            hint: 'Buscar películas',
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: DomainCategoryChips(
-            categories: categories,
-            selectedId: query.categoryId,
-            onSelected: notifier.selectCategory,
+        // Search and chips stay pinned so they are at hand anywhere in the
+        // grid; the background hides the posters scrolling under them.
+        PinnedHeaderSliver(
+          child: ColoredBox(
+            color: AppColors.background,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const TopPad(),
+                SearchField(
+                  initialText: query.text,
+                  onChanged: notifier.setText,
+                  hint: 'Buscar películas',
+                ),
+                DomainCategoryChips(
+                  categories: categories,
+                  selectedId: query.categoryId,
+                  onSelected: notifier.selectCategory,
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
           ),
         ),
         if (query.isEmpty && continueWatching != null)
