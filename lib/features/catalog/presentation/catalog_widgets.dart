@@ -127,21 +127,9 @@ class DomainCategoryChips extends StatelessWidget {
   );
 }
 
-/// Widest a poster column may be, from [posterGridExtent].
-double posterGridExtent(double width) => (width / 7).clamp(170, 260).toDouble();
-
 /// Widest a channel column may be, from the window [width].
 double channelGridExtent(double width) =>
     (width / 6).clamp(220, 320).toDouble();
-
-/// Poster grid whose columns grow with the window (about 7 across at most).
-SliverGridDelegate posterGridDelegateFor(BuildContext context) =>
-    SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: posterGridExtent(MediaQuery.sizeOf(context).width),
-      mainAxisSpacing: 16,
-      crossAxisSpacing: 12,
-      childAspectRatio: 0.52,
-    );
 
 /// Channel grid whose columns grow with the window.
 SliverGridDelegate channelGridDelegateFor(BuildContext context) =>

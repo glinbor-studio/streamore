@@ -80,28 +80,24 @@ class _SeriesContent extends ConsumerWidget {
             ),
           )
         else
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, shellBottomPadding),
-            sliver: SliverGrid.builder(
-              gridDelegate: posterGridDelegateFor(context),
-              itemCount: filtered.length,
-              itemBuilder: (context, i) {
-                final s = filtered[i];
-                return PosterCard(
-                  title: s.title,
-                  imageUrl: s.coverUrl,
-                  subtitle: [
-                    if (s.year != null) s.year!,
-                    if (s.rating != null) '${s.rating!.toStringAsFixed(1)}/10',
-                  ].join('  ·  '),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => SeriesDetailScreen(series: s),
-                    ),
+          PosterGrid(
+            itemCount: filtered.length,
+            itemBuilder: (context, i) {
+              final s = filtered[i];
+              return PosterCard(
+                title: s.title,
+                imageUrl: s.coverUrl,
+                subtitle: [
+                  if (s.year != null) s.year!,
+                  if (s.rating != null) '${s.rating!.toStringAsFixed(1)}/10',
+                ].join('  ·  '),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SeriesDetailScreen(series: s),
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
       ],
     );
@@ -118,15 +114,17 @@ class _SeriesSkeleton extends StatelessWidget {
         baseColor: AppColors.surfaceHigh,
         highlightColor: AppColors.surface,
       ),
-      child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 124, 16, 16),
-        gridDelegate: posterGridDelegateFor(context),
-        itemCount: 12,
-        itemBuilder: (_, _) => PosterCard(
-          title: 'Cargando título',
-          subtitle: '2024',
-          onTap: () {},
+      child: LayoutBuilder(
+        builder: (context, constraints) => GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 124, 16, 16),
+          gridDelegate: posterGridDelegate(constraints.maxWidth),
+          itemCount: 12,
+          itemBuilder: (_, _) => PosterCard(
+            title: 'Cargando título',
+            subtitle: '2024',
+            onTap: () {},
+          ),
         ),
       ),
     );

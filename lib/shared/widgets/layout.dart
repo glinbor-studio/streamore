@@ -12,6 +12,75 @@ const desktopBreakpoint = 600.0;
 /// Width from which the navigation rail shows labels beside its icons.
 const railExtendedBreakpoint = 840.0;
 
+/// Gap between poster columns, in grids and rows alike.
+const posterSpacing = 12.0;
+
+/// Side padding of poster grids and rows.
+const posterSidePadding = 16.0;
+
+/// Width over height of a poster card: the 2:3 poster plus title and
+/// subtitle lines.
+const posterCardAspectRatio = 0.52;
+
+/// Widest a poster column may be for a content area [width] wide.
+double posterGridExtent(double width) => (width / 7).clamp(170, 260).toDouble();
+
+/// Width of each poster card in a grid (or row) laid out in a content area
+/// [width] wide, with the same rule as [posterGridDelegate].
+double posterCardWidth(double width) {
+  final usable = width - 2 * posterSidePadding;
+  final extent = posterGridExtent(width);
+  final columns = (usable / (extent + posterSpacing)).ceil().clamp(1, 1000);
+  return (usable - posterSpacing * (columns - 1)) / columns;
+}
+
+/// Poster grid for a content area [width] wide (about 7 columns at most).
+SliverGridDelegate posterGridDelegate(double width) =>
+    SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: posterGridExtent(width),
+      mainAxisSpacing: 16,
+      crossAxisSpacing: posterSpacing,
+      childAspectRatio: posterCardAspectRatio,
+    );
+
+/// Sliver grid of poster cards sized from the width it is actually given
+/// (the content area beside the navigation rail, not the whole window).
+class PosterGrid extends StatelessWidget {
+  /// Creates a grid of [itemCount] cards built lazily.
+  const new({
+    required this.itemCount,
+    required this.itemBuilder,
+    this.top = 16,
+    super.key,
+  });
+
+  /// Number of cards.
+  final int itemCount;
+
+  /// Builds card `index`.
+  final NullableIndexedWidgetBuilder itemBuilder;
+
+  /// Space above the first row.
+  final double top;
+
+  @override
+  Widget build(BuildContext context) => SliverLayoutBuilder(
+    builder: (context, constraints) => SliverPadding(
+      padding: EdgeInsets.fromLTRB(
+        posterSidePadding,
+        top,
+        posterSidePadding,
+        shellBottomPadding,
+      ),
+      sliver: SliverGrid.builder(
+        gridDelegate: posterGridDelegate(constraints.crossAxisExtent),
+        itemCount: itemCount,
+        itemBuilder: itemBuilder,
+      ),
+    ),
+  );
+}
+
 /// Section title followed by a horizontally scrolling row of cards.
 class SectionRow extends StatelessWidget {
   /// Creates a row of `itemCount` items built lazily.

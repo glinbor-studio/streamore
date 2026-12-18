@@ -745,35 +745,32 @@ class _FolderView extends StatelessWidget {
             ),
           )
         else
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, shellBottomPadding),
-            sliver: SliverGrid.builder(
-              gridDelegate: posterGridDelegateFor(context),
-              itemCount: items.length,
-              itemBuilder: (context, index) {
-                final item = items[index];
-                final meta = metaOf(item);
-                if (meta == null) return const SizedBox.shrink();
-                final type = item.kind == LibraryKind.movie
-                    ? 'Película'
-                    : 'Serie';
-                final year = libraryYear(meta);
-                return GestureDetector(
-                  onLongPress: () => onItemMenu(item, meta.title),
-                  child: PosterCard(
-                    title: meta.title,
-                    imageUrl: coverOf(item)?.imageUrl,
-                    subtitle: sort.isByYear
-                        ? '${year ?? 'Sin año'} · $type'
-                        : type,
-                    onTap: () => onOpen(item),
-                    onRemove: () => onRemove(item),
-                    removeKey: Key('library-remove-${item.key}'),
-                    removeTooltip: 'Quitar de Mi lista',
-                  ),
-                );
-              },
-            ),
+          PosterGrid(
+            top: 8,
+            itemCount: items.length,
+            itemBuilder: (context, index) {
+              final item = items[index];
+              final meta = metaOf(item);
+              if (meta == null) return const SizedBox.shrink();
+              final type = item.kind == LibraryKind.movie
+                  ? 'Película'
+                  : 'Serie';
+              final year = libraryYear(meta);
+              return GestureDetector(
+                onLongPress: () => onItemMenu(item, meta.title),
+                child: PosterCard(
+                  title: meta.title,
+                  imageUrl: coverOf(item)?.imageUrl,
+                  subtitle: sort.isByYear
+                      ? '${year ?? 'Sin año'} · $type'
+                      : type,
+                  onTap: () => onOpen(item),
+                  onRemove: () => onRemove(item),
+                  removeKey: Key('library-remove-${item.key}'),
+                  removeTooltip: 'Quitar de Mi lista',
+                ),
+              );
+            },
           ),
       ],
     );

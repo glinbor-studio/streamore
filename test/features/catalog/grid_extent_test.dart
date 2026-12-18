@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
+import 'package:streamora/shared/widgets/layout.dart';
 
 void main() {
   test('poster columns keep their size on normal windows', () {

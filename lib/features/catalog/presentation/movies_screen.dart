@@ -86,24 +86,20 @@ class _MoviesContent extends ConsumerWidget {
             ),
           )
         else
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, shellBottomPadding),
-            sliver: SliverGrid.builder(
-              gridDelegate: posterGridDelegateFor(context),
-              itemCount: filtered.length,
-              itemBuilder: (_, i) {
-                final m = filtered[i];
-                return PosterCard(
-                  title: m.title,
-                  imageUrl: m.posterUrl,
-                  subtitle: [
-                    if (m.year != null) m.year!,
-                    if (m.rating != null) '${m.rating!.toStringAsFixed(1)}/10',
-                  ].join('  ·  '),
-                  onTap: () => open(m),
-                );
-              },
-            ),
+          PosterGrid(
+            itemCount: filtered.length,
+            itemBuilder: (_, i) {
+              final m = filtered[i];
+              return PosterCard(
+                title: m.title,
+                imageUrl: m.posterUrl,
+                subtitle: [
+                  if (m.year != null) m.year!,
+                  if (m.rating != null) '${m.rating!.toStringAsFixed(1)}/10',
+                ].join('  ·  '),
+                onTap: () => open(m),
+              );
+            },
           ),
       ],
     );
@@ -120,15 +116,17 @@ class _MoviesSkeleton extends StatelessWidget {
         baseColor: AppColors.surfaceHigh,
         highlightColor: AppColors.surface,
       ),
-      child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 124, 16, 16),
-        gridDelegate: posterGridDelegateFor(context),
-        itemCount: 12,
-        itemBuilder: (_, _) => PosterCard(
-          title: 'Cargando título',
-          subtitle: '2024',
-          onTap: () {},
+      child: LayoutBuilder(
+        builder: (context, constraints) => GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 124, 16, 16),
+          gridDelegate: posterGridDelegate(constraints.maxWidth),
+          itemCount: 12,
+          itemBuilder: (_, _) => PosterCard(
+            title: 'Cargando título',
+            subtitle: '2024',
+            onTap: () {},
+          ),
         ),
       ),
     );
