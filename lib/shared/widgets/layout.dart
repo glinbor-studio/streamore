@@ -90,6 +90,7 @@ class SectionRow extends StatelessWidget {
     required this.itemBuilder,
     this.height = 270,
     this.trailing,
+    this.trailingAtEnd = false,
     super.key,
   });
 
@@ -98,6 +99,9 @@ class SectionRow extends StatelessWidget {
 
   /// Optional widget on the title line, after the title (a credit, a link).
   final Widget? trailing;
+
+  /// Puts [trailing] at the end of the line instead of next to the title.
+  final bool trailingAtEnd;
 
   /// Number of items.
   final int itemCount;
@@ -118,6 +122,7 @@ class SectionRow extends StatelessWidget {
           child: Row(
             children: [
               Flexible(
+                fit: trailingAtEnd ? FlexFit.tight : FlexFit.loose,
                 child: Text(
                   title,
                   maxLines: 1,
@@ -155,6 +160,7 @@ class PosterRow extends StatelessWidget {
     required this.itemCount,
     required this.itemBuilder,
     this.trailing,
+    this.trailingAtEnd = false,
     super.key,
   });
 
@@ -163,6 +169,9 @@ class PosterRow extends StatelessWidget {
 
   /// Optional widget on the title line.
   final Widget? trailing;
+
+  /// Puts [trailing] at the end of the title line.
+  final bool trailingAtEnd;
 
   /// Number of cards.
   final int itemCount;
@@ -178,6 +187,7 @@ class PosterRow extends StatelessWidget {
       return SectionRow(
         title: title,
         trailing: trailing,
+        trailingAtEnd: trailingAtEnd,
         height: width / posterCardAspectRatio,
         itemCount: itemCount,
         itemBuilder: (context, i) => itemBuilder(context, i, width),

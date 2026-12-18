@@ -31,19 +31,15 @@ class ShelfRow<T> extends StatelessWidget {
     title: shelf.title,
     itemCount: shelf.items.length,
     itemBuilder: (_, i, width) => card(shelf.items[i], width),
-    trailing: Expanded(
-      child: Align(
-        alignment: Alignment.centerRight,
-        child: TextButton(
-          key: Key(
-            shelf.categoryId == null
-                ? 'see-all-recent'
-                : 'see-all-${shelf.categoryId}',
-          ),
-          onPressed: onSeeAll,
-          child: const Text('Ver todo'),
-        ),
+    trailingAtEnd: true,
+    trailing: TextButton(
+      key: Key(
+        shelf.categoryId == null
+            ? 'see-all-recent'
+            : 'see-all-${shelf.categoryId}',
       ),
+      onPressed: onSeeAll,
+      child: const Text('Ver todo'),
     ),
   );
 }
