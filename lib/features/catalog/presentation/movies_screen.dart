@@ -5,6 +5,7 @@ import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/movie_detail_screen.dart';
+import 'package:streamora/features/catalog/presentation/trending_row.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
@@ -71,6 +72,7 @@ class _MoviesContent extends ConsumerWidget {
         ),
         if (query.isEmpty && continueWatching != null)
           SliverToBoxAdapter(child: continueWatching),
+        if (query.isEmpty) const SliverToBoxAdapter(child: TrendingMoviesRow()),
         if (filtered.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,

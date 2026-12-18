@@ -58,7 +58,11 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > android/key.properties
       - run: flutter pub get
-      - run: flutter build apk --release --split-per-abi
+      # TMDB_READ_TOKEN turns on the "Tendencias" row; without it the app
+      # builds and works, just without that row.
+      - run: flutter build apk --release --split-per-abi --dart-define=TMDB_READ_TOKEN="$TMDB_READ_TOKEN"
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
       - name: Name the APKs
         run: |
           mv build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "streamore-android-arm64-${TAG}.apk"
@@ -93,7 +97,10 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build windows --release
+      - run: flutter build windows --release --dart-define=TMDB_READ_TOKEN="$TMDB_READ_TOKEN"
+        shell: bash
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
       - name: Portable zip
         shell: pwsh
         run: |
