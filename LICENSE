@@ -10,9 +10,14 @@ Permitted without asking:
   - Forking the repository on GitHub, as allowed by the GitHub Terms of
     Service, for the sole purpose of viewing it and proposing changes to the
     original repository through pull requests.
+  - Installing and running the official binaries published by the copyright
+    holder (the Microsoft Store listing and the GitHub Releases of this
+    repository), unmodified, for personal and non-commercial use. This
+    permission covers those binaries only, not the source code.
 
 Not permitted without prior written permission from the copyright holder:
-  - Using, running or installing the software or its binaries.
+  - Using, running or installing the software or its binaries, except the
+    official binaries as permitted above.
   - Copying, modifying, merging or creating derivative works.
   - Distributing, publishing, sublicensing or selling the software or any
     part of it, in source or binary form.
