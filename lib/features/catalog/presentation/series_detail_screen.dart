@@ -17,6 +17,7 @@ import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/detail_parts.dart';
+import 'package:streamora/shared/widgets/expandable_text.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
 /// Series detail with a season selector and 16:9 episode cards.
@@ -186,7 +187,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                 if (series.plot != null) ...[
                   const SizedBox(height: 12),
                   ReadableText(
-                    child: Text(
+                    child: ExpandableText(
                       series.plot!,
                       style: const TextStyle(height: 1.4),
                     ),

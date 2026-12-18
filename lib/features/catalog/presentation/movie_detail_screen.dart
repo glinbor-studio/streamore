@@ -13,6 +13,7 @@ import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
 import 'package:streamora/shared/widgets/detail_parts.dart';
+import 'package:streamora/shared/widgets/expandable_text.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
 /// Detail page of a movie with synopsis and Play button. When the
@@ -128,7 +129,10 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
                 if (plot != null) ...[
                   const SizedBox(height: 20),
                   ReadableText(
-                    child: Text(plot, style: const TextStyle(height: 1.4)),
+                    child: ExpandableText(
+                      plot,
+                      style: const TextStyle(height: 1.4),
+                    ),
                   ),
                 ],
                 if (detail?.cast != null) ...[
@@ -136,6 +140,8 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
                   ReadableText(
                     child: Text(
                       'Reparto: ${detail!.cast}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: AppColors.textMuted),
                     ),
                   ),
