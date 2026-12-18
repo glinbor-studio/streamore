@@ -95,4 +95,23 @@ void main() {
       expect(groups.map((g) => g.copies.last.id), [1, 2]);
     });
   });
+
+  test('channel copies group by clean name, best quality first', () {
+    final groups = groupChannelCopies([
+      'La 1 HD',
+      'La 1 HD 1080',
+      'La 2 HD 1080',
+      'M+ LaLiga 1',
+      'M+ LaLiga 2',
+    ], titleOf: (t) => t);
+    expect(
+      [for (final g in groups) g.copies],
+      [
+        ['La 1 HD 1080', 'La 1 HD'],
+        ['La 2 HD 1080'],
+        ['M+ LaLiga 1'],
+        ['M+ LaLiga 2'],
+      ],
+    );
+  });
 }

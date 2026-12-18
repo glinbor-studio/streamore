@@ -33,8 +33,11 @@ class _Repository extends DemoCatalogRepository {
     LiveChannel(id: 1, title: 'Canal 24', categoryId: 1),
     LiveChannel(id: 2, title: 'Gol TV', categoryId: 2),
     LiveChannel(id: 3, title: 'Cine Clásico', categoryId: 3),
+    ..._extra,
   ];
 }
+
+List<LiveChannel> _extra = const [];
 
 Future<String?> _blob = Future.syncValue(null);
 
@@ -138,6 +141,23 @@ void main() {
     expect(find.byKey(const Key('channel-row-Favoritos')), findsNothing);
     expect(find.byType(PosterRow), findsNothing);
     expect(find.byType(ChannelCard), findsOneWidget);
+  });
+
+  testWidgets('copies of a channel share one card; long press picks one', (
+    tester,
+  ) async {
+    _extra = [LiveChannel(id: 4, title: 'Gol TV HD 1080', categoryId: 2)];
+    addTearDown(() => _extra = const []);
+    await _pump(tester);
+
+    final cards = tester.widgetList<ChannelCard>(find.byType(ChannelCard));
+    expect(cards.map((c) => c.title), ['Canal 24', 'Gol TV', 'Cine Clásico']);
+    expect(cards.elementAt(1).badge, 'Full HD');
+
+    await tester.longPress(find.widgetWithText(ChannelCard, 'Gol TV'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('channel-quality-4')), findsOneWidget);
+    expect(find.byKey(const Key('channel-quality-2')), findsOneWidget);
   });
 
   test('recent channels keep the latest first, without repeats, capped', () {

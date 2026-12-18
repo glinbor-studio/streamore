@@ -141,6 +141,16 @@ final filteredLiveProvider = Provider<AsyncValue<List<LiveChannel>>>((ref) {
       .whenData((items) => filterEntries(items, query));
 });
 
+/// Filtered live channels with copies of one channel sharing a group.
+final filteredLiveGroupsProvider =
+    Provider<AsyncValue<List<CopyGroup<LiveChannel>>>>(
+      (ref) => ref
+          .watch(filteredLiveProvider)
+          .whenData(
+            (items) => groupChannelCopies(items, titleOf: (c) => c.title),
+          ),
+    );
+
 /// Movies after applying [movieQueryProvider].
 final filteredMoviesProvider = Provider<AsyncValue<List<Movie>>>((ref) {
   final query = ref.watch(movieQueryProvider);

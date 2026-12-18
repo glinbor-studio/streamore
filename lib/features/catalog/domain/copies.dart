@@ -1,4 +1,5 @@
 import 'package:streamora/features/catalog/domain/trending.dart';
+import 'package:streamora/shared/text_normalizer.dart';
 
 /// Picture quality read from a provider title.
 enum VideoQuality {
@@ -119,6 +120,24 @@ List<CopyGroup<T>> groupCopies<T>(
     }
   }
   return [for (final d in drafts) CopyGroup(_byQuality(d.copies, titleOf))];
+}
+
+/// Groups live channels that are copies of one channel in different
+/// qualities ("La 1 HD", "La 1 HD 1080"), best quality first. Groups keep
+/// the order in which each channel first appears.
+List<CopyGroup<T>> groupChannelCopies<T>(
+  Iterable<T> items, {
+  required String Function(T item) titleOf,
+}) {
+  final groups = <String, List<T>>{};
+  for (final item in items) {
+    final title = titleOf(item);
+    final key = TextNormalizer.normalize(cleanTitle(title));
+    groups.putIfAbsent(key, () => []).add(item);
+  }
+  return [
+    for (final copies in groups.values) CopyGroup(_byQuality(copies, titleOf)),
+  ];
 }
 
 /// [copies] best quality first, keeping their order within a quality.

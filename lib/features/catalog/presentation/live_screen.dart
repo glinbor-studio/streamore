@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:streamora/features/catalog/domain/channel_prefs.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/live_categories.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
@@ -58,7 +60,7 @@ class _LiveContent extends ConsumerWidget {
     final categories = sportsFirst(
       ref.watch(liveCategoriesProvider).value ?? const <MediaCategory>[],
     );
-    final filtered = ref.watch(filteredLiveProvider).value ?? const [];
+    final filtered = ref.watch(filteredLiveGroupsProvider).value ?? const [];
     final all = ref.watch(liveChannelsProvider).value ?? const [];
     final prefs = ref.watch(channelPrefsProvider).value ?? const ChannelPrefs();
     final prefsNotifier = ref.read(channelPrefsProvider.notifier);
@@ -72,14 +74,19 @@ class _LiveContent extends ConsumerWidget {
       play(context, liveTarget(ref.read(catalogRepositoryProvider), c));
     }
 
-    Widget card(LiveChannel c) => ChannelCard(
-      title: c.title,
-      logoUrl: c.logoUrl,
-      isFavorite: prefs.isFavorite(c.id),
-      favoriteKey: Key('favorite-${c.id}'),
-      onToggleFavorite: () => prefsNotifier.toggleFavorite(c.id),
-      onTap: () => watch(c),
-    );
+    Widget card(LiveChannel c, {List<LiveChannel> copies = const []}) =>
+        ChannelCard(
+          title: cleanTitle(c.title),
+          logoUrl: c.logoUrl,
+          badge: qualityOfTitle(c.title)?.label,
+          isFavorite: prefs.isFavorite(c.id),
+          favoriteKey: Key('favorite-${c.id}'),
+          onToggleFavorite: () => prefsNotifier.toggleFavorite(c.id),
+          onTap: () => watch(c),
+          onLongPress: copies.length < 2
+              ? null
+              : () => unawaited(_pickQuality(context, copies, watch)),
+        );
 
     return CustomScrollView(
       slivers: [
@@ -151,13 +158,52 @@ class _LiveContent extends ConsumerWidget {
             sliver: SliverGrid.builder(
               gridDelegate: channelGridDelegateFor(context),
               itemCount: filtered.length,
-              itemBuilder: (context, i) => card(filtered[i]),
+              itemBuilder: (context, i) =>
+                  card(filtered[i].best, copies: filtered[i].copies),
             ),
           ),
         ],
       ],
     );
   }
+}
+
+/// Lets the user pick one of a channel's [copies] and plays it.
+Future<void> _pickQuality(
+  BuildContext context,
+  List<LiveChannel> copies,
+  void Function(LiveChannel channel) watch,
+) async {
+  final labels = qualityLabels([for (final c in copies) c.title]);
+  final picked = await showModalBottomSheet<LiveChannel>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(
+              cleanTitle(copies.first.title),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+          for (final (i, c) in copies.indexed)
+            ListTile(
+              key: Key('channel-quality-${c.id}'),
+              leading: const Icon(Icons.play_circle_outline),
+              title: Text(labels[i]),
+              subtitle: Text(c.title),
+              onTap: () => Navigator.of(context).pop(c),
+            ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+  if (picked != null) watch(picked);
 }
 
 /// A titled horizontal row of channel cards sized like the grid cells.
@@ -176,7 +222,12 @@ class _ChannelRow extends StatelessWidget {
       builder: (context, constraints) {
         final inner = constraints.maxWidth - 32;
         final columns = ((inner + 12) / (extent + 12)).ceil().clamp(1, 99);
-        final width = (inner - 12 * (columns - 1)) / columns;
+        // Like a grid cell, but small enough on a phone that the next card
+        // peeks in and says the row scrolls.
+        final width = math.min(
+          (inner - 12 * (columns - 1)) / columns,
+          (inner - 24) / 2.5,
+        );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

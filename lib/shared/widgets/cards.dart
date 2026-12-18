@@ -583,8 +583,12 @@ class ChannelCard extends StatelessWidget {
     this.isFavorite = false,
     this.onToggleFavorite,
     this.favoriteKey,
+    this.onLongPress,
     super.key,
   });
+
+  /// Called on a long press (or right click), e.g. to pick a quality.
+  final VoidCallback? onLongPress;
 
   /// Channel name.
   final String title;
@@ -648,6 +652,8 @@ class ChannelCard extends StatelessWidget {
           borderRadius: 16,
           child: InkWell(
             onTap: onTap,
+            onLongPress: onLongPress,
+            onSecondaryTap: onLongPress,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
