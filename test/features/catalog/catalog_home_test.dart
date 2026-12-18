@@ -107,4 +107,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(HeroBanner), findsOneWidget);
   });
+
+  testWidgets('the featured title leaves room for rows on a short screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          catalogRepositoryProvider.overrideWithValue(_Repository()),
+          trendingSourceProvider.overrideWithValue(null),
+        ],
+        child: const MaterialApp(home: Scaffold(body: MoviesScreen())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getSize(find.byType(HeroBanner)).height,
+      lessThanOrEqualTo(400 * 0.6),
+    );
+  });
 }

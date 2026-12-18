@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
@@ -44,6 +46,14 @@ class ShelfRow<T> extends StatelessWidget {
   );
 }
 
+/// Height of a featured banner: tall on big screens, never more than
+/// about half of a short one (a phone held sideways) so rows show too.
+double heroHeight(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  final preferred = size.width >= desktopBreakpoint ? 440.0 : 380.0;
+  return math.min(preferred, math.max(220, size.height * 0.55));
+}
+
 /// Featured movie at the top of the Movies home, with its backdrop.
 class FeaturedMovieHero extends ConsumerWidget {
   /// Creates the banner for [movie]; [onInfo] opens its page.
@@ -58,7 +68,6 @@ class FeaturedMovieHero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(movieDetailProvider(movie)).value;
-    final isWide = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
     return HeroBanner(
       key: const Key('featured-hero'),
       title: cleanTitle(movie.title),
@@ -68,7 +77,7 @@ class FeaturedMovieHero extends ConsumerWidget {
         rating: movie.rating,
       ),
       plot: detail?.plot ?? movie.plot,
-      height: isWide ? 440 : 380,
+      height: heroHeight(context),
       onPlay: () => play(
         context,
         movieTarget(ref.read(catalogRepositoryProvider), movie),
@@ -91,7 +100,6 @@ class FeaturedSeriesHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isWide = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
     return HeroBanner(
       key: const Key('featured-hero'),
       title: cleanTitle(series.title),
@@ -101,7 +109,7 @@ class FeaturedSeriesHero extends StatelessWidget {
         rating: series.rating,
       ),
       plot: series.plot,
-      height: isWide ? 440 : 380,
+      height: heroHeight(context),
       onPlay: onInfo,
       onInfo: onInfo,
     );
