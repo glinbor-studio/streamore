@@ -1,0 +1,39 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:streamora/features/catalog/data/prefs_channel_prefs_repository.dart';
+import 'package:streamora/features/catalog/domain/channel_prefs.dart';
+
+/// Where favourite and recent channels are stored. Override in tests.
+final channelPrefsRepositoryProvider = Provider<ChannelPrefsRepository>(
+  (ref) => PrefsChannelPrefsRepository(),
+);
+
+/// Favourite and recently watched live channels.
+final channelPrefsProvider =
+    AsyncNotifierProvider<ChannelPrefsNotifier, ChannelPrefs>(
+      ChannelPrefsNotifier.new,
+    );
+
+/// Loads and updates [ChannelPrefs].
+class ChannelPrefsNotifier extends AsyncNotifier<ChannelPrefs> {
+  /// Creates the notifier.
+  new();
+
+  ChannelPrefsRepository get _repo => ref.read(channelPrefsRepositoryProvider);
+
+  @override
+  Future<ChannelPrefs> build() =>
+      ref.watch(channelPrefsRepositoryProvider).load();
+
+  /// Stars or unstars channel [id].
+  Future<void> toggleFavorite(int id) =>
+      _update((prefs) => prefs.toggleFavorite(id));
+
+  /// Records channel [id] as just watched.
+  Future<void> markWatched(int id) => _update((prefs) => prefs.withRecent(id));
+
+  Future<void> _update(ChannelPrefs Function(ChannelPrefs) change) async {
+    final next = change(state.value ?? await future);
+    state = AsyncData(next);
+    await _repo.save(next);
+  }
+}

@@ -557,6 +557,10 @@ class ChannelCard extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.logoUrl,
+    this.badge,
+    this.isFavorite = false,
+    this.onToggleFavorite,
+    this.favoriteKey,
     super.key,
   });
 
@@ -566,11 +570,52 @@ class ChannelCard extends StatelessWidget {
   /// Logo URL, if any.
   final String? logoUrl;
 
+  /// Short label on the logo, such as a quality ("HD").
+  final String? badge;
+
+  /// Whether the channel is starred.
+  final bool isFavorite;
+
+  /// Stars or unstars the channel; no star button when null.
+  final VoidCallback? onToggleFavorite;
+
+  /// Key of the star button, for tests.
+  final Key? favoriteKey;
+
   /// Called when tapped.
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final toggle = onToggleFavorite;
+    final card = _buildCard();
+    if (toggle == null && badge == null) return card;
+    return Stack(
+      children: [
+        Positioned.fill(child: card),
+        if (badge case final label?)
+          Positioned(top: 8, left: 8, child: _Badge(label: label)),
+        if (toggle != null)
+          Positioned(
+            top: 0,
+            right: 0,
+            child: IconButton(
+              key: favoriteKey,
+              tooltip: isFavorite
+                  ? 'Quitar de favoritos'
+                  : 'Añadir a favoritos',
+              onPressed: toggle,
+              icon: Icon(
+                isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+                color: isFavorite ? AppColors.favorite : AppColors.textMuted,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildCard() {
     final logo = logoUrl;
     final hasLogo = logo != null && logo.isNotEmpty;
     return HoverLift(

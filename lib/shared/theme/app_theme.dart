@@ -31,6 +31,9 @@ abstract final class AppColors {
 
   /// Semantic red used only for the LIVE badge.
   static const live = Color(0xFFFF4D5E);
+
+  /// Gold used only for the favourite star.
+  static const favorite = Color(0xFFFFC94D);
 }
 
 /// Builds the app [ThemeData].
