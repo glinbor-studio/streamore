@@ -164,9 +164,14 @@ void _suite(String platform, Size size, double dpr) {
     await tester.pumpAndSettle();
     await _shot(tester, '$platform-2-movies', dpr);
 
-    // The section opens on its home: a featured title over the rows.
-    expect(find.byType(HeroBanner), findsOneWidget);
-    await tester.tap(find.text('Más información'));
+    // The section opens straight on its rows, with no banner on top.
+    expect(find.byType(HeroBanner), findsNothing);
+    await tester.tap(
+      find
+          .byWidgetPredicate((w) => w is PosterCard && w.progress == null)
+          .hitTestable()
+          .first,
+    );
     await tester.pumpAndSettle();
     await _shot(tester, '$platform-3-movie-detail', dpr);
     await tester.tap(find.byIcon(Icons.arrow_back));
@@ -234,7 +239,12 @@ void _focusSuite() {
     await tester.pumpAndSettle();
     await _tabShots(tester, 'windows-7-focus', {'nav', 'chip', 'poster'});
 
-    await tester.tap(find.text('Más información'));
+    await tester.tap(
+      find
+          .byWidgetPredicate((w) => w is PosterCard && w.progress == null)
+          .hitTestable()
+          .first,
+    );
     await tester.pumpAndSettle();
     await _tabShots(tester, 'windows-8-focus-detail', {'play', 'list'});
   });

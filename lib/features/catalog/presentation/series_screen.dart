@@ -45,14 +45,6 @@ class _SeriesContent extends ConsumerWidget {
         ref.watch(seriesCategoriesProvider).value ?? const <MediaCategory>[];
     final filtered = ref.watch(filteredSeriesGroupsProvider).value ?? const [];
     final shelves = ref.watch(seriesShelvesProvider);
-    final copies = ref.watch(seriesCopiesProvider).value ?? const {};
-    final trending = ref.watch(trendingSeriesProvider).value ?? const [];
-    final featured =
-        (trending.isEmpty
-                ? shelves.firstOrNull?.items.firstOrNull
-                : copies[trending.first.id])
-            ?.best ??
-        trending.firstOrNull;
 
     void open(Series s) => Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => SeriesDetailScreen(series: s)),
@@ -86,13 +78,6 @@ class _SeriesContent extends ConsumerWidget {
           ),
         ),
         if (query.isEmpty) ...[
-          if (featured != null)
-            SliverToBoxAdapter(
-              child: FeaturedSeriesHero(
-                series: featured,
-                onInfo: () => open(featured),
-              ),
-            ),
           const SliverToBoxAdapter(
             child: ContinueWatchingSection(kind: PlaybackKind.episode),
           ),

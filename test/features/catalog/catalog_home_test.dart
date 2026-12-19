@@ -58,20 +58,12 @@ List<String> _rowTitles(WidgetTester tester) => [
 ];
 
 void main() {
-  testWidgets('the home shows a featured title and one row per category', (
+  testWidgets('the home opens on its rows, with no featured banner', (
     tester,
   ) async {
     await _pump(tester);
 
-    expect(find.byType(HeroBanner), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(HeroBanner),
-        matching: find.text('Explosión'),
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Más información'), findsOneWidget);
+    expect(find.byType(HeroBanner), findsNothing);
     // Empty categories get no row; the provider prefix is dropped.
     expect(_rowTitles(tester), ['Recién añadidas', 'Acción', 'Drama']);
     expect(find.byType(SliverGrid), findsNothing);
@@ -102,32 +94,9 @@ void main() {
     expect(find.text('Todas las películas'), findsOneWidget);
     expect(find.byType(PosterCard), findsNWidgets(3));
 
-    // "Todos" brings the home back.
+    // "Todos" brings the home rows back.
     await tester.tap(find.text('Todos'));
     await tester.pumpAndSettle();
-    expect(find.byType(HeroBanner), findsOneWidget);
-  });
-
-  testWidgets('the featured title leaves room for rows on a short screen', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(900, 400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          catalogRepositoryProvider.overrideWithValue(_Repository()),
-          trendingSourceProvider.overrideWithValue(null),
-        ],
-        child: const MaterialApp(home: Scaffold(body: MoviesScreen())),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      tester.getSize(find.byType(HeroBanner)).height,
-      lessThanOrEqualTo(400 * 0.6),
-    );
+    expect(find.byKey(const Key('see-all-recent')), findsOneWidget);
   });
 }

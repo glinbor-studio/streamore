@@ -50,14 +50,6 @@ class _MoviesContent extends ConsumerWidget {
     final filtered = ref.watch(filteredMovieGroupsProvider).value ?? const [];
 
     final shelves = ref.watch(movieShelvesProvider);
-    final copies = ref.watch(movieCopiesProvider).value ?? const {};
-    final trending = ref.watch(trendingMoviesProvider).value ?? const [];
-    final featured =
-        (trending.isEmpty
-                ? shelves.firstOrNull?.items.firstOrNull
-                : copies[trending.first.id])
-            ?.best ??
-        trending.firstOrNull;
 
     void open(Movie m) => Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => MovieDetailScreen(movie: m)),
@@ -91,13 +83,6 @@ class _MoviesContent extends ConsumerWidget {
           ),
         ),
         if (query.isEmpty) ...[
-          if (featured != null)
-            SliverToBoxAdapter(
-              child: FeaturedMovieHero(
-                movie: featured,
-                onInfo: () => open(featured),
-              ),
-            ),
           if (continueWatching != null)
             SliverToBoxAdapter(child: continueWatching),
           const SliverToBoxAdapter(child: TrendingMoviesRow()),

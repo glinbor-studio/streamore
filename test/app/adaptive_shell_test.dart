@@ -73,7 +73,7 @@ void main() {
       await pumpDemo(tester, size);
       expect(find.byType(AdaptiveShell), findsOneWidget);
       expect(find.text('Buscar películas'), findsOneWidget);
-      expect(find.byKey(const Key('featured-hero')), findsOneWidget);
+      expect(find.text('Más información'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
