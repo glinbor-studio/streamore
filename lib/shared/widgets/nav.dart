@@ -238,57 +238,70 @@ class IconRail extends StatelessWidget {
       width: extended ? 220 : 84,
       color: AppColors.surface,
       child: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: extended ? 12 : 8),
-          child: Column(
-            children: [
-              const SizedBox(height: 16),
-              if (extended)
-                const Row(
-                  children: [
-                    SizedBox(width: 8),
-                    StreamoraLogo(size: 32),
-                    SizedBox(width: 10),
-                    Text(
-                      'Streamore',
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                )
-              else
-                const StreamoraLogo(size: 36),
-              const SizedBox(height: 24),
-              for (var i = 0; i < items.length; i++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: _RailButton(
-                    key: Key('nav-${items[i].id}'),
-                    label: items[i].label,
-                    icon: i == selectedIndex
-                        ? items[i].selectedIcon
-                        : items[i].icon,
-                    selected: i == selectedIndex,
-                    extended: extended,
-                    onTap: () => onSelected(i),
-                  ),
-                ),
-              const Spacer(),
-              _RailButton(
-                key: const Key('logout'),
-                label: 'Cerrar sesión',
-                icon: Icons.logout,
-                selected: false,
-                extended: extended,
-                onTap: onLogout,
-              ),
-              const SizedBox(height: 16),
-            ],
+        // On a short window (a phone on its side) the rail scrolls rather
+        // than overflowing; otherwise sign-out stays pinned at the bottom.
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(child: _column()),
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _column() {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: extended ? 12 : 8),
+      child: Column(
+        children: [
+          const SizedBox(height: 16),
+          if (extended)
+            const Row(
+              children: [
+                SizedBox(width: 8),
+                StreamoraLogo(size: 32),
+                SizedBox(width: 10),
+                Text(
+                  'Streamore',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ],
+            )
+          else
+            const StreamoraLogo(size: 36),
+          const SizedBox(height: 24),
+          for (var i = 0; i < items.length; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: _RailButton(
+                key: Key('nav-${items[i].id}'),
+                label: items[i].label,
+                icon: i == selectedIndex
+                    ? items[i].selectedIcon
+                    : items[i].icon,
+                selected: i == selectedIndex,
+                extended: extended,
+                onTap: () => onSelected(i),
+              ),
+            ),
+          const Spacer(),
+          _RailButton(
+            key: const Key('logout'),
+            label: 'Cerrar sesión',
+            icon: Icons.logout,
+            selected: false,
+            extended: extended,
+            onTap: onLogout,
+          ),
+          const SizedBox(height: 16),
+        ],
       ),
     );
   }

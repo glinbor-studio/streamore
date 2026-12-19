@@ -203,6 +203,49 @@ void main() {
     });
   }
 
+  testWidgets('a rail on a short landscape phone fits without overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 300);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: Row(
+            children: [
+              IconRail(
+                items: [
+                  ..._items,
+                  for (final id in ['live', 'library'])
+                    NavItem(
+                      id: id,
+                      label: id,
+                      icon: Icons.tv,
+                      selectedIcon: Icons.tv,
+                    ),
+                ],
+                selectedIndex: 0,
+                extended: true,
+                onSelected: (_) {},
+                onLogout: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('logout')),
+      50,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byKey(const Key('logout')).hitTestable(), findsOneWidget);
+  });
+
   testWidgets('extended rail is wider than the compact one', (tester) async {
     Future<double> widthOf({required bool extended}) async {
       await tester.pumpWidget(
