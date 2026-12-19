@@ -22,8 +22,8 @@ Tracked in issue #112.
    - *Seguir viendo*, *Tendencias*, *Recién añadidas* and one row per
      category, each row with *Ver todo*.
 
-   A category, a search or *Ver todo* opens the grid; *Todos* returns to the
-   home. Chips drop the first word most categories share ("Cine", "Series").
+   A category, a search or *Ver todo* opens the grid; the cross on the
+   category button returns to the home. *Tendencias* cards are numbered.
 3. **Detail:** the synopsis is clamped to three lines with *Más*, and the
    cast to two lines.
 4. **Live TV:**
@@ -31,11 +31,19 @@ Tracked in issue #112.
    - *Favoritos* and *Vistos hace poco* rows, kept on the device and wiped on
      sign-out;
    - sports categories first;
-   - pinned search and chips;
+   - pinned search and category button;
    - a grid title;
    - one card per channel. A tap plays the best copy; a long press or right
      click lists the other qualities.
-5. **Shell:** on phones, sign-out moves into an account menu (still
+5. **Category filter:** a *Categorías* button beside the search replaces the
+   chips. It opens a panel with every category and a search box, and shows
+   the chosen one with a cross that clears it. Labels drop the first word
+   most categories share ("Cine", "Series").
+6. **Look:** navy, Prime-like palette with a soft blue glow at the top, a
+   frosted pinned header, blue glow on hovered cards, and a floating glass
+   phone bar where a pill slides to the chosen tab (no motion when the
+   system asks for reduced motion).
+7. **Shell:** on phones, sign-out moves into an account menu (still
    confirmed). *Seguir viendo* cards show a play mark.
 
 ## Out of scope

@@ -8,7 +8,7 @@ Each channel card SHALL offer a star. Starred channels SHALL appear in a "Favori
 - **THEN** "Gol TV" appears in "Favoritos" and stays there after a restart
 
 ### Requirement: Sports first
-Sports categories SHALL be listed before the others among the live chips.
+Sports categories SHALL be listed before the others in the live category panel.
 
 ### Requirement: One card per channel
 Copies of a channel in different qualities SHALL share one card. A tap SHALL play the best copy, and a long press SHALL list every copy.
