@@ -14,6 +14,7 @@ import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
+import 'package:streamora/shared/widgets/glass_header.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
 /// Live TV: category chips, search and a channel grid.
@@ -93,8 +94,7 @@ class _LiveContent extends ConsumerWidget {
         // Search and the category filter stay at hand while zapping
         // through the grid.
         PinnedHeaderSliver(
-          child: ColoredBox(
-            color: AppColors.background,
+          child: GlassHeader(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

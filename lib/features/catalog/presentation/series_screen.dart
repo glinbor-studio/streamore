@@ -11,6 +11,7 @@ import 'package:streamora/features/catalog/presentation/trending_row.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
+import 'package:streamora/shared/widgets/glass_header.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
 /// Series catalog: category chips, search and a poster grid.
@@ -54,10 +55,9 @@ class _SeriesContent extends ConsumerWidget {
       scrollCacheExtent: const ScrollCacheExtent.viewport(1),
       slivers: [
         // Search and the category filter stay pinned, at hand anywhere in
-        // the grid; the background hides the posters scrolling under them.
+        // the grid; the glass blurs the posters scrolling under them.
         PinnedHeaderSliver(
-          child: ColoredBox(
-            color: AppColors.background,
+          child: GlassHeader(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

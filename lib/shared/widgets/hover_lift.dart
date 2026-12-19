@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
 
-/// Lifts [child] slightly and adds a soft shadow while a mouse is over it.
+/// Lifts [child] slightly and lights it with an accent border and glow while
+/// a mouse is over it.
 ///
 /// Touch never hovers, so phones are unaffected.
 class HoverLift extends StatefulWidget {
@@ -30,19 +32,33 @@ class _HoverLiftState extends State<HoverLift> {
         duration: const Duration(milliseconds: 150),
         curve: Curves.easeOut,
         child: DecoratedBox(
+          key: const Key('hover-glow'),
+          position: DecorationPosition.foreground,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(widget.borderRadius),
-            boxShadow: _hovered
-                ? const [
-                    BoxShadow(
-                      color: Color(0x99000000),
-                      blurRadius: 16,
-                      offset: Offset(0, 6),
-                    ),
-                  ]
+            border: _hovered
+                ? Border.all(color: AppColors.accent, width: 2)
                 : null,
           ),
-          child: widget.child,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(widget.borderRadius),
+              boxShadow: _hovered
+                  ? [
+                      const BoxShadow(
+                        color: Color(0x99000000),
+                        blurRadius: 18,
+                        offset: Offset(0, 8),
+                      ),
+                      BoxShadow(
+                        color: AppColors.accent.withValues(alpha: 0.35),
+                        blurRadius: 16,
+                      ),
+                    ]
+                  : null,
+            ),
+            child: widget.child,
+          ),
         ),
       ),
     );
