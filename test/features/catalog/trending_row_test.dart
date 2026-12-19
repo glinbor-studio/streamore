@@ -101,15 +101,18 @@ void main() {
     expect(find.byKey(const Key('tmdb-attribution')), findsOneWidget);
   });
 
-  testWidgets('each trending card shows its place in the list', (tester) async {
+  testWidgets('each trending card shows its place beside it', (tester) async {
     await _pump(tester, const MoviesScreen(), source: _Source());
 
     for (var i = 0; i < 2; i++) {
       final rank = find.byKey(Key('trending-rank-${i + 1}'));
       expect(tester.widget<Text>(rank).data, '${i + 1}');
-      final card = _rowCards().at(i);
-      // Drawn over the top of its own poster.
-      expect(tester.getRect(card).contains(tester.getCenter(rank)), isTrue);
+      final card = tester.getRect(_rowCards().at(i));
+      final number = tester.getRect(rank);
+      // Netflix style: beside its poster, never over the artwork.
+      expect(number.center.dx, lessThan(card.left));
+      expect(number.right, lessThan(card.left + card.width * 0.15));
+      expect(number.bottom, lessThanOrEqualTo(card.top + card.width * 1.5 + 1));
     }
   });
 

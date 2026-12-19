@@ -103,18 +103,41 @@ class _TrendingRow extends StatelessWidget {
       key: const Key('trending-row'),
       title: 'Tendencias',
       itemCount: count,
-      itemBuilder: (_, i, width) => Stack(
-        children: [
-          card(i, width),
-          // Its place in the weekly list: solid white with a dark outline so
-          // it reads on any poster, in the bottom corner clear of the badge.
-          Positioned(
-            left: 8,
-            top: width * 1.5 - width * 0.36 - 6,
-            child: IgnorePointer(child: _Rank(i + 1, size: width * 0.36)),
+      // Netflix style: a tall outlined number beside each poster, so the
+      // artwork stays uncovered. Two-digit places get a wider gutter.
+      itemBuilder: (_, i, width) {
+        final place = i + 1;
+        final gutter = width * (place < 10 ? 0.5 : 0.85);
+        final size = width * 0.82;
+        return SizedBox(
+          width: gutter + width,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 0,
+                width: gutter + width * 0.08,
+                top: width * 1.5 - size,
+                height: size,
+                child: IgnorePointer(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.bottomRight,
+                    child: _Rank(place, size: size),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: gutter,
+                top: 0,
+                bottom: 0,
+                width: width,
+                child: card(i, width),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
       trailing: Tooltip(
         message: 'Tendencias semanales de TMDB',
         child: TextButton(
@@ -174,24 +197,24 @@ class _Rank extends StatelessWidget {
       fontSize: size,
       fontWeight: FontWeight.w900,
       height: 1,
+      letterSpacing: -size * 0.08,
     );
+    // Dark fill with a light outline, as on Netflix: it reads clearly on the
+    // navy background without competing with the posters.
     return Stack(
       children: [
+        Text(
+          '$place',
+          key: Key('trending-rank-$place'),
+          style: style.copyWith(color: AppColors.background),
+        ),
         Text(
           '$place',
           style: style.copyWith(
             foreground: Paint()
               ..style = PaintingStyle.stroke
-              ..strokeWidth = 4
-              ..color = const Color(0xE6050A12),
-          ),
-        ),
-        Text(
-          '$place',
-          key: Key('trending-rank-$place'),
-          style: style.copyWith(
-            color: AppColors.text,
-            shadows: const [Shadow(color: Color(0x99000000), blurRadius: 10)],
+              ..strokeWidth = 3
+              ..color = AppColors.textMuted,
           ),
         ),
       ],
