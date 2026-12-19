@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:streamora/app/continue_watching.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/features/catalog/presentation/catalog_home.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
@@ -10,6 +11,7 @@ import 'package:streamora/features/catalog/presentation/trending_row.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
+import 'package:streamora/shared/widgets/glass_header.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
 /// Series catalog: category chips, search and a poster grid.
@@ -42,16 +44,20 @@ class _SeriesContent extends ConsumerWidget {
     final notifier = ref.read(seriesQueryProvider.notifier);
     final categories =
         ref.watch(seriesCategoriesProvider).value ?? const <MediaCategory>[];
-    final filtered = ref.watch(filteredSeriesProvider).value ?? const [];
+    final filtered = ref.watch(filteredSeriesGroupsProvider).value ?? const [];
+    final shelves = ref.watch(seriesShelvesProvider);
+
+    void open(Series s) => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => SeriesDetailScreen(series: s)),
+    );
 
     return CustomScrollView(
       scrollCacheExtent: const ScrollCacheExtent.viewport(1),
       slivers: [
-        // Search and chips stay pinned so they are at hand anywhere in the
-        // grid; the background hides the posters scrolling under them.
+        // Search and the category filter stay pinned, at hand anywhere in
+        // the grid; the glass blurs the posters scrolling under them.
         PinnedHeaderSliver(
-          child: ColoredBox(
-            color: AppColors.background,
+          child: GlassHeader(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -60,23 +66,45 @@ class _SeriesContent extends ConsumerWidget {
                   initialText: query.text,
                   onChanged: notifier.setText,
                   hint: 'Buscar series',
+                  trailing: DomainCategoryPicker(
+                    categories: categories,
+                    selectedId: query.categoryId,
+                    showingAll: query.browseAll,
+                    onSelected: notifier.selectCategory,
+                  ),
                 ),
-                DomainCategoryChips(
-                  categories: categories,
-                  selectedId: query.categoryId,
-                  onSelected: notifier.selectCategory,
-                ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
               ],
             ),
           ),
         ),
-        if (query.isEmpty)
+        if (query.isEmpty) ...[
           const SliverToBoxAdapter(
             child: ContinueWatchingSection(kind: PlaybackKind.episode),
           ),
-        if (query.isEmpty) const SliverToBoxAdapter(child: TrendingSeriesRow()),
-        if (filtered.isEmpty)
+          const SliverToBoxAdapter(child: TrendingSeriesRow()),
+          SliverList.builder(
+            itemCount: shelves.length,
+            itemBuilder: (context, i) {
+              final shelf = shelves[i];
+              return ShelfRow<Series>(
+                shelf: shelf,
+                onSeeAll: shelf.categoryId == null
+                    ? notifier.browseAll
+                    : () => notifier.selectCategory(shelf.categoryId),
+                card: (group, width) => catalogPosterCard(
+                  title: group.best.title,
+                  imageUrl: group.best.coverUrl,
+                  year: seriesCopiesYear(group.copies),
+                  rating: group.best.rating,
+                  width: width,
+                  onTap: () => open(group.best),
+                ),
+              );
+            },
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: shellBottomPadding)),
+        ] else if (filtered.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyView(
@@ -94,10 +122,7 @@ class _SeriesContent extends ConsumerWidget {
               catalogGridTitle(
                 all: 'Todas las series',
                 searching: query.text.trim().isNotEmpty,
-                category: categories
-                    .where((c) => c.id == query.categoryId)
-                    .map((c) => categoryLabel(c.name))
-                    .firstOrNull,
+                category: categoryLabelOf(categories, query.categoryId),
               ),
             ),
           ),
@@ -105,16 +130,14 @@ class _SeriesContent extends ConsumerWidget {
             top: 12,
             itemCount: filtered.length,
             itemBuilder: (context, i) {
-              final s = filtered[i];
-              return PosterCard(
+              final group = filtered[i];
+              final s = group.best;
+              return catalogPosterCard(
                 title: s.title,
                 imageUrl: s.coverUrl,
-                subtitle: posterSubtitle(year: s.year, rating: s.rating),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => SeriesDetailScreen(series: s),
-                  ),
-                ),
+                year: seriesCopiesYear(group.copies),
+                rating: s.rating,
+                onTap: () => open(s),
               );
             },
           ),

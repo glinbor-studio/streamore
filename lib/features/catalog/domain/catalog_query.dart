@@ -5,8 +5,8 @@ import 'package:streamora/shared/text_normalizer.dart';
 /// Category and text filter applied to a section.
 @immutable
 class CatalogQuery {
-  /// Creates a query. Both parts are optional.
-  const new({this.categoryId, this.text = ''});
+  /// Creates a query. Every part is optional.
+  const new({this.categoryId, this.text = '', this.browseAll = false});
 
   /// Selected category, or null for all.
   final int? categoryId;
@@ -14,16 +14,24 @@ class CatalogQuery {
   /// Raw search text.
   final String text;
 
-  /// True when the query does not filter anything.
-  bool get isEmpty => categoryId == null && text.trim().isEmpty;
+  /// True when the whole catalog is shown as a grid instead of the home
+  /// rows. It filters nothing.
+  final bool browseAll;
 
-  /// Copy with a different category (null clears it).
+  /// True when the section shows its home: no filter and no full grid.
+  bool get isEmpty => categoryId == null && text.trim().isEmpty && !browseAll;
+
+  /// Copy with a different category (null clears it); leaves the full grid.
   CatalogQuery withCategory(int? id) =>
       CatalogQuery(categoryId: id, text: text);
 
   /// Copy with different search text.
   CatalogQuery withText(String value) =>
-      CatalogQuery(categoryId: categoryId, text: value);
+      CatalogQuery(categoryId: categoryId, text: value, browseAll: browseAll);
+
+  /// Copy that shows the whole catalog as a grid.
+  CatalogQuery withBrowseAll() =>
+      CatalogQuery(categoryId: categoryId, text: text, browseAll: true);
 }
 
 /// Compares titles ignoring case and accents.

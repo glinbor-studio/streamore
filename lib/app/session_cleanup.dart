@@ -3,6 +3,7 @@ import 'package:streamora/app/downloads.dart';
 import 'package:streamora/app/library.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
+import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/shared/widgets/artwork_cache.dart';
 
@@ -35,6 +36,11 @@ Future<void> signOut(ProviderContainer container) async {
     // Best effort: credentials are already gone.
   }
   try {
+    await container.read(channelPrefsRepositoryProvider).clear();
+  } on Object {
+    // Best effort: credentials are already gone.
+  }
+  try {
     await container.read(downloadManagerProvider).clear();
   } on Object {
     // Best effort: credentials are already gone.
@@ -48,5 +54,6 @@ Future<void> signOut(ProviderContainer container) async {
     ..invalidate(continueWatchingProvider)
     ..invalidate(watchedKeysProvider)
     ..invalidate(libraryStateProvider)
+    ..invalidate(channelPrefsProvider)
     ..invalidate(downloadsProvider);
 }

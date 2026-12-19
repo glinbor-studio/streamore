@@ -19,8 +19,12 @@ class PosterCard extends StatelessWidget {
     this.onRemove,
     this.removeKey = const Key('continue-remove'),
     this.removeTooltip = 'Quitar de Seguir viendo',
+    this.badge,
     super.key,
   });
+
+  /// Short tag drawn on the poster corner (a quality such as "4K").
+  final String? badge;
 
   /// Item title.
   final String title;
@@ -71,6 +75,37 @@ class PosterCard extends StatelessWidget {
                       fit: StackFit.expand,
                       children: [
                         Artwork(title: title, imageUrl: imageUrl),
+                        if (badge != null)
+                          Positioned(
+                            top: 6,
+                            left: 6,
+                            child: _Badge(label: badge!),
+                          ),
+                        if (progress != null)
+                          // Says that a tap resumes playback right away;
+                          // kept in a corner so it never hides the title.
+                          const Positioned(
+                            key: Key('resume-mark'),
+                            right: 8,
+                            bottom: 14,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Color(0x99000000),
+                                shape: BoxShape.circle,
+                                border: Border.fromBorderSide(
+                                  BorderSide(color: Colors.white70, width: 1.5),
+                                ),
+                              ),
+                              child: Padding(
+                                padding: EdgeInsets.all(4),
+                                child: Icon(
+                                  Icons.play_arrow_rounded,
+                                  color: Colors.white,
+                                  size: 22,
+                                ),
+                              ),
+                            ),
+                          ),
                         if (progress != null)
                           Positioned(
                             left: 0,
@@ -130,6 +165,33 @@ class PosterCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Small tag drawn on a poster corner.
+class _Badge extends StatelessWidget {
+  const new({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Colors.black.withValues(alpha: 0.72),
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: Colors.white24),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.4,
+        ),
+      ),
+    ),
+  );
 }
 
 /// Small X button that removes a card from its list.
@@ -520,8 +582,16 @@ class ChannelCard extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.logoUrl,
+    this.badge,
+    this.isFavorite = false,
+    this.onToggleFavorite,
+    this.favoriteKey,
+    this.onLongPress,
     super.key,
   });
+
+  /// Called on a long press (or right click), e.g. to pick a quality.
+  final VoidCallback? onLongPress;
 
   /// Channel name.
   final String title;
@@ -529,11 +599,52 @@ class ChannelCard extends StatelessWidget {
   /// Logo URL, if any.
   final String? logoUrl;
 
+  /// Short label on the logo, such as a quality ("HD").
+  final String? badge;
+
+  /// Whether the channel is starred.
+  final bool isFavorite;
+
+  /// Stars or unstars the channel; no star button when null.
+  final VoidCallback? onToggleFavorite;
+
+  /// Key of the star button, for tests.
+  final Key? favoriteKey;
+
   /// Called when tapped.
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final toggle = onToggleFavorite;
+    final card = _buildCard();
+    if (toggle == null && badge == null) return card;
+    return Stack(
+      children: [
+        Positioned.fill(child: card),
+        if (badge case final label?)
+          Positioned(top: 8, left: 8, child: _Badge(label: label)),
+        if (toggle != null)
+          Positioned(
+            top: 0,
+            right: 0,
+            child: IconButton(
+              key: favoriteKey,
+              tooltip: isFavorite
+                  ? 'Quitar de favoritos'
+                  : 'Añadir a favoritos',
+              onPressed: toggle,
+              icon: Icon(
+                isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+                color: isFavorite ? AppColors.favorite : AppColors.textMuted,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildCard() {
     final logo = logoUrl;
     final hasLogo = logo != null && logo.isNotEmpty;
     return HoverLift(
@@ -544,6 +655,8 @@ class ChannelCard extends StatelessWidget {
           borderRadius: 16,
           child: InkWell(
             onTap: onTap,
+            onLongPress: onLongPress,
+            onSecondaryTap: onLongPress,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

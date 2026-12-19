@@ -164,6 +164,7 @@ void _suite(String platform, Size size, double dpr) {
     await tester.pumpAndSettle();
     await _shot(tester, '$platform-2-movies', dpr);
 
+    // The section opens straight on its rows, with no banner on top.
     expect(find.byType(HeroBanner), findsNothing);
     await tester.tap(
       find

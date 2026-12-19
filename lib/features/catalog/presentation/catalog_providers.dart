@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/trending.dart';
+import 'package:streamora/shared/widgets/layout.dart' show categoryLabelsOf;
 
 /// The repository of the current session. Overridden by the app composition.
 final catalogRepositoryProvider = Provider<CatalogRepository>(
@@ -110,6 +112,9 @@ class CatalogQueryNotifier extends Notifier<CatalogQuery> {
 
   /// Sets the search text.
   void setText(String text) => state = state.withText(text);
+
+  /// Shows the whole catalog as a grid.
+  void browseAll() => state = state.withBrowseAll();
 }
 
 /// Filter of the Live TV section.
@@ -136,6 +141,16 @@ final filteredLiveProvider = Provider<AsyncValue<List<LiveChannel>>>((ref) {
       .whenData((items) => filterEntries(items, query));
 });
 
+/// Filtered live channels with copies of one channel sharing a group.
+final filteredLiveGroupsProvider =
+    Provider<AsyncValue<List<CopyGroup<LiveChannel>>>>(
+      (ref) => ref
+          .watch(filteredLiveProvider)
+          .whenData(
+            (items) => groupChannelCopies(items, titleOf: (c) => c.title),
+          ),
+    );
+
 /// Movies after applying [movieQueryProvider].
 final filteredMoviesProvider = Provider<AsyncValue<List<Movie>>>((ref) {
   final query = ref.watch(movieQueryProvider);
@@ -143,6 +158,135 @@ final filteredMoviesProvider = Provider<AsyncValue<List<Movie>>>((ref) {
       .watch(moviesProvider)
       .whenData((items) => filterEntries(items, query));
 });
+
+/// Every movie id mapped to the copies of its title (4K, HD...).
+final movieCopiesProvider = FutureProvider<Map<int, CopyGroup<Movie>>>((
+  ref,
+) async {
+  final movies = await ref.watch(moviesProvider.future);
+  final groups = groupCopies(
+    movies,
+    titleOf: (m) => m.title,
+    yearOf: (m) => m.year,
+  );
+  return {
+    for (final g in groups)
+      for (final m in g.copies) m.id: g,
+  };
+});
+
+/// [filteredMoviesProvider] with each title once, as its copies.
+final filteredMovieGroupsProvider =
+    Provider<AsyncValue<List<CopyGroup<Movie>>>>((ref) {
+      final index = ref.watch(movieCopiesProvider).value ?? const {};
+      return ref
+          .watch(filteredMoviesProvider)
+          .whenData((items) => dedupeCopies(items, (m) => index[m.id]));
+    });
+
+/// Every series id mapped to the copies of its title (4K, HD...).
+final seriesCopiesProvider = FutureProvider<Map<int, CopyGroup<Series>>>((
+  ref,
+) async {
+  final series = await ref.watch(seriesListProvider.future);
+  final groups = groupCopies(
+    series,
+    titleOf: (s) => s.title,
+    yearOf: (s) => s.year,
+  );
+  return {
+    for (final g in groups)
+      for (final s in g.copies) s.id: g,
+  };
+});
+
+/// [filteredSeriesProvider] with each title once, as its copies.
+final filteredSeriesGroupsProvider =
+    Provider<AsyncValue<List<CopyGroup<Series>>>>((ref) {
+      final index = ref.watch(seriesCopiesProvider).value ?? const {};
+      return ref
+          .watch(filteredSeriesProvider)
+          .whenData((items) => dedupeCopies(items, (s) => index[s.id]));
+    });
+
+/// Movies home rows: recently added, then one row per category.
+final movieShelvesProvider = Provider<List<CatalogShelf<Movie>>>((ref) {
+  final movies = ref.watch(moviesProvider).value ?? const <Movie>[];
+  final categories =
+      ref.watch(movieCategoriesProvider).value ?? const <MediaCategory>[];
+  final index = ref.watch(movieCopiesProvider).value ?? const {};
+  return buildShelves(
+    movies,
+    categories,
+    groupOf: (m) => index[m.id],
+    categoryOf: (m) => m.categoryId,
+  );
+});
+
+/// Series home rows: recently added, then one row per category.
+final seriesShelvesProvider = Provider<List<CatalogShelf<Series>>>((ref) {
+  final series = ref.watch(seriesListProvider).value ?? const <Series>[];
+  final categories =
+      ref.watch(seriesCategoriesProvider).value ?? const <MediaCategory>[];
+  final index = ref.watch(seriesCopiesProvider).value ?? const {};
+  return buildShelves(
+    series,
+    categories,
+    groupOf: (s) => index[s.id],
+    categoryOf: (s) => s.categoryId,
+  );
+});
+
+/// One home row: a title, the category it previews (null for "recent")
+/// and its titles.
+typedef CatalogShelf<T> = ({
+  String title,
+  int? categoryId,
+  List<CopyGroup<T>> items,
+});
+
+/// Home rows for [items] (already in display order): "Recién añadidas"
+/// with the first [perShelf] titles, then one row per non-empty category.
+List<CatalogShelf<T>> buildShelves<T>(
+  List<T> items,
+  List<MediaCategory> categories, {
+  required CopyGroup<T>? Function(T item) groupOf,
+  required int? Function(T item) categoryOf,
+  int perShelf = 20,
+}) {
+  if (items.isEmpty) return const [];
+  final byCategory = <int, List<T>>{};
+  for (final item in items) {
+    final id = categoryOf(item);
+    if (id != null) byCategory.putIfAbsent(id, () => []).add(item);
+  }
+  final labels = categoryLabelsOf([for (final c in categories) c.name]);
+  List<CopyGroup<T>> first(List<T> list) => dedupeCopies(
+    list.take(perShelf * 3).toList(),
+    groupOf,
+  ).take(perShelf).toList();
+  return [
+    (title: 'Recién añadidas', categoryId: null, items: first(items)),
+    for (var i = 0; i < categories.length; i++)
+      if (byCategory[categories[i].id] case final list?)
+        (title: labels[i], categoryId: categories[i].id, items: first(list)),
+  ];
+}
+
+/// [items] as copy groups, each group once, in the order of [items].
+List<CopyGroup<T>> dedupeCopies<T>(
+  List<T> items,
+  CopyGroup<T>? Function(T item) groupOf,
+) {
+  final seen = <CopyGroup<T>>{};
+  return [
+    for (final item in items)
+      if (groupOf(item) case final group?)
+        if (seen.add(group)) group else ...[]
+      else
+        CopyGroup([item]),
+  ];
+}
 
 /// Series after applying [seriesQueryProvider].
 final filteredSeriesProvider = Provider<AsyncValue<List<Series>>>((ref) {

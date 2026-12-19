@@ -7,7 +7,6 @@ import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/movie_detail_screen.dart';
 import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
-import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
 /// Notice TMDB asks every app using its API to show.
@@ -45,11 +44,12 @@ class TrendingMoviesRow extends ConsumerWidget {
       count: movies.length,
       card: (i, width) {
         final m = movies[i];
-        return PosterCard(
+        return catalogPosterCard(
           title: m.title,
           imageUrl: m.posterUrl,
           width: width,
-          subtitle: posterSubtitle(year: m.year, rating: m.rating),
+          year: m.year,
+          rating: m.rating,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => MovieDetailScreen(movie: m),
@@ -73,11 +73,12 @@ class TrendingSeriesRow extends ConsumerWidget {
       count: series.length,
       card: (i, width) {
         final s = series[i];
-        return PosterCard(
+        return catalogPosterCard(
           title: s.title,
           imageUrl: s.coverUrl,
           width: width,
-          subtitle: posterSubtitle(year: s.year, rating: s.rating),
+          year: s.year,
+          rating: s.rating,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => SeriesDetailScreen(series: s),
@@ -102,7 +103,41 @@ class _TrendingRow extends StatelessWidget {
       key: const Key('trending-row'),
       title: 'Tendencias',
       itemCount: count,
-      itemBuilder: (_, i, width) => card(i, width),
+      // Netflix style: a tall outlined number beside each poster, so the
+      // artwork stays uncovered. Two-digit places get a wider gutter.
+      itemBuilder: (_, i, width) {
+        final place = i + 1;
+        final gutter = width * (place < 10 ? 0.5 : 0.85);
+        final size = width * 0.82;
+        return SizedBox(
+          width: gutter + width,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 0,
+                width: gutter + width * 0.08,
+                top: width * 1.5 - size,
+                height: size,
+                child: IgnorePointer(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.bottomRight,
+                    child: _Rank(place, size: size),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: gutter,
+                top: 0,
+                bottom: 0,
+                width: width,
+                child: card(i, width),
+              ),
+            ],
+          ),
+        );
+      },
       trailing: Tooltip(
         message: 'Tendencias semanales de TMDB',
         child: TextButton(
@@ -146,6 +181,43 @@ class _TrendingRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Rank extends StatelessWidget {
+  const new(this.place, {required this.size});
+
+  final int place;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontSize: size,
+      fontWeight: FontWeight.w900,
+      height: 1,
+      letterSpacing: -size * 0.08,
+    );
+    // Dark fill with a light outline, as on Netflix: it reads clearly on the
+    // navy background without competing with the posters.
+    return Stack(
+      children: [
+        Text(
+          '$place',
+          key: Key('trending-rank-$place'),
+          style: style.copyWith(color: AppColors.background),
+        ),
+        Text(
+          '$place',
+          style: style.copyWith(
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 3
+              ..color = AppColors.textMuted,
+          ),
+        ),
+      ],
     );
   }
 }

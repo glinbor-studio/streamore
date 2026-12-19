@@ -3,32 +3,47 @@ import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/download_button.dart';
 import 'package:streamora/app/downloads.dart';
 import 'package:streamora/app/library_toggle.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/media_labels.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
+import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
 import 'package:streamora/shared/widgets/detail_parts.dart';
+import 'package:streamora/shared/widgets/expandable_text.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
-/// Detail page of a movie with synopsis and Play button.
-class MovieDetailScreen extends ConsumerWidget {
-  /// Creates the screen.
+/// Detail page of a movie with synopsis and Play button. When the
+/// catalog holds the film in several qualities, a picker switches between
+/// those copies; play, My list and download act on the picked one.
+class MovieDetailScreen extends ConsumerStatefulWidget {
+  /// Creates the screen, starting on [movie].
   const new({required this.movie, super.key});
 
-  /// The movie to show.
+  /// The movie to show first.
   final Movie movie;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MovieDetailScreen> createState() => _MovieDetailScreenState();
+}
+
+class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
+  late Movie movie = widget.movie;
+
+  @override
+  Widget build(BuildContext context) {
+    final copies =
+        ref.watch(movieCopiesProvider).value?[widget.movie.id]?.copies ??
+        [widget.movie];
     final detail = ref.watch(movieDetailProvider(movie)).value;
     final plot = detail?.plot ?? movie.plot;
     final genres = genreList(detail?.genre ?? movie.genre);
     final isWide = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
     final meta = [
-      if (movie.year != null) movie.year!,
+      ?copiesYear([movie, ...copies]),
       if (movie.rating != null) '${movie.rating!.toStringAsFixed(1)}/10',
       ?durationLabel(detail?.duration),
     ].join('  ·  ');
@@ -68,7 +83,7 @@ class MovieDetailScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  movie.title,
+                  cleanTitle(movie.title),
                   style: Theme.of(context).textTheme.headlineMedium
                       ?.copyWith(fontWeight: FontWeight.w900),
                 ),
@@ -77,6 +92,17 @@ class MovieDetailScreen extends ConsumerWidget {
                 if (genres.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   GenreChips(genres: genres),
+                ],
+                if (copies.length > 1) ...[
+                  const SizedBox(height: 14),
+                  QualityPicker(
+                    labels: qualityLabels([for (final c in copies) c.title]),
+                    ids: [for (final c in copies) c.id],
+                    selectedId: movie.id,
+                    onSelected: (id) => setState(
+                      () => movie = copies.firstWhere((c) => c.id == id),
+                    ),
+                  ),
                 ],
                 const SizedBox(height: 16),
                 Wrap(
@@ -103,7 +129,10 @@ class MovieDetailScreen extends ConsumerWidget {
                 if (plot != null) ...[
                   const SizedBox(height: 20),
                   ReadableText(
-                    child: Text(plot, style: const TextStyle(height: 1.4)),
+                    child: ExpandableText(
+                      plot,
+                      style: const TextStyle(height: 1.4),
+                    ),
                   ),
                 ],
                 if (detail?.cast != null) ...[
@@ -111,6 +140,8 @@ class MovieDetailScreen extends ConsumerWidget {
                   ReadableText(
                     child: Text(
                       'Reparto: ${detail!.cast}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: AppColors.textMuted),
                     ),
                   ),

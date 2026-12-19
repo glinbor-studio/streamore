@@ -12,14 +12,26 @@ double _contrast(Color a, Color b) {
 }
 
 void main() {
-  test('dark palette uses a near-black background and a deep blue accent', () {
-    expect(AppColors.background, const Color(0xFF05070C));
-    expect(AppColors.accent, const Color(0xFF3F7FD1));
+  test('dark palette uses a navy background and a bright blue accent', () {
+    expect(AppColors.background, const Color(0xFF0A1420));
+    expect(AppColors.surface, const Color(0xFF13233A));
+    expect(AppColors.accent, const Color(0xFF2EA8FF));
     expect(AppColors.onAccent, const Color(0xFFFFFFFF));
     expect(AppColors.background.computeLuminance(), lessThan(0.02));
     expect(
       AppColors.accent.computeLuminance(),
       lessThan(AppColors.text.computeLuminance()),
+    );
+  });
+
+  test('the accent and muted text read well on the background (4.5:1)', () {
+    expect(
+      _contrast(AppColors.accent, AppColors.background),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      _contrast(AppColors.textMuted, AppColors.surfaceHigh),
+      greaterThanOrEqualTo(4.5),
     );
   });
 

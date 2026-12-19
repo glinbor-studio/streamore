@@ -31,8 +31,9 @@ class NavItem {
   final IconData selectedIcon;
 }
 
-/// Floating, rounded navigation bar for phones (Revolut / Trade Republic
-/// style): the selected item expands into a cyan pill with its label.
+/// Floating glass navigation bar for phones: every destination shows its
+/// icon and name in an equal slot, and a glowing pill slides under the
+/// selected one.
 class FloatingPillNavBar extends StatelessWidget {
   /// Creates the bar.
   const new({
@@ -53,41 +54,91 @@ class FloatingPillNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    final slide = still ? Duration.zero : const Duration(milliseconds: 380);
     final bar = DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: AppColors.text.withValues(alpha: 0.08)),
+        color: AppColors.surface.withValues(alpha: enableNavBlur ? 0.62 : 0.94),
+        borderRadius: BorderRadius.circular(33),
+        border: Border.all(color: AppColors.text.withValues(alpha: 0.10)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(6),
-        child: Row(
-          children: [
-            for (var i = 0; i < items.length; i++)
-              Expanded(
-                flex: i == selectedIndex ? 5 : 3,
-                child: _PillItem(
-                  item: items[i],
-                  selected: i == selectedIndex,
-                  onTap: () => onSelected(i),
-                ),
-              ),
-          ],
+        child: SizedBox(
+          height: 54,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final slot = constraints.maxWidth / items.length;
+              return Stack(
+                children: [
+                  AnimatedPositioned(
+                    duration: slide,
+                    curve: Curves.easeOutBack,
+                    left: slot * selectedIndex,
+                    top: 0,
+                    bottom: 0,
+                    width: slot,
+                    child: DecoratedBox(
+                      key: const Key('nav-pill'),
+                      decoration: BoxDecoration(
+                        color: AppColors.accent.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(27),
+                        border: Border.all(
+                          color: AppColors.accent.withValues(alpha: 0.45),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.accent.withValues(alpha: 0.30),
+                            blurRadius: 18,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      for (var i = 0; i < items.length; i++)
+                        Expanded(
+                          child: _PillItem(
+                            item: items[i],
+                            selected: i == selectedIndex,
+                            still: still,
+                            onTap: () => onSelected(i),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(32),
-          child: enableNavBlur
-              ? BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                  child: bar,
-                )
-              : bar,
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(33),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x80000000),
+                blurRadius: 34,
+                offset: Offset(0, 14),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(33),
+            child: enableNavBlur
+                ? BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                    child: bar,
+                  )
+                : bar,
+          ),
         ),
       ),
     );
@@ -95,10 +146,16 @@ class FloatingPillNavBar extends StatelessWidget {
 }
 
 class _PillItem extends StatelessWidget {
-  const new({required this.item, required this.selected, required this.onTap});
+  const new({
+    required this.item,
+    required this.selected,
+    required this.still,
+    required this.onTap,
+  });
 
   final NavItem item;
   final bool selected;
+  final bool still;
   final VoidCallback onTap;
 
   @override
@@ -106,44 +163,38 @@ class _PillItem extends StatelessWidget {
     return Tooltip(
       message: item.label,
       child: FocusRing(
-        borderRadius: 26,
+        borderRadius: 27,
         child: InkWell(
           key: Key('nav-${item.id}'),
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(27),
           onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            height: 52,
-            decoration: BoxDecoration(
-              color: selected
-                  ? AppColors.accent.withValues(alpha: 0.18)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(26),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedScale(
+                scale: selected ? 1.12 : 1,
+                duration: still
+                    ? Duration.zero
+                    : const Duration(milliseconds: 300),
+                curve: Curves.easeOutBack,
+                child: Icon(
                   selected ? item.selectedIcon : item.icon,
-                  color: selected ? AppColors.accent : AppColors.textMuted,
+                  size: 22,
+                  color: selected ? AppColors.text : AppColors.textMuted,
                 ),
-                if (selected) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      item.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.text,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected ? AppColors.text : AppColors.textMuted,
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -187,57 +238,70 @@ class IconRail extends StatelessWidget {
       width: extended ? 220 : 84,
       color: AppColors.surface,
       child: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: extended ? 12 : 8),
-          child: Column(
-            children: [
-              const SizedBox(height: 16),
-              if (extended)
-                const Row(
-                  children: [
-                    SizedBox(width: 8),
-                    StreamoraLogo(size: 32),
-                    SizedBox(width: 10),
-                    Text(
-                      'Streamore',
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                )
-              else
-                const StreamoraLogo(size: 36),
-              const SizedBox(height: 24),
-              for (var i = 0; i < items.length; i++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: _RailButton(
-                    key: Key('nav-${items[i].id}'),
-                    label: items[i].label,
-                    icon: i == selectedIndex
-                        ? items[i].selectedIcon
-                        : items[i].icon,
-                    selected: i == selectedIndex,
-                    extended: extended,
-                    onTap: () => onSelected(i),
-                  ),
-                ),
-              const Spacer(),
-              _RailButton(
-                key: const Key('logout'),
-                label: 'Cerrar sesión',
-                icon: Icons.logout,
-                selected: false,
-                extended: extended,
-                onTap: onLogout,
-              ),
-              const SizedBox(height: 16),
-            ],
+        // On a short window (a phone on its side) the rail scrolls rather
+        // than overflowing; otherwise sign-out stays pinned at the bottom.
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(child: _column()),
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _column() {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: extended ? 12 : 8),
+      child: Column(
+        children: [
+          const SizedBox(height: 16),
+          if (extended)
+            const Row(
+              children: [
+                SizedBox(width: 8),
+                StreamoraLogo(size: 32),
+                SizedBox(width: 10),
+                Text(
+                  'Streamore',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ],
+            )
+          else
+            const StreamoraLogo(size: 36),
+          const SizedBox(height: 24),
+          for (var i = 0; i < items.length; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: _RailButton(
+                key: Key('nav-${items[i].id}'),
+                label: items[i].label,
+                icon: i == selectedIndex
+                    ? items[i].selectedIcon
+                    : items[i].icon,
+                selected: i == selectedIndex,
+                extended: extended,
+                onTap: () => onSelected(i),
+              ),
+            ),
+          const Spacer(),
+          _RailButton(
+            key: const Key('logout'),
+            label: 'Cerrar sesión',
+            icon: Icons.logout,
+            selected: false,
+            extended: extended,
+            onTap: onLogout,
+          ),
+          const SizedBox(height: 16),
+        ],
       ),
     );
   }

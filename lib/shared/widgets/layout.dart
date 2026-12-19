@@ -90,6 +90,7 @@ class SectionRow extends StatelessWidget {
     required this.itemBuilder,
     this.height = 270,
     this.trailing,
+    this.trailingAtEnd = false,
     super.key,
   });
 
@@ -98,6 +99,9 @@ class SectionRow extends StatelessWidget {
 
   /// Optional widget on the title line, after the title (a credit, a link).
   final Widget? trailing;
+
+  /// Puts [trailing] at the end of the line instead of next to the title.
+  final bool trailingAtEnd;
 
   /// Number of items.
   final int itemCount;
@@ -117,10 +121,15 @@ class SectionRow extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
           child: Row(
             children: [
-              Text(
-                title,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
+              Flexible(
+                fit: trailingAtEnd ? FlexFit.tight : FlexFit.loose,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
               if (trailing != null) ...[const SizedBox(width: 8), trailing!],
             ],
@@ -151,6 +160,7 @@ class PosterRow extends StatelessWidget {
     required this.itemCount,
     required this.itemBuilder,
     this.trailing,
+    this.trailingAtEnd = false,
     super.key,
   });
 
@@ -159,6 +169,9 @@ class PosterRow extends StatelessWidget {
 
   /// Optional widget on the title line.
   final Widget? trailing;
+
+  /// Puts [trailing] at the end of the title line.
+  final bool trailingAtEnd;
 
   /// Number of cards.
   final int itemCount;
@@ -174,6 +187,7 @@ class PosterRow extends StatelessWidget {
       return SectionRow(
         title: title,
         trailing: trailing,
+        trailingAtEnd: trailingAtEnd,
         height: width / posterCardAspectRatio,
         itemCount: itemCount,
         itemBuilder: (context, i) => itemBuilder(context, i, width),
@@ -235,72 +249,30 @@ String categoryLabel(String name) {
       .join(' ');
 }
 
-/// Horizontal category filter chips, starting with an "all" chip.
-class CategoryChips extends StatelessWidget {
-  /// Creates the chips.
-  const new({
-    required this.categories,
-    required this.selectedId,
-    required this.onSelected,
-    super.key,
-  });
-
-  /// Available categories as (id, name).
-  final List<({int id, String name})> categories;
-
-  /// Selected category id, or null when no category filter is applied.
-  final int? selectedId;
-
-  /// Called with the new selection.
-  final ValueChanged<int?> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    // "Todos" is not a category: it clears the filter, so it stays pinned on
-    // the left with its own icon while the categories scroll next to it.
-    return SizedBox(
-      height: 44,
-      child: Row(
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 16, right: 8),
-            child: ChoiceChip(
-              avatar: const Icon(Icons.apps, size: 18),
-              label: const Text('Todos'),
-              selected: selectedId == null,
-              onSelected: (_) => onSelected(null),
-              showCheckmark: false,
-            ),
-          ),
-          const VerticalDivider(width: 1, indent: 8, endIndent: 8),
-          Expanded(
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.only(left: 8, right: 16),
-              children: [
-                for (final c in categories)
-                  _chip(
-                    categoryLabel(c.name),
-                    selectedId == c.id,
-                    () => onSelected(c.id),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+/// Readable labels for a section's category [names]: [categoryLabel],
+/// minus a first word most of them share ("Cine Acción" → "Acción"), since
+/// the section already says it.
+List<String> categoryLabelsOf(List<String> names) {
+  final labels = [for (final n in names) categoryLabel(n)];
+  if (labels.length < 2) return labels;
+  final firsts = <String, int>{};
+  for (final l in labels) {
+    final space = l.indexOf(' ');
+    if (space > 0) {
+      final word = l.substring(0, space);
+      firsts[word] = (firsts[word] ?? 0) + 1;
+    }
   }
-
-  Widget _chip(String label, bool selected, VoidCallback onTap) => Padding(
-    padding: const EdgeInsets.only(right: 8),
-    child: ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onTap(),
-      showCheckmark: false,
-    ),
-  );
+  final common = firsts.entries
+      .where((e) => e.value >= labels.length * 0.7)
+      .map((e) => e.key)
+      .firstOrNull;
+  if (common == null) return labels;
+  final prefix = '$common ';
+  return [
+    for (final l in labels)
+      if (l.startsWith(prefix)) l.substring(prefix.length) else l,
+  ];
 }
 
 /// Large featured banner with a dark gradient and call-to-action buttons.
@@ -389,14 +361,15 @@ class HeroBanner extends StatelessWidget {
                     Text(plot!, maxLines: 2, overflow: TextOverflow.ellipsis),
                   ],
                   const SizedBox(height: 16),
-                  Row(
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
                     children: [
                       FilledButton.icon(
                         onPressed: onPlay,
                         icon: const Icon(Icons.play_arrow),
                         label: const Text('Reproducir'),
                       ),
-                      const SizedBox(width: 12),
                       OutlinedButton.icon(
                         onPressed: onInfo,
                         icon: const Icon(Icons.info_outline),

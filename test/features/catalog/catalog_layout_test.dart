@@ -80,6 +80,14 @@ Finder _gridCards() => find.descendant(
   matching: find.byType(PosterCard),
 );
 
+/// Leaves the home rows for the whole catalog grid.
+Future<void> _browseAll(WidgetTester tester) async {
+  ProviderScope.containerOf(tester.element(find.byType(MoviesScreen)))
+      .read(movieQueryProvider.notifier)
+      .browseAll();
+  await tester.pumpAndSettle();
+}
+
 void main() {
   test('poster cards share one width rule with the grid', () {
     // A phone: three columns.
@@ -92,6 +100,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, width: 1500, sidebar: 800);
+    await _browseAll(tester);
 
     final card = tester.getSize(_gridCards().first).width;
     expect(card, closeTo(posterCardWidth(700), 0.5));
@@ -103,11 +112,10 @@ void main() {
   ]) {
     testWidgets('row cards match the grid cards on a $name', (tester) async {
       await _pump(tester, width: width, sidebar: sidebar, source: _Source());
+      final row = tester.getSize(_rowCards().first);
+      await _browseAll(tester);
 
-      expect(
-        tester.getSize(_rowCards().first),
-        tester.getSize(_gridCards().first),
-      );
+      expect(row, tester.getSize(_gridCards().first));
     });
   }
 
@@ -151,17 +159,19 @@ void main() {
     );
   });
 
-  testWidgets('a title separates the rows from the grid', (tester) async {
+  testWidgets('the whole catalog grid has a title above it', (tester) async {
     await _pump(tester, source: _Source());
+    await _browseAll(tester);
 
     final title = find.text('Todas las películas');
     expect(title, findsOneWidget);
-    final top = tester.getRect(title);
-    expect(top.top, greaterThan(tester.getRect(_rowCards().first).bottom));
-    expect(top.bottom, lessThan(tester.getRect(_gridCards().first).top));
+    expect(
+      tester.getRect(title).bottom,
+      lessThan(tester.getRect(_gridCards().first).top),
+    );
   });
 
-  testWidgets('search and chips stay on screen while the grid scrolls', (
+  testWidgets('search and categories stay on screen while the grid scrolls', (
     tester,
   ) async {
     await _pump(tester, source: _Source());
@@ -171,7 +181,10 @@ void main() {
 
     final search = find.byType(TextFormField);
     expect(search.hitTestable(), findsOneWidget);
-    expect(find.text('Todos').hitTestable(), findsOneWidget);
+    expect(
+      find.byKey(const Key('category-picker')).hitTestable(),
+      findsOneWidget,
+    );
     expect(tester.getRect(search).top, greaterThanOrEqualTo(0));
   });
 }

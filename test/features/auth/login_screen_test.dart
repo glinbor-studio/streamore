@@ -13,7 +13,6 @@ import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/main.dart';
-import 'package:streamora/shared/theme/app_theme.dart';
 
 import 'fakes.dart';
 
@@ -103,19 +102,21 @@ void main() {
     await tester.tap(find.byKey(const Key('login')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('logout')), findsOneWidget);
-    final logoutIcon = tester.widget<Icon>(
-      find.descendant(
-        of: find.byKey(const Key('logout')),
-        matching: find.byIcon(Icons.logout),
-      ),
-    );
-    // Neutral: red is kept for the destructive button inside the dialog.
-    expect(logoutIcon.color, AppColors.textMuted);
     expect(store.stored?.server, 'http://fake.test');
 
-    await tester.tap(find.byKey(const Key('logout')));
-    await tester.pumpAndSettle();
+    // On phones sign-out sits in the account menu; wide windows keep it at
+    // the foot of the side rail.
+    Future<void> openLogout() async {
+      final menu = find.byKey(const Key('profile-menu'));
+      if (menu.evaluate().isNotEmpty) {
+        await tester.tap(menu);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(const Key('logout')));
+      await tester.pumpAndSettle();
+    }
+
+    await openLogout();
 
     // One tap must not wipe the account: it asks first and says what goes.
     expect(find.text('¿Cerrar sesión?'), findsOneWidget);
@@ -125,11 +126,9 @@ void main() {
     await tester.tap(find.byKey(const Key('logout-cancel')));
     await tester.pumpAndSettle();
     expect(find.text('¿Cerrar sesión?'), findsNothing);
-    expect(find.byKey(const Key('logout')), findsOneWidget);
     expect(store.stored, isNotNull);
 
-    await tester.tap(find.byKey(const Key('logout')));
-    await tester.pumpAndSettle();
+    await openLogout();
     await tester.tap(find.byKey(const Key('logout-confirm')));
     await tester.pumpAndSettle();
 

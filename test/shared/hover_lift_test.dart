@@ -56,4 +56,23 @@ void main() {
       ChannelCard,
     );
   });
+
+  testWidgets('a hovered poster gets an accent glow', (tester) async {
+    await tester.pumpWidget(_app(PosterCard(title: 'Sintel', onTap: () {})));
+
+    BoxDecoration glow() =>
+        tester
+                .widget<DecoratedBox>(find.byKey(const Key('hover-glow')))
+                .decoration
+            as BoxDecoration;
+    expect(glow().border, isNull);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(1, 1));
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.byType(PosterCard)));
+    await tester.pump();
+
+    expect((glow().border! as Border).top.color, AppColors.accent);
+  });
 }

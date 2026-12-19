@@ -54,6 +54,68 @@ void main() {
     expect(_contrast(label.style!.color!, pill), greaterThanOrEqualTo(4.5));
   });
 
+  testWidgets('the phone bar names every destination in equal slots', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          bottomNavigationBar: FloatingPillNavBar(
+            items: _items,
+            selectedIndex: 0,
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Películas'), findsOneWidget);
+    expect(find.text('Series'), findsOneWidget);
+    final movies = tester.getSize(find.byKey(const Key('nav-movies')));
+    final series = tester.getSize(find.byKey(const Key('nav-series')));
+    expect(movies.width, series.width);
+    expect(movies.height, greaterThanOrEqualTo(48));
+  });
+
+  testWidgets('the phone bar pill slides to the chosen destination', (
+    tester,
+  ) async {
+    var index = 0;
+    late StateSetter setState;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: StatefulBuilder(
+          builder: (context, set) {
+            setState = set;
+            return Scaffold(
+              bottomNavigationBar: FloatingPillNavBar(
+                items: _items,
+                selectedIndex: index,
+                onSelected: (i) => set(() => index = i),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+
+    double pillX() => tester.getCenter(find.byKey(const Key('nav-pill'))).dx;
+    double itemX(String id) => tester.getCenter(find.byKey(Key('nav-$id'))).dx;
+
+    expect(pillX(), closeTo(itemX('movies'), 1));
+
+    await tester.tap(find.byKey(const Key('nav-series')));
+    await tester.pump(const Duration(milliseconds: 50));
+    // Still on its way: it slides rather than jumping.
+    expect(pillX(), lessThan(itemX('series') - 1));
+    await tester.pumpAndSettle();
+    expect(pillX(), closeTo(itemX('series'), 1));
+    expect(index, 1);
+    setState(() {});
+  });
+
   for (final extended in [true, false]) {
     final mode = extended ? 'extended' : 'compact';
 
@@ -140,6 +202,49 @@ void main() {
       expect(label.style?.color, AppColors.textMuted);
     });
   }
+
+  testWidgets('a rail on a short landscape phone fits without overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 300);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: Row(
+            children: [
+              IconRail(
+                items: [
+                  ..._items,
+                  for (final id in ['live', 'library'])
+                    NavItem(
+                      id: id,
+                      label: id,
+                      icon: Icons.tv,
+                      selectedIcon: Icons.tv,
+                    ),
+                ],
+                selectedIndex: 0,
+                extended: true,
+                onSelected: (_) {},
+                onLogout: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('logout')),
+      50,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byKey(const Key('logout')).hitTestable(), findsOneWidget);
+  });
 
   testWidgets('extended rail is wider than the compact one', (tester) async {
     Future<double> widthOf({required bool extended}) async {

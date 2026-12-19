@@ -1,6 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/cards.dart';
+import 'package:streamora/shared/widgets/category_picker.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
 /// Small gap below the app bar before the catalog controls.
@@ -19,6 +23,7 @@ class SearchField extends StatefulWidget {
     required this.initialText,
     required this.onChanged,
     required this.hint,
+    this.trailing,
     super.key,
   });
 
@@ -31,6 +36,9 @@ class SearchField extends StatefulWidget {
 
   /// Placeholder text.
   final String hint;
+
+  /// Optional control shown beside the field, such as the category filter.
+  final Widget? trailing;
 
   @override
   State<SearchField> createState() => _SearchFieldState();
@@ -76,41 +84,54 @@ class _SearchFieldState extends State<SearchField> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: CallbackShortcuts(
         bindings: {const SingleActivator(LogicalKeyboardKey.escape): _leave},
-        child: ValueListenableBuilder<TextEditingValue>(
-          valueListenable: _controller,
-          builder: (context, value, _) => TextFormField(
-            controller: _controller,
-            onChanged: widget.onChanged,
-            decoration: InputDecoration(
-              hintText: widget.hint,
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: value.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Borrar búsqueda',
-                      icon: const Icon(Icons.close),
-                      onPressed: _clear,
-                    ),
-              isDense: true,
-            ),
-          ),
+        child: Row(
+          children: [
+            Expanded(child: _field()),
+            if (widget.trailing != null) ...[
+              const SizedBox(width: 8),
+              widget.trailing!,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _field() {
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _controller,
+      builder: (context, value, _) => TextFormField(
+        controller: _controller,
+        onChanged: widget.onChanged,
+        decoration: InputDecoration(
+          hintText: widget.hint,
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: value.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Borrar búsqueda',
+                  icon: const Icon(Icons.close),
+                  onPressed: _clear,
+                ),
+          isDense: true,
         ),
       ),
     );
   }
 }
 
-/// Category chips built from domain categories.
-class DomainCategoryChips extends StatelessWidget {
-  /// Creates the chips.
+/// Category filter button built from domain categories.
+class DomainCategoryPicker extends StatelessWidget {
+  /// Creates the button.
   const new({
     required this.categories,
     required this.selectedId,
     required this.onSelected,
+    this.showingAll = false,
     super.key,
   });
 
-  /// Categories of the section.
+  /// Categories of the section, in the order to list them.
   final List<MediaCategory> categories;
 
   /// Selected category id, or null when no category filter is applied.
@@ -119,11 +140,99 @@ class DomainCategoryChips extends StatelessWidget {
   /// Called with the new selection.
   final ValueChanged<int?> onSelected;
 
+  /// Whether the whole catalog is shown as a grid.
+  final bool showingAll;
+
   @override
-  Widget build(BuildContext context) => CategoryChips(
+  Widget build(BuildContext context) => CategoryPicker(
+    showingAll: showingAll,
     categories: [for (final c in categories) (id: c.id, name: c.name)],
     selectedId: selectedId,
     onSelected: onSelected,
+  );
+}
+
+/// Poster card of a catalog title: clean title, quality badge and the
+/// year (read from the title when the provider gives none) with rating.
+PosterCard catalogPosterCard({
+  required String title,
+  required String? imageUrl,
+  required String? year,
+  required double? rating,
+  required VoidCallback onTap,
+  double width = 140,
+}) => PosterCard(
+  title: cleanTitle(title),
+  imageUrl: imageUrl,
+  badge: qualityOfTitle(title)?.label,
+  subtitle: posterSubtitle(year: year ?? yearInTitle(title), rating: rating),
+  width: width,
+  onTap: onTap,
+);
+
+/// Labels of the copies titled [titles]: their quality, "Estándar" when
+/// the title has none, numbered when two copies share a label.
+List<String> qualityLabels(List<String> titles) {
+  final base = [for (final t in titles) qualityOfTitle(t)?.label ?? 'Estándar'];
+  final seen = <String, int>{};
+  final labels = <String>[];
+  for (final label in base) {
+    final n = seen[label] = (seen[label] ?? 0) + 1;
+    final shared = base.where((b) => b == label).length > 1;
+    labels.add(shared ? '$label $n' : label);
+  }
+  return labels;
+}
+
+/// First year known among [copies], from their data or their titles.
+String? copiesYear(Iterable<Movie> copies) =>
+    _firstYear([for (final c in copies) (c.title, c.year)]);
+
+/// First year known among series [copies].
+String? seriesCopiesYear(Iterable<Series> copies) =>
+    _firstYear([for (final c in copies) (c.title, c.year)]);
+
+String? _firstYear(List<(String, String?)> copies) =>
+    copies.map((c) => c.$2 ?? yearInTitle(c.$1)).nonNulls.firstOrNull;
+
+/// Row of chips to pick one copy of a title by its quality.
+class QualityPicker extends StatelessWidget {
+  /// Creates the picker; [labels] and [ids] go in the same order.
+  const new({
+    required this.labels,
+    required this.ids,
+    required this.selectedId,
+    required this.onSelected,
+    super.key,
+  });
+
+  /// Chip labels.
+  final List<String> labels;
+
+  /// Copy ids, one per label.
+  final List<int> ids;
+
+  /// Id of the picked copy.
+  final int selectedId;
+
+  /// Called with the id of the copy picked.
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      const Text('Calidad', style: TextStyle(color: AppColors.textMuted)),
+      for (var i = 0; i < ids.length; i++)
+        ChoiceChip(
+          key: Key('quality-${ids[i]}'),
+          label: Text(labels[i]),
+          selected: ids[i] == selectedId,
+          onSelected: (_) => onSelected(ids[i]),
+        ),
+    ],
   );
 }
 
@@ -140,6 +249,13 @@ String catalogGridTitle({
   String? category,
   bool searching = false,
 }) => searching ? 'Resultados' : category ?? all;
+
+/// Label of category [id] among [categories], as the chips show it.
+String? categoryLabelOf(List<MediaCategory> categories, int? id) {
+  final i = categories.indexWhere((c) => c.id == id);
+  if (i < 0) return null;
+  return categoryLabelsOf([for (final c in categories) c.name])[i];
+}
 
 /// Section title over a catalog grid, styled like the row titles.
 class CatalogGridTitle extends StatelessWidget {

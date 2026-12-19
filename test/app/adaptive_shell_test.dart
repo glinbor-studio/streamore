@@ -15,6 +15,7 @@ import 'package:streamora/features/library/data/prefs_library_repository.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/main.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/nav.dart';
 
@@ -73,7 +74,7 @@ void main() {
       await pumpDemo(tester, size);
       expect(find.byType(AdaptiveShell), findsOneWidget);
       expect(find.text('Buscar películas'), findsOneWidget);
-      expect(find.text('Reproducir'), findsNothing);
+      expect(find.text('Más información'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -94,9 +95,39 @@ void main() {
     expect(tester.getTopLeft(find.byType(AdaptiveShell)).dy, 0);
   });
 
+  for (final size in const [Size(360, 800), Size(1280, 800)]) {
+    testWidgets('the background is plain navy (${size.width.toInt()} px)', (
+      tester,
+    ) async {
+      await pumpDemo(tester, size);
+      expect(find.byKey(const Key('shell-glow')), findsNothing);
+      final scaffold = tester.widget<Scaffold>(
+        find
+            .descendant(
+              of: find.byType(AdaptiveShell),
+              matching: find.byType(Scaffold),
+            )
+            .first,
+      );
+      expect(
+        scaffold.backgroundColor ?? AppTheme.dark().scaffoldBackgroundColor,
+        AppColors.background,
+      );
+    });
+  }
+
   testWidgets('phone width keeps its app bar with the logo', (tester) async {
     await pumpDemo(tester, const Size(360, 800));
     expect(find.byType(AppBar), findsOneWidget);
+  });
+
+  testWidgets('on a phone sign-out hides in the account menu', (tester) async {
+    await pumpDemo(tester, const Size(360, 800));
+    expect(find.byKey(const Key('logout')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('profile-menu')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('logout')), findsOneWidget);
   });
 
   testWidgets('desktop width uses a NavigationRail', (tester) async {
