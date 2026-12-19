@@ -103,7 +103,31 @@ class _TrendingRow extends StatelessWidget {
       key: const Key('trending-row'),
       title: 'Tendencias',
       itemCount: count,
-      itemBuilder: (_, i, width) => card(i, width),
+      itemBuilder: (_, i, width) => Stack(
+        children: [
+          card(i, width),
+          // Its place in the weekly list, faded into the poster's corner.
+          Positioned(
+            top: -6,
+            right: 8,
+            child: IgnorePointer(
+              child: Text(
+                '${i + 1}',
+                key: Key('trending-rank-${i + 1}'),
+                style: TextStyle(
+                  fontSize: width * 0.42,
+                  fontWeight: FontWeight.w900,
+                  height: 1,
+                  color: AppColors.text.withValues(alpha: 0.28),
+                  shadows: const [
+                    Shadow(color: Color(0x99000000), blurRadius: 12),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       trailing: Tooltip(
         message: 'Tendencias semanales de TMDB',
         child: TextButton(

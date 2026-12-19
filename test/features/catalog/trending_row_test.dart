@@ -101,6 +101,18 @@ void main() {
     expect(find.byKey(const Key('tmdb-attribution')), findsOneWidget);
   });
 
+  testWidgets('each trending card shows its place in the list', (tester) async {
+    await _pump(tester, const MoviesScreen(), source: _Source());
+
+    for (var i = 0; i < 2; i++) {
+      final rank = find.byKey(Key('trending-rank-${i + 1}'));
+      expect(tester.widget<Text>(rank).data, '${i + 1}');
+      final card = _rowCards().at(i);
+      // Drawn over the top of its own poster.
+      expect(tester.getRect(card).contains(tester.getCenter(rank)), isTrue);
+    }
+  });
+
   testWidgets('the row credits TMDB with its logo and notice', (tester) async {
     await _pump(tester, const MoviesScreen(), source: _Source());
 
