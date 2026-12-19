@@ -4,6 +4,7 @@ import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
+import 'package:streamora/shared/widgets/category_picker.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
 /// Small gap below the app bar before the catalog controls.
@@ -22,6 +23,7 @@ class SearchField extends StatefulWidget {
     required this.initialText,
     required this.onChanged,
     required this.hint,
+    this.trailing,
     super.key,
   });
 
@@ -34,6 +36,9 @@ class SearchField extends StatefulWidget {
 
   /// Placeholder text.
   final String hint;
+
+  /// Optional control shown beside the field, such as the category filter.
+  final Widget? trailing;
 
   @override
   State<SearchField> createState() => _SearchFieldState();
@@ -79,41 +84,54 @@ class _SearchFieldState extends State<SearchField> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: CallbackShortcuts(
         bindings: {const SingleActivator(LogicalKeyboardKey.escape): _leave},
-        child: ValueListenableBuilder<TextEditingValue>(
-          valueListenable: _controller,
-          builder: (context, value, _) => TextFormField(
-            controller: _controller,
-            onChanged: widget.onChanged,
-            decoration: InputDecoration(
-              hintText: widget.hint,
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: value.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Borrar búsqueda',
-                      icon: const Icon(Icons.close),
-                      onPressed: _clear,
-                    ),
-              isDense: true,
-            ),
-          ),
+        child: Row(
+          children: [
+            Expanded(child: _field()),
+            if (widget.trailing != null) ...[
+              const SizedBox(width: 8),
+              widget.trailing!,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _field() {
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _controller,
+      builder: (context, value, _) => TextFormField(
+        controller: _controller,
+        onChanged: widget.onChanged,
+        decoration: InputDecoration(
+          hintText: widget.hint,
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: value.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Borrar búsqueda',
+                  icon: const Icon(Icons.close),
+                  onPressed: _clear,
+                ),
+          isDense: true,
         ),
       ),
     );
   }
 }
 
-/// Category chips built from domain categories.
-class DomainCategoryChips extends StatelessWidget {
-  /// Creates the chips.
+/// Category filter button built from domain categories.
+class DomainCategoryPicker extends StatelessWidget {
+  /// Creates the button.
   const new({
     required this.categories,
     required this.selectedId,
     required this.onSelected,
+    this.showingAll = false,
     super.key,
   });
 
-  /// Categories of the section.
+  /// Categories of the section, in the order to list them.
   final List<MediaCategory> categories;
 
   /// Selected category id, or null when no category filter is applied.
@@ -122,8 +140,12 @@ class DomainCategoryChips extends StatelessWidget {
   /// Called with the new selection.
   final ValueChanged<int?> onSelected;
 
+  /// Whether the whole catalog is shown as a grid.
+  final bool showingAll;
+
   @override
-  Widget build(BuildContext context) => CategoryChips(
+  Widget build(BuildContext context) => CategoryPicker(
+    showingAll: showingAll,
     categories: [for (final c in categories) (id: c.id, name: c.name)],
     selectedId: selectedId,
     onSelected: onSelected,

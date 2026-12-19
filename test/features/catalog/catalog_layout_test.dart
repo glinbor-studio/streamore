@@ -82,9 +82,9 @@ Finder _gridCards() => find.descendant(
 
 /// Leaves the home rows for the whole catalog grid.
 Future<void> _browseAll(WidgetTester tester) async {
-  ProviderScope.containerOf(
-    tester.element(find.byType(MoviesScreen)),
-  ).read(movieQueryProvider.notifier).browseAll();
+  ProviderScope.containerOf(tester.element(find.byType(MoviesScreen)))
+      .read(movieQueryProvider.notifier)
+      .browseAll();
   await tester.pumpAndSettle();
 }
 
@@ -171,7 +171,7 @@ void main() {
     );
   });
 
-  testWidgets('search and chips stay on screen while the grid scrolls', (
+  testWidgets('search and categories stay on screen while the grid scrolls', (
     tester,
   ) async {
     await _pump(tester, source: _Source());
@@ -181,7 +181,10 @@ void main() {
 
     final search = find.byType(TextFormField);
     expect(search.hitTestable(), findsOneWidget);
-    expect(find.text('Todos').hitTestable(), findsOneWidget);
+    expect(
+      find.byKey(const Key('category-picker')).hitTestable(),
+      findsOneWidget,
+    );
     expect(tester.getRect(search).top, greaterThanOrEqualTo(0));
   });
 }

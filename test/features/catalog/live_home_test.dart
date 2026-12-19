@@ -64,10 +64,16 @@ Future<void> _pump(WidgetTester tester, {String? stored}) async {
   await tester.pumpAndSettle();
 }
 
-List<String> _chipLabels(WidgetTester tester) => [
-  for (final chip in tester.widgetList<ChoiceChip>(find.byType(ChoiceChip)))
-    (chip.label as Text).data!,
-];
+Future<List<String>> _panelLabels(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('category-picker')));
+  await tester.pumpAndSettle();
+  return [
+    for (final text in tester.widgetList<Text>(
+      find.descendant(of: find.byType(GridView), matching: find.byType(Text)),
+    ))
+      text.data!,
+  ];
+}
 
 Finder _rowCards(String title) => find.descendant(
   of: find.byKey(Key('channel-row-$title')),
@@ -75,10 +81,16 @@ Finder _rowCards(String title) => find.descendant(
 );
 
 void main() {
-  testWidgets('sports categories come first among the chips', (tester) async {
+  testWidgets('sports categories come first in the category panel', (
+    tester,
+  ) async {
     await _pump(tester);
 
-    expect(_chipLabels(tester).take(3), ['Todos', 'Deportes', 'Noticias']);
+    expect((await _panelLabels(tester)).take(3), [
+      'Todas',
+      'Deportes',
+      'Noticias',
+    ]);
   });
 
   test('sports categories are recognised in several spellings', () {

@@ -53,8 +53,8 @@ class _SeriesContent extends ConsumerWidget {
     return CustomScrollView(
       scrollCacheExtent: const ScrollCacheExtent.viewport(1),
       slivers: [
-        // Search and chips stay pinned so they are at hand anywhere in the
-        // grid; the background hides the posters scrolling under them.
+        // Search and the category filter stay pinned, at hand anywhere in
+        // the grid; the background hides the posters scrolling under them.
         PinnedHeaderSliver(
           child: ColoredBox(
             color: AppColors.background,
@@ -66,13 +66,14 @@ class _SeriesContent extends ConsumerWidget {
                   initialText: query.text,
                   onChanged: notifier.setText,
                   hint: 'Buscar series',
+                  trailing: DomainCategoryPicker(
+                    categories: categories,
+                    selectedId: query.categoryId,
+                    showingAll: query.browseAll,
+                    onSelected: notifier.selectCategory,
+                  ),
                 ),
-                DomainCategoryChips(
-                  categories: categories,
-                  selectedId: query.categoryId,
-                  onSelected: notifier.selectCategory,
-                ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
               ],
             ),
           ),

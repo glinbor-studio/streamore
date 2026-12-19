@@ -94,8 +94,9 @@ void main() {
     expect(find.text('Todas las películas'), findsOneWidget);
     expect(find.byType(PosterCard), findsNWidgets(3));
 
-    // "Todos" brings the home rows back.
-    await tester.tap(find.text('Todos'));
+    // The cross on the "Todas" button brings the home rows back.
+    expect(find.text('Todas'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('category-clear')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('see-all-recent')), findsOneWidget);
   });

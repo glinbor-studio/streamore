@@ -12,7 +12,6 @@ import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/shared/widgets/cards.dart';
-import 'package:streamora/shared/widgets/layout.dart';
 
 WatchProgress _movieProgress() => WatchProgress(
   key: 'movie:1',
@@ -126,11 +125,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('FILA-SEGUIR'), findsOneWidget);
 
-    final chip = find.byType(ChoiceChip).at(1);
-    await tester.tap(chip);
+    await tester.tap(find.byKey(const Key('category-picker')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find
+          .descendant(of: find.byType(GridView), matching: find.byType(InkWell))
+          .at(1),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.byType(CategoryChips), findsOneWidget);
+    expect(find.byKey(const Key('category-clear')), findsOneWidget);
     expect(find.text('FILA-SEGUIR'), findsNothing);
   });
 }

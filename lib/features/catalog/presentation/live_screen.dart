@@ -90,7 +90,8 @@ class _LiveContent extends ConsumerWidget {
 
     return CustomScrollView(
       slivers: [
-        // Search and chips stay at hand while zapping through the grid.
+        // Search and the category filter stay at hand while zapping
+        // through the grid.
         PinnedHeaderSliver(
           child: ColoredBox(
             color: AppColors.background,
@@ -102,13 +103,13 @@ class _LiveContent extends ConsumerWidget {
                   initialText: query.text,
                   onChanged: notifier.setText,
                   hint: 'Buscar canales',
+                  trailing: DomainCategoryPicker(
+                    categories: categories,
+                    selectedId: query.categoryId,
+                    onSelected: notifier.selectCategory,
+                  ),
                 ),
-                DomainCategoryChips(
-                  categories: categories,
-                  selectedId: query.categoryId,
-                  onSelected: notifier.selectCategory,
-                ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
               ],
             ),
           ),
