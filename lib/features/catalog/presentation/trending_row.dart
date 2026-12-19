@@ -106,25 +106,12 @@ class _TrendingRow extends StatelessWidget {
       itemBuilder: (_, i, width) => Stack(
         children: [
           card(i, width),
-          // Its place in the weekly list, faded into the poster's corner.
+          // Its place in the weekly list: solid white with a dark outline so
+          // it reads on any poster, in the bottom corner clear of the badge.
           Positioned(
-            top: -6,
-            right: 8,
-            child: IgnorePointer(
-              child: Text(
-                '${i + 1}',
-                key: Key('trending-rank-${i + 1}'),
-                style: TextStyle(
-                  fontSize: width * 0.42,
-                  fontWeight: FontWeight.w900,
-                  height: 1,
-                  color: AppColors.text.withValues(alpha: 0.28),
-                  shadows: const [
-                    Shadow(color: Color(0x99000000), blurRadius: 12),
-                  ],
-                ),
-              ),
-            ),
+            left: 8,
+            top: width * 1.5 - width * 0.36 - 6,
+            child: IgnorePointer(child: _Rank(i + 1, size: width * 0.36)),
           ),
         ],
       ),
@@ -171,6 +158,43 @@ class _TrendingRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Rank extends StatelessWidget {
+  const new(this.place, {required this.size});
+
+  final int place;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontSize: size,
+      fontWeight: FontWeight.w900,
+      height: 1,
+    );
+    return Stack(
+      children: [
+        Text(
+          '$place',
+          style: style.copyWith(
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 4
+              ..color = const Color(0xE6050A12),
+          ),
+        ),
+        Text(
+          '$place',
+          key: Key('trending-rank-$place'),
+          style: style.copyWith(
+            color: AppColors.text,
+            shadows: const [Shadow(color: Color(0x99000000), blurRadius: 10)],
+          ),
+        ),
+      ],
     );
   }
 }
