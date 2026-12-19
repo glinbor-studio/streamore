@@ -1,24 +1,24 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Visual identity of Streamore: near-black surfaces with a deep blue accent.
+/// Visual identity of Streamore: navy surfaces with a bright blue accent.
 abstract final class AppColors {
   /// App background.
-  static const background = Color(0xFF05070C);
+  static const background = Color(0xFF0A1420);
 
   /// Raised surfaces (cards, bars).
-  static const surface = Color(0xFF0D1420);
+  static const surface = Color(0xFF13233A);
 
   /// Higher surfaces (chips, inputs).
-  static const surfaceHigh = Color(0xFF172438);
+  static const surfaceHigh = Color(0xFF1A2D47);
 
   /// Brand accent.
-  static const accent = Color(0xFF3F7FD1);
+  static const accent = Color(0xFF2EA8FF);
 
   /// Accent used as a fill behind [onAccent] text (buttons, selected chips).
   ///
   /// Darker than [accent] so white text reaches 4.5:1; [accent] stays for
   /// icons, bars and text drawn on dark surfaces.
-  static const accentFill = Color(0xFF2F6BC0);
+  static const accentFill = Color(0xFF1D6FC9);
 
   /// Text drawn on top of the accent.
   static const onAccent = Color(0xFFFFFFFF);
