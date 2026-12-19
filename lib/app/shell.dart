@@ -76,12 +76,24 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
     final screens = _screens;
-    final body = IndexedStack(
-      index: _index,
-      children: [
-        for (var i = 0; i < screens.length; i++)
-          if (_visited.contains(i)) screens[i] else const SizedBox.shrink(),
-      ],
+    // A soft blue light at the top of the navy background.
+    final body = DecoratedBox(
+      key: const Key('shell-glow'),
+      decoration: const BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(0, -1.3),
+          radius: 1.1,
+          colors: [Color(0xFF1C3D68), Color(0xFF0E1E33), AppColors.background],
+          stops: [0, 0.45, 0.8],
+        ),
+      ),
+      child: IndexedStack(
+        index: _index,
+        children: [
+          for (var i = 0; i < screens.length; i++)
+            if (_visited.contains(i)) screens[i] else const SizedBox.shrink(),
+        ],
+      ),
     );
 
     if (isWide) {

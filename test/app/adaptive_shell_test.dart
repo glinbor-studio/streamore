@@ -94,6 +94,23 @@ void main() {
     expect(tester.getTopLeft(find.byType(AdaptiveShell)).dy, 0);
   });
 
+  for (final size in const [Size(360, 800), Size(1280, 800)]) {
+    testWidgets('a soft blue glow lights the top (${size.width.toInt()} px)', (
+      tester,
+    ) async {
+      await pumpDemo(tester, size);
+      final glow = tester.widget<DecoratedBox>(
+        find.byKey(const Key('shell-glow')),
+      );
+      final gradient = (glow.decoration as BoxDecoration).gradient!;
+      expect(gradient, isA<RadialGradient>());
+      expect(
+        ((gradient as RadialGradient).center as Alignment).y,
+        lessThan(-0.5),
+      );
+    });
+  }
+
   testWidgets('phone width keeps its app bar with the logo', (tester) async {
     await pumpDemo(tester, const Size(360, 800));
     expect(find.byType(AppBar), findsOneWidget);
