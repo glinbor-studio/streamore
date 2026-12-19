@@ -8,7 +8,7 @@ Copies of one title that differ only in quality SHALL share one card with a clea
 - **THEN** one card "Wicked" with badge "4K" is shown, and its page offers "4K" and "Estándar"
 
 ### Requirement: Section home
-With no category or search, Películas and Series SHALL show a featured title, then rows ("Seguir viendo", "Tendencias", "Recién añadidas", one per non-empty category), each with "Ver todo".
+With no category or search, Películas and Series SHALL show rows, with no featured banner, ("Seguir viendo", "Tendencias", "Recién añadidas", one per non-empty category), each with "Ver todo".
 
 #### Scenario: Ver todo on a category row
 - **WHEN** the user taps "Ver todo" on the "Acción" row

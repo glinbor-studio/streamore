@@ -6,7 +6,7 @@ once per quality (4K, HD...), live TV listed every copy of a channel and had
 no favourites, and sign-out sat as a bare icon next to the content.
 
 What people expect, from Netflix, Prime Video and live/IPTV players:
-- A home with a featured title, "Seguir viendo" high up, trends, new titles
+- A home with "Seguir viendo" high up, trends, new titles
   and genre rows. The full catalog sits one tap away.
 - Live TV that puts favourites, recent channels and sports first, with
   quick zapping and no duplicate entries.
@@ -17,9 +17,8 @@ Tracked in issue #112.
 1. **Copies:** copies of one title in different qualities share a card. The
    card shows a clean title and a quality badge. The detail page offers a
    quality picker (films) or a version picker (series).
-2. **Home:** with no filter, Películas and Series show:
-   - a featured title (top TMDB trend, else the newest) with *Reproducir* and
-     *Más información*;
+2. **Home:** with no filter, Películas and Series show rows, with no
+   featured banner on top:
    - *Seguir viendo*, *Tendencias*, *Recién añadidas* and one row per
      category, each row with *Ver todo*.
 

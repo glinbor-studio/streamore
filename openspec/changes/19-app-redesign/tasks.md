@@ -1,7 +1,7 @@
 # Tasks
 
 1. [x] Group quality copies of films and series; quality / version picker (test first)
-2. [x] Movies and Series home: featured title, rows per category, Ver todo (test first)
+2. [x] Movies and Series home: rows per category with Ver todo (no featured banner) (test first)
 3. [x] Synopsis clamp with Más, cast in two lines (test first)
 4. [x] Live: favourites, recent, sports first, pinned filters (test first)
 5. [x] Live: one card per channel, qualities on long press (test first)
