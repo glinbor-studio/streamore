@@ -15,6 +15,7 @@ import 'package:streamora/features/library/data/prefs_library_repository.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/main.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/nav.dart';
 
@@ -95,18 +96,22 @@ void main() {
   });
 
   for (final size in const [Size(360, 800), Size(1280, 800)]) {
-    testWidgets('a soft blue glow lights the top (${size.width.toInt()} px)', (
+    testWidgets('the background is plain navy (${size.width.toInt()} px)', (
       tester,
     ) async {
       await pumpDemo(tester, size);
-      final glow = tester.widget<DecoratedBox>(
-        find.byKey(const Key('shell-glow')),
+      expect(find.byKey(const Key('shell-glow')), findsNothing);
+      final scaffold = tester.widget<Scaffold>(
+        find
+            .descendant(
+              of: find.byType(AdaptiveShell),
+              matching: find.byType(Scaffold),
+            )
+            .first,
       );
-      final gradient = (glow.decoration as BoxDecoration).gradient!;
-      expect(gradient, isA<RadialGradient>());
       expect(
-        ((gradient as RadialGradient).center as Alignment).y,
-        lessThan(-0.5),
+        scaffold.backgroundColor ?? AppTheme.dark().scaffoldBackgroundColor,
+        AppColors.background,
       );
     });
   }

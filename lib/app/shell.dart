@@ -85,100 +85,72 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     );
 
     if (isWide) {
-      return _Glow(
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          body: Row(
-            children: [
-              IconRail(
-                items: _items,
-                extended:
-                    MediaQuery.sizeOf(context).width >= railExtendedBreakpoint,
-                selectedIndex: _index,
-                onSelected: _select,
-                onLogout: () => unawaited(_confirmSignOut(context)),
-              ),
-              Expanded(child: body),
-            ],
-          ),
+      return Scaffold(
+        body: Row(
+          children: [
+            IconRail(
+              items: _items,
+              extended:
+                  MediaQuery.sizeOf(context).width >= railExtendedBreakpoint,
+              selectedIndex: _index,
+              onSelected: _select,
+              onLogout: () => unawaited(_confirmSignOut(context)),
+            ),
+            Expanded(child: body),
+          ],
         ),
       );
     }
 
-    return _Glow(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        extendBody: true,
-        appBar: AppBar(
-          title: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              StreamoraLogo(size: 30),
-              SizedBox(width: 8),
-              Text(
-                'Streamore',
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.5,
+    return Scaffold(
+      extendBody: true,
+      appBar: AppBar(
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            StreamoraLogo(size: 30),
+            SizedBox(width: 8),
+            Text(
+              'Streamore',
+              style: TextStyle(
+                color: AppColors.text,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          PopupMenuButton<void>(
+            key: const Key('profile-menu'),
+            tooltip: 'Cuenta',
+            icon: const Icon(
+              Icons.account_circle_outlined,
+              color: AppColors.textMuted,
+            ),
+            itemBuilder: (context) => [
+              PopupMenuItem<void>(
+                key: const Key('logout'),
+                onTap: () => unawaited(_confirmSignOut(context)),
+                child: const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.logout),
+                  title: Text('Cerrar sesión'),
                 ),
               ),
             ],
           ),
-          actions: [
-            PopupMenuButton<void>(
-              key: const Key('profile-menu'),
-              tooltip: 'Cuenta',
-              icon: const Icon(
-                Icons.account_circle_outlined,
-                color: AppColors.textMuted,
-              ),
-              itemBuilder: (context) => [
-                PopupMenuItem<void>(
-                  key: const Key('logout'),
-                  onTap: () => unawaited(_confirmSignOut(context)),
-                  child: const ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.logout),
-                    title: Text('Cerrar sesión'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(width: 4),
-          ],
-        ),
-        body: body,
-        bottomNavigationBar: FloatingPillNavBar(
-          items: _items,
-          selectedIndex: _index,
-          onSelected: _select,
-        ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: body,
+      bottomNavigationBar: FloatingPillNavBar(
+        items: _items,
+        selectedIndex: _index,
+        onSelected: _select,
       ),
     );
   }
-}
-
-/// The navy background with a soft blue light at its top, behind the bars
-/// and the screens alike so no seam shows between them.
-class _Glow extends StatelessWidget {
-  const new({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    key: const Key('shell-glow'),
-    decoration: const BoxDecoration(
-      gradient: RadialGradient(
-        center: Alignment(0, -1.3),
-        radius: 1.1,
-        colors: [Color(0xFF1C3D68), Color(0xFF0E1E33), AppColors.background],
-        stops: [0, 0.45, 0.8],
-      ),
-    ),
-    child: child,
-  );
 }
 
 /// Asks before signing out: it wipes the list, the progress and the downloads.
