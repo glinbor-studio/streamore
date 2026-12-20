@@ -25,6 +25,10 @@ permissions:
 # GitHub). Asi la rama nunca acumula historial ni carpetas de PR cerradas
 # o mergeadas, y su tamano queda acotado a las PR en curso. El force-push
 # es intencionado y seguro: la rama es solo un almacen de imagenes.
+#
+# Forks: en PR desde forks el GITHUB_TOKEN es de solo lectura, asi que
+# el paso de publicacion se salta (guarda `head.repo.full_name`); las
+# capturas se renderizan igual y el job termina en verde.
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -43,7 +47,9 @@ jobs:
           SCREENSHOTS_DIR="$PWD/screens" ICONS_DIR="$PWD/brand" \
             flutter test test/screenshots test/brand
       - name: Publish screenshots as PR comment
-        if: github.event_name == 'pull_request'
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
