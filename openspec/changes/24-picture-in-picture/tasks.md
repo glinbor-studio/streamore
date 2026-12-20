@@ -15,3 +15,8 @@
 5. [ ] Real-device check by Guillermo: button, home gesture and back
    while playing, expand from the floating window, close it, and a
    live channel as well as a movie (CI cannot exercise Android PiP)
+6. [x] Screenshot fixture: the mobile player's bottom controls render
+   in the screenshot tests (Android simulated), so the PR comment
+   shows the PiP button before/after. The floating window itself is
+   the Android system window and can only be checked on a device
+   (task 5)

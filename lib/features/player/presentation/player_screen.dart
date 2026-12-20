@@ -648,15 +648,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     icon: const Icon(Icons.aspect_ratio),
                     onPressed: () => unawaited(_toggleVideoFit()),
                   ),
-                  if (_pipAvailable)
-                    Tooltip(
-                      message: 'Ventana flotante',
-                      child: MaterialCustomButton(
-                        icon: const Icon(Icons.picture_in_picture_alt),
-                        onPressed: () => unawaited(_enterPip()),
-                      ),
-                    ),
+                  // The PiP button itself is appended by
+                  // mobileVideoControlsTheme on Android.
                 ],
+                onPictureInPicture: _pipAvailable
+                    ? () => unawaited(_enterPip())
+                    : null,
                 primaryButtonBar: [
                   const Spacer(flex: 2),
                   SkipButtonSlot(
