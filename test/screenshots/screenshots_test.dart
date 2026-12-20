@@ -393,6 +393,8 @@ void _searchSuite(String platform, Size size, double dpr) {
     await tester.tap(find.byKey(const Key('category-picker')).hitTestable());
     await tester.pumpAndSettle();
     await _shot(tester, '$platform-14-category-sheet', dpr);
+    await tester.ensureVisible(find.byKey(const Key('category-1')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('category-1')));
     await tester.pumpAndSettle();
     await _shot(tester, '$platform-14-category-grid', dpr);
@@ -486,7 +488,10 @@ void _sessionSuite(String platform, Size size, double dpr) {
     await _pump(tester, size, dpr);
     await _enterDemo(tester);
 
-    await tester.tap(find.byKey(const Key('continue-remove')).first);
+    final remove = find.byKey(const Key('continue-remove')).hitTestable();
+    await tester.ensureVisible(remove.first);
+    await tester.pumpAndSettle();
+    await tester.tap(remove.first);
     await tester.pump(const Duration(milliseconds: 400));
     await _shot(tester, '$platform-16-undo-snackbar', dpr);
     await tester.pump(const Duration(seconds: 6));
@@ -543,6 +548,7 @@ void _downloadsSuite(String platform, Size size, double dpr) {
     await _loadFonts(tester);
     final fake = FakeDownloads();
     await fake.manager.init();
+    await pumpDownloads(tester, fake);
     await fake.manager.enqueue(item(1, 'Big Buck Bunny'));
     await tester.pump();
     fake.engine.gates.last.complete();
@@ -553,7 +559,6 @@ void _downloadsSuite(String platform, Size size, double dpr) {
     await tester.pump();
     await fake.manager.enqueue(item(3, 'Elephants Dream'));
     await tester.pump();
-    await pumpDownloads(tester, fake);
     await _shot(tester, '$platform-17-downloads', dpr);
   });
 
