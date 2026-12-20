@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,6 +59,17 @@ class _Source implements TrendingSource {
       year: 2022,
     ),
   ];
+}
+
+
+class _SlowSource extends _Source {
+  final gate = Completer<void>();
+
+  @override
+  Future<List<TrendingTitle>> movies() async {
+    await gate.future;
+    return super.movies();
+  }
 }
 
 Future<void> _pump(
@@ -169,5 +181,45 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('trending-row')), findsNothing);
+  });
+
+  testWidgets('a skeleton reserves the row height while loading', (
+    tester,
+  ) async {
+    final source = _SlowSource();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          catalogRepositoryProvider.overrideWithValue(_Repository()),
+          trendingSourceProvider.overrideWithValue(source),
+        ],
+        child: const MaterialApp(home: Scaffold(body: MoviesScreen())),
+      ),
+    );
+    // The catalog is in, trending is not: the skeleton holds the height.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump();
+    }
+    expect(find.byKey(const Key('trending-row-skeleton')), findsOneWidget);
+    expect(find.byKey(const Key('trending-row')), findsNothing);
+    final skeletonHeight = tester
+        .getSize(find.byKey(const Key('trending-row-skeleton')))
+        .height;
+
+    source.gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('trending-row-skeleton')), findsNothing);
+    expect(find.byKey(const Key('trending-row')), findsOneWidget);
+    // Same height before and after: the shelves below never moved.
+    expect(
+      tester.getSize(find.byKey(const Key('trending-row'))).height,
+      skeletonHeight,
+    );
+  });
+
+  testWidgets('without a source there is no skeleton either', (tester) async {
+    await _pump(tester, const MoviesScreen());
+
+    expect(find.byKey(const Key('trending-row-skeleton')), findsNothing);
   });
 }
