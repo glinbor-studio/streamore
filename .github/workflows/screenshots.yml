@@ -12,9 +12,29 @@ on:
 permissions:
   contents: read
 
+# Las capturas se publican como un comentario actualizable de la PR
+# (issue comment), no como artefactos: sin retencion, sin caducidad y
+# visibles sin descargar. Las imagenes van en la rama huerfana
+# `ci/screenshots` (fuera de main, sin historial de la app), una carpeta
+# por PR que se sobrescribe en cada ejecucion. El comentario enlaza a las
+# imagenes de esa rama con ?raw=true y un cache-bust por SHA para que la
+# vista previa de la PR ensene siempre la ultima version.
+#
+# Limpieza: cada ejecucion recrea la rama huerfana con un unico commit
+# que contiene solo las carpetas de las PR abiertas (consulta la API de
+# GitHub). Asi la rama nunca acumula historial ni carpetas de PR cerradas
+# o mergeadas, y su tamano queda acotado a las PR en curso. El force-push
+# es intencionado y seguro: la rama es solo un almacen de imagenes.
+#
+# Forks: en PR desde forks el GITHUB_TOKEN es de solo lectura, asi que
+# el paso de publicacion se salta (guarda `head.repo.full_name`); las
+# capturas se renderizan igual y el job termina en verde.
 jobs:
   render:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
@@ -24,12 +44,82 @@ jobs:
       - run: flutter pub get
       - name: Render screens and icons
         run: |
-          SCREENSHOTS_DIR="$PWD/screens" ICONS_DIR="$PWD/brand"             flutter test test/screenshots test/brand
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: screenshots
-          path: screens/*.png
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: brand
-          path: brand/*.png
+          SCREENSHOTS_DIR="$PWD/screens" ICONS_DIR="$PWD/brand" \
+            flutter test test/screenshots test/brand
+      - name: Publish screenshots as PR comment
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          BRANCH=ci/screenshots
+          # PR abiertas: solo sus carpetas sobreviven a la limpieza.
+          OPEN=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --jq '.[].number')
+          # Trae la rama actual (si existe) para conservar las carpetas de
+          # las demas PR abiertas; la de esta PR se regenera abajo.
+          mkdir -p keep
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            git fetch --depth=1 origin "$BRANCH"
+            git --work-tree=keep checkout FETCH_HEAD -- . 2>/dev/null || true
+            rm -rf keep/.git
+          fi
+          # Poda: elimina carpetas de PR que ya no estan abiertas.
+          for dir in keep/pr-*; do
+            [ -d "$dir" ] || continue
+            n=${dir##*pr-}
+            echo "$OPEN" | grep -qx "$n" || rm -rf "$dir"
+          done
+          # Capturas frescas de esta PR.
+          rm -rf "keep/pr-$PR"
+          mkdir -p "keep/pr-$PR/screens" "keep/pr-$PR/brand"
+          cp screens/*.png "keep/pr-$PR/screens/"
+          cp brand/*.png "keep/pr-$PR/brand/" || true
+          # Publica la rama huerfana con un unico commit (force-push):
+          # sin historial acumulado, solo el estado actual.
+          cd keep
+          git init -q -b "$BRANCH"
+          git add -A
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "ci(screenshots): PR #$PR @ ${SHA::7}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:$BRANCH"
+          cd ..
+          # Cuerpo del comentario: una tabla con miniaturas enlazadas a la
+          # imagen a tamano completo. El marcador HTML permite localizar el
+          # comentario anterior y actualizarlo en vez de crear uno nuevo.
+          python3 - <<'PY' > comment.md
+          import glob, os
+          repo, pr, sha = os.environ['REPO'], os.environ['PR'], os.environ['SHA']
+          base = f'https://github.com/{repo}/blob/ci/screenshots/pr-{pr}'
+          def img(path):
+              name = os.path.basename(path)
+              url = f'{base}/{path}?raw=true&v={sha}'
+              return f'[![{name}]({url})]({url})'
+          screens = sorted(glob.glob('screens/*.png'))
+          brand = sorted(glob.glob('brand/*.png'))
+          print('<!-- screenshots-comment -->')
+          print(f'## Capturas · PR #{pr} · `{sha[:7]}`')
+          print()
+          print('Generadas por el workflow **Screenshots**; se actualizan en')
+          print('cada push. Pulsa una imagen para verla a tamano completo.')
+          print()
+          print('| Pantallas | Iconos |')
+          print('|---|---|')
+          for i in range(max(len(screens), len(brand))):
+              s = img('screens/' + os.path.basename(screens[i])) if i < len(screens) else ''
+              b = img('brand/' + os.path.basename(brand[i])) if i < len(brand) else ''
+              print(f'| {s} | {b} |')
+          PY
+          # Actualiza el comentario marcado si existe; si no, lo crea.
+          ID=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.body | contains("<!-- screenshots-comment -->")) | .id' | head -n1)
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$ID" -F body=@comment.md >/dev/null
+          else
+            gh pr comment "$PR" --repo "$REPO" --body-file comment.md
+          fi
