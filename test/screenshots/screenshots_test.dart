@@ -424,6 +424,7 @@ void _catalogStatesSuite(String platform, Size size, double dpr) {
           size,
           dpr,
           catalog: _StateCatalog(mode, section),
+          trending: null,
           settle: mode != 'loading',
         );
         await tester.tap(find.byKey(const Key('demo')));
@@ -1043,12 +1044,12 @@ void main() {
   _episodeSuite('android', const Size(412, 420), 2.625);
   _suite('windows', const Size(1280, 800), 1);
   _suite('android', const Size(412, 892), 2.625);
-  // _searchSuite('windows', const Size(1280, 800), 1);
-  // _searchSuite('android', const Size(412, 892), 2.625);
+  _searchSuite('windows', const Size(1280, 800), 1);
+  _searchSuite('android', const Size(412, 892), 2.625);
   _catalogStatesSuite('windows', const Size(1280, 800), 1);
   _catalogStatesSuite('android', const Size(412, 892), 2.625);
-  // _sessionSuite('windows', const Size(1280, 800), 1);
-  // _sessionSuite('android', const Size(412, 892), 2.625);
-  // _downloadsSuite('windows', const Size(1280, 800), 1);
-  // _downloadsSuite('android', const Size(412, 892), 2.625);
+  _sessionSuite('windows', const Size(1280, 800), 1);
+  _sessionSuite('android', const Size(412, 892), 2.625);
+  _downloadsSuite('windows', const Size(1280, 800), 1);
+  _downloadsSuite('android', const Size(412, 892), 2.625);
 }
