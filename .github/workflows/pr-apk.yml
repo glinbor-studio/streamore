@@ -1,16 +1,17 @@
 name: PR APK
 
-# Manual only: builds a signed test APK from an open PR head and uploads it
-# as an artifact. Runs from the default branch copy of this file; the PR head
-# is only checked out as data and built. A maintainer must have reviewed the
-# PR diff before running it — signing secrets are exposed to the build.
+# Manual workflow to build a signed test APK from an open pull request.
+# The keystore and signing passwords are the same as the release workflow,
+# so the resulting APK installs over the Play Store version.
+# Warning: dispatching this on a PR runs its Gradle build with signing
+# secrets present. Only dispatch for PRs you have reviewed and trust.
 on:
   workflow_dispatch:
     inputs:
       pr:
-        description: "PR number to build"
+        description: "Número de la PR a compilar"
         required: true
-        type: string
+        type: number
 
 permissions:
   contents: read
@@ -20,6 +21,9 @@ concurrency:
   group: pr-apk-${{ inputs.pr }}
   cancel-in-progress: true
 
+env:
+  EXPECTED_CERT_SHA256: 5D:5A:2B:4C:3E:B6:93:1C:0F:3E:8C:8F:44:1F:37:0E:9C:1D:0B:25:47:E5:1D:4E:C7:52:0E:8D:A4:7D:B6:9A
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -28,40 +32,45 @@ jobs:
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ inputs.pr }}
+          PR_NUMBER: ${{ inputs.pr }}
         run: |
-          set -euo pipefail
-          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "PR must be a number"; exit 1; }
-          json=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR}")
-          state=$(jq -r .state <<<"$json")
-          [ "$state" = "open" ] || { echo "PR #${PR} is not open (state: ${state})"; exit 1; }
-          sha=$(jq -r .head.sha <<<"$json")
-          ref=$(jq -r .head.ref <<<"$json")
+          data="$(gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}" \
+            --jq '[.state, .head.sha, .head.ref, .head.repo.full_name] | @tsv')"
+          IFS=$'\t' read -r state sha ref repo <<< "$data"
+          if [ "$state" != "open" ]; then
+            echo "::error::La PR #${PR_NUMBER} no está abierta (estado: ${state})."
+            exit 1
+          fi
+          if [ "$repo" != "${{ github.repository }}" ]; then
+            echo "::error::La PR #${PR_NUMBER} viene de un fork (${repo}); no se compila con secretos de firma."
+            exit 1
+          fi
           echo "sha=${sha}" >> "$GITHUB_OUTPUT"
           echo "ref=${ref}" >> "$GITHUB_OUTPUT"
-          echo "Building PR #${PR} (${ref} @ ${sha})"
+          echo "Compilando la PR #${PR_NUMBER} (rama ${ref} @ ${sha})"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ steps.pr.outputs.sha }}
           persist-credentials: false
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
-
-      - uses: gradle/actions/setup-gradle@v4
+          cache: gradle
 
       - name: Decode signing keystore
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          set -euo pipefail
-          [ -n "$KEYSTORE_B64" ] || { echo "ANDROID_KEYSTORE_BASE64 secret is not set"; exit 1; }
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Falta el secreto ANDROID_KEYSTORE_BASE64."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
 
-      - name: Build signed test APK
+      - name: Build signed APKs
         working-directory: android
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
@@ -72,21 +81,56 @@ jobs:
           VERSION_NAME: pr${{ inputs.pr }}-${{ steps.pr.outputs.sha }}
         run: ./gradlew :app:assembleRelease --stacktrace
 
-      - name: Stage APK
+      - name: Verify signature and stage APKs
         env:
-          PR: ${{ inputs.pr }}
-          SHA: ${{ steps.pr.outputs.sha }}
+          PR_NUMBER: ${{ inputs.pr }}
+          PR_SHA: ${{ steps.pr.outputs.sha }}
         run: |
           set -euo pipefail
-          src=android/app/build/outputs/apk/release/app-release.apk
-          [ -f "$src" ] || { echo "APK not found at $src"; find android/app/build/outputs -type f; exit 1; }
+          short="${PR_SHA:0:7}"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          if [ -z "$apksigner" ]; then
+            echo "::error::No se encontró apksigner en $ANDROID_HOME/build-tools."
+            exit 1
+          fi
           mkdir -p dist
-          cp "$src" "dist/streamore-pr${PR}-${SHA:0:7}.apk"
+          universal="android/app/build/outputs/apk/release/app-release.apk"
+          arm64="android/app/build/outputs/apk/release/app-arm64-v8a-release.apk"
+          for src in "$universal" "$arm64"; do
+            if [ ! -f "$src" ]; then
+              echo "::error::No se generó el APK esperado: ${src}"
+              find android/app/build/outputs -type f || true
+              exit 1
+            fi
+          done
+          cp "$universal" "dist/streamore-pr${PR_NUMBER}-${short}.apk"
+          cp "$arm64" "dist/streamore-pr${PR_NUMBER}-${short}-arm64.apk"
+          for apk in dist/*.apk; do
+            cert="$("$apksigner" verify --print-certs "$apk" \
+              | sed -n 's/.*certificate SHA-256 digest: //p' \
+              | head -n 1 | tr 'a-f' 'A-F' | sed 's/../&:/g;s/:$//')"
+            if [ "$cert" != "$EXPECTED_CERT_SHA256" ]; then
+              echo "::error::${apk} está firmado con un certificado inesperado (${cert})."
+              exit 1
+            fi
+            echo "${apk}: certificado OK"
+          done
           ls -lh dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: streamore-pr${{ inputs.pr }}-${{ steps.pr.outputs.sha }}
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Summary
+        if: success()
+        run: |
+          {
+            echo "### APK de prueba de la PR #${{ inputs.pr }}"
+            echo ""
+            echo "Compilado desde la rama \`${{ steps.pr.outputs.ref }}\` · \`${{ steps.pr.outputs.sha }}\`, firmado con el certificado de release."
+            echo ""
+            echo "Descarga el artefacto de esta ejecución: el \`-arm64.apk\` es el ligero para la mayoría de móviles; el otro es el universal."
+          } >> "$GITHUB_STEP_SUMMARY"
