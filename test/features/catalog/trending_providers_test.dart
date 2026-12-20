@@ -25,7 +25,7 @@ class _Repository extends DemoCatalogRepository {
 }
 
 class _Source implements TrendingSource {
-  var moviesAsked = false;
+  bool moviesAsked = false;
 
   @override
   Future<List<TrendingTitle>> movies() async {

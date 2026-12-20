@@ -61,14 +61,13 @@ class _Source implements TrendingSource {
   ];
 }
 
-
 class _SlowSource extends _Source {
   final gate = Completer<void>();
 
   @override
   Future<List<TrendingTitle>> movies() async {
     await gate.future;
-    return super.movies();
+    return await super.movies();
   }
 }
 

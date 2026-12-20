@@ -229,7 +229,7 @@ class _TrendingSkeleton extends StatelessWidget {
         ),
         // Same footprint as the TMDB attribution button of the real row,
         // so both rows are exactly as tall.
-        trailing: const SizedBox(width: 48, height: 40),
+        trailing: const SizedBox(width: 48, height: 48),
       ),
     );
   }
