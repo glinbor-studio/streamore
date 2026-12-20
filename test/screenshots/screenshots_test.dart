@@ -430,7 +430,11 @@ void _catalogStatesSuite(String platform, Size size, double dpr) {
         );
         await tester.tap(find.byKey(const Key('demo')));
         if (mode == 'loading') {
-          await tester.pump(const Duration(milliseconds: 300));
+          // Let the demo session land in the shell before navigating;
+          // the skeleton shimmer means settle is not an option.
+          for (var i = 0; i < 10; i++) {
+            await tester.pump(const Duration(milliseconds: 300));
+          }
         } else {
           await tester.pumpAndSettle();
         }
