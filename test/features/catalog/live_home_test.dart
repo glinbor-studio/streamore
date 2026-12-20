@@ -41,20 +41,22 @@ List<LiveChannel> _extra = const [];
 
 Future<String?> _blob = Future.syncValue(null);
 
+String? _written;
+
 Future<void> _pump(WidgetTester tester, {String? stored}) async {
   tester.view.physicalSize = const Size(411, 2000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   _blob = Future.syncValue(stored);
-  String? written;
+  _written = null;
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         catalogRepositoryProvider.overrideWithValue(_Repository()),
         channelPrefsRepositoryProvider.overrideWithValue(
           PrefsChannelPrefsRepository(
-            reader: () => written == null ? _blob : Future.syncValue(written),
-            writer: (value) async => written = value,
+            reader: () => _written == null ? _blob : Future.syncValue(_written),
+            writer: (value) async => _written = value,
           ),
         ),
       ],
@@ -170,6 +172,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('channel-quality-4')), findsOneWidget);
     expect(find.byKey(const Key('channel-quality-2')), findsOneWidget);
+  });
+
+  testWidgets('the X in the recent row removes and persists the channel', (
+    tester,
+  ) async {
+    await _pump(tester, stored: '{"favorites":[1],"recent":[1,2]}');
+
+    await tester.tap(find.byKey(const Key('recent-remove-1')));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widgetList<ChannelCard>(_rowCards('Vistos hace poco'))
+          .map((c) => c.title),
+      ['Gol TV'],
+    );
+    expect(_written, '{"favorites":[1],"recent":[2]}');
+    expect(find.text('Quitado de Vistos hace poco'), findsOneWidget);
+  });
+
+  testWidgets('undo restores the removed recent channel in place', (
+    tester,
+  ) async {
+    await _pump(tester, stored: '{"favorites":[],"recent":[1,2]}');
+
+    await tester.tap(find.byKey(const Key('recent-remove-2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Deshacer'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widgetList<ChannelCard>(_rowCards('Vistos hace poco'))
+          .map((c) => c.title),
+      ['Canal 24', 'Gol TV'],
+    );
+    expect(_written, '{"favorites":[],"recent":[1,2]}');
+  });
+
+  test('removing a recent channel keeps favourites and the rest', () {
+    const prefs = ChannelPrefs(favorites: [1], recent: [1, 2, 3]);
+
+    expect(prefs.withoutRecent(2).recent, [1, 3]);
+    expect(prefs.withoutRecent(2).favorites, [1]);
+    expect(prefs.withoutRecent(9).recent, [1, 2, 3]);
   });
 
   test('recent channels keep the latest first, without repeats, capped', () {

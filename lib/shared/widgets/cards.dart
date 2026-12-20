@@ -586,6 +586,8 @@ class ChannelCard extends StatelessWidget {
     this.isFavorite = false,
     this.onToggleFavorite,
     this.favoriteKey,
+    this.onRemove,
+    this.removeKey,
     this.onLongPress,
     super.key,
   });
@@ -611,19 +613,41 @@ class ChannelCard extends StatelessWidget {
   /// Key of the star button, for tests.
   final Key? favoriteKey;
 
+  /// Removes the channel from its list; no X button when null.
+  final VoidCallback? onRemove;
+
+  /// Key of the remove button, for tests.
+  final Key? removeKey;
+
   /// Called when tapped.
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final toggle = onToggleFavorite;
+    final remove = onRemove;
     final card = _buildCard();
-    if (toggle == null && badge == null) return card;
+    if (toggle == null && badge == null && remove == null) return card;
     return Stack(
       children: [
         Positioned.fill(child: card),
         if (badge case final label?)
-          Positioned(top: 8, left: 8, child: _Badge(label: label)),
+          Positioned(
+            top: 8,
+            // The X owns the top-left corner when present.
+            left: remove == null ? 8 : 48,
+            child: _Badge(label: label),
+          ),
+        if (remove != null)
+          Positioned(
+            top: 0,
+            left: 0,
+            child: _RemoveButton(
+              onRemove: remove,
+              buttonKey: removeKey ?? const Key('channel-remove'),
+              tooltip: 'Quitar de Vistos hace poco',
+            ),
+          ),
         if (toggle != null)
           Positioned(
             top: 0,

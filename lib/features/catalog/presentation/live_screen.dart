@@ -16,6 +16,7 @@ import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/glass_header.dart';
 import 'package:streamora/shared/widgets/layout.dart';
+import 'package:streamora/shared/widgets/undo_snackbar.dart';
 
 /// Live TV: category chips, search and a channel grid.
 class LiveScreen extends ConsumerWidget {
@@ -75,19 +76,34 @@ class _LiveContent extends ConsumerWidget {
       play(context, liveTarget(ref.read(catalogRepositoryProvider), c));
     }
 
-    Widget card(LiveChannel c, {List<LiveChannel> copies = const []}) =>
-        ChannelCard(
-          title: cleanTitle(c.title),
-          logoUrl: c.logoUrl,
-          badge: qualityOfTitle(c.title)?.label,
-          isFavorite: prefs.isFavorite(c.id),
-          favoriteKey: Key('favorite-${c.id}'),
-          onToggleFavorite: () => prefsNotifier.toggleFavorite(c.id),
-          onTap: () => watch(c),
-          onLongPress: copies.length < 2
-              ? null
-              : () => unawaited(_pickQuality(context, copies, watch)),
-        );
+    void removeRecent(LiveChannel c) {
+      final before = prefs.recent;
+      unawaited(prefsNotifier.removeRecent(c.id));
+      showUndoSnackBar(
+        ScaffoldMessenger.maybeOf(context),
+        message: 'Quitado de Vistos hace poco',
+        onUndo: () => prefsNotifier.restoreRecent(before),
+      );
+    }
+
+    Widget card(
+      LiveChannel c, {
+      List<LiveChannel> copies = const [],
+      bool removable = false,
+    }) => ChannelCard(
+      title: cleanTitle(c.title),
+      logoUrl: c.logoUrl,
+      badge: qualityOfTitle(c.title)?.label,
+      isFavorite: prefs.isFavorite(c.id),
+      favoriteKey: Key('favorite-${c.id}'),
+      onToggleFavorite: () => prefsNotifier.toggleFavorite(c.id),
+      onRemove: removable ? () => removeRecent(c) : null,
+      removeKey: Key('recent-remove-${c.id}'),
+      onTap: () => watch(c),
+      onLongPress: copies.length < 2
+          ? null
+          : () => unawaited(_pickQuality(context, copies, watch)),
+    );
 
     return CustomScrollView(
       slivers: [
@@ -128,7 +144,7 @@ class _LiveContent extends ConsumerWidget {
               child: _ChannelRow(
                 title: 'Vistos hace poco',
                 channels: recent,
-                card: card,
+                card: (c) => card(c, removable: true),
               ),
             ),
         ],
