@@ -28,6 +28,14 @@ class ChannelPrefsNotifier extends AsyncNotifier<ChannelPrefs> {
   Future<void> toggleFavorite(int id) =>
       _update((prefs) => prefs.toggleFavorite(id));
 
+  /// Takes channel [id] out of the recent list.
+  Future<void> removeRecent(int id) =>
+      _update((prefs) => prefs.withoutRecent(id));
+
+  /// Puts [recent] back as the recent list, undoing a removal.
+  Future<void> restoreRecent(List<int> recent) =>
+      _update((prefs) => prefs.withRecentList(recent));
+
   /// Records channel [id] as just watched.
   Future<void> markWatched(int id) => _update((prefs) => prefs.withRecent(id));
 
