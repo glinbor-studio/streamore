@@ -37,31 +37,40 @@ class TmdbTrendingSource implements TrendingSource {
   Future<List<TrendingTitle>> series() => _list('tv');
 
   Future<List<TrendingTitle>> _list(String kind) async {
+    // Pages are independent: ask for them all at once and parse in page
+    // order afterwards, so ranks stay as TMDB ordered them.
+    final pageItems = await Future.wait([
+      for (var page = 1; page <= pages; page++) _page(kind, page),
+    ]);
     final result = <TrendingTitle>[];
-    for (var page = 1; page <= pages; page++) {
-      final url = Uri.https('api.themoviedb.org', '/3/trending/$kind/week', {
-        'language': 'es-ES',
-        'page': '$page',
-      });
-      final response = await _client.get(
-        url,
-        headers: {
-          'Authorization': 'Bearer $_token',
-          'Accept': 'application/json',
-        },
-      );
-      if (response.statusCode != 200) {
-        throw TmdbException('HTTP ${response.statusCode}');
-      }
-      final body = jsonDecode(utf8.decode(response.bodyBytes));
-      final items = body is Map<String, dynamic> ? body['results'] : null;
-      if (items is! List) throw const TmdbException('No results');
-      for (final item in items.whereType<Map<String, dynamic>>()) {
+    for (final items in pageItems) {
+      for (final item in items) {
         final parsed = _parse(item, result.length);
         if (parsed != null) result.add(parsed);
       }
     }
     return result;
+  }
+
+  Future<List<Map<String, dynamic>>> _page(String kind, int page) async {
+    final url = Uri.https('api.themoviedb.org', '/3/trending/$kind/week', {
+      'language': 'es-ES',
+      'page': '$page',
+    });
+    final response = await _client.get(
+      url,
+      headers: {
+        'Authorization': 'Bearer $_token',
+        'Accept': 'application/json',
+      },
+    );
+    if (response.statusCode != 200) {
+      throw TmdbException('HTTP ${response.statusCode}');
+    }
+    final body = jsonDecode(utf8.decode(response.bodyBytes));
+    final items = body is Map<String, dynamic> ? body['results'] : null;
+    if (items is! List) throw const TmdbException('No results');
+    return items.whereType<Map<String, dynamic>>().toList();
   }
 
   static TrendingTitle? _parse(Map<String, dynamic> item, int rank) {
