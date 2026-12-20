@@ -18,24 +18,21 @@ looked at them.
    the `<!-- screenshots-comment -->` marker), so the PR never
    accumulates screenshot comments.
 3. The shared branch is cleaned on every use so it never grows without
-   bound: each publish and each cleanup rewrites `ci/screenshots` as a
-   single orphan commit (force-push) that keeps the folders of the other
-   open PRs and replaces (or, on close, removes) the current PR's
-   folder. When the last folder is removed, the branch is deleted.
-4. Closing a PR triggers a cleanup job that removes its `pr-<number>/`
-   folder with the same single-commit rewrite.
+   bound: each publish rewrites `ci/screenshots` as a single orphan
+   commit (force-push) that keeps only the folders of the currently open
+   PRs and replaces the current PR's folder. There is no cleanup job on
+   close: a closed PR's folder is pruned on the next publish from any
+   PR, which keeps the branch bounded to the PRs in flight.
 
 ## Safety
-- Runs on `pull_request`, never `pull_request_target`: fork PRs get a
-  read-only token, and the publish/cleanup steps additionally require the
-  head branch to live in this repository, so fork PRs publish nothing
-  and do not fail.
+- Runs on `pull_request`, never `pull_request_target`. The publish step
+  additionally requires the head branch to live in this repository
+  (`github.event.pull_request.head.repo.full_name == github.repository`),
+  so fork PRs — whose token is read-only — skip publishing silently
+  instead of failing, while the render itself still runs.
 - The render job gains `contents: write` (shared screenshots branch) and
-  `pull-requests: write` (comment); the cleanup job only
-  `contents: write`. Everything else stays `contents: read`.
-- A single concurrency group serializes every publish/cleanup of the
-  shared branch, so two PRs rendering at once cannot overwrite each
-  other's folders.
+  `pull-requests: write` (comment). Everything else stays
+  `contents: read`.
 - Screenshots render Demo Mode / fixture data only, as today, so nothing
   that identifies a private account is published to the public repo.
 

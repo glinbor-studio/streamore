@@ -20,21 +20,22 @@ updated in place on each push and identified by the
 
 ### Scenario: fork pull request
 - **WHEN** the PR head lives in a fork
-- **THEN** no branch is pushed, no comment is posted and the job does not
-  fail
+- **THEN** the screens still render, no branch is pushed, no comment is
+  posted and the job does not fail
 
 ## Requirement: shared screenshots branch stays bounded
-Every publish and every cleanup SHALL rewrite `ci/screenshots` as a single
-orphan commit (force-push), keeping the folders of the other open pull
-requests, so the branch history never grows.
+Every publish SHALL rewrite `ci/screenshots` as a single orphan commit
+(force-push), keeping only the folders of the currently open pull
+requests, so the branch history never grows and folders of closed pull
+requests are pruned on the next publish.
 
 ### Scenario: publish alongside other PRs
 - **WHEN** a PR publishes while other PRs already have folders on
   `ci/screenshots`
-- **THEN** the other folders survive, the current folder is replaced and
-  the branch still has exactly one commit
+- **THEN** the other open PRs' folders survive, the current folder is
+  replaced and the branch still has exactly one commit
 
 ### Scenario: PR merged or closed
-- **WHEN** the PR is closed
-- **THEN** its `pr-<number>/` folder is removed with the same
-  single-commit rewrite, and the branch is deleted if no folders remain
+- **WHEN** a PR is closed and another PR later publishes
+- **THEN** the closed PR's `pr-<number>/` folder is pruned by that
+  publish and the branch still has exactly one commit
