@@ -220,9 +220,6 @@ class _TrendingSkeleton extends StatelessWidget {
       ),
       child: PosterRow(
         title: 'Tendencias',
-        // Same footprint as the TMDB attribution button of the real row,
-        // so both rows are exactly as tall.
-        trailing: const SizedBox(width: 48, height: 40),
         itemCount: 6,
         itemBuilder: (_, _, width) => PosterCard(
           title: 'Cargando título',
@@ -230,6 +227,9 @@ class _TrendingSkeleton extends StatelessWidget {
           width: width,
           onTap: () {},
         ),
+        // Same footprint as the TMDB attribution button of the real row,
+        // so both rows are exactly as tall.
+        trailing: const SizedBox(width: 48, height: 40),
       ),
     );
   }

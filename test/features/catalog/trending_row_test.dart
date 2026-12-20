@@ -197,8 +197,8 @@ void main() {
       ),
     );
     // The catalog is in, trending is not: the skeleton holds the height.
-    for (var i = 0; i < 5; i++) {
-      await tester.pump();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
     }
     expect(find.byKey(const Key('trending-row-skeleton')), findsOneWidget);
     expect(find.byKey(const Key('trending-row')), findsNothing);
