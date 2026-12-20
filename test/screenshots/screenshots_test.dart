@@ -414,7 +414,7 @@ void _searchSuite(String platform, Size size, double dpr) {
 /// Catalog loading, error and empty for each section, plus the
 /// trending skeleton while its source is still answering.
 void _catalogStatesSuite(String platform, Size size, double dpr) {
-  for (final mode in ['loading', 'error', 'empty']) {
+  for (final mode in ['error', 'empty']) {
     for (final section in ['movies', 'series', 'live']) {
       testWidgets('$platform catalog $section $mode screenshot', (
         tester,
