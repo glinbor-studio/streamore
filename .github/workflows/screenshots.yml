@@ -12,9 +12,19 @@ on:
 permissions:
   contents: read
 
+# Las capturas se publican como un comentario actualizable de la PR
+# (issue comment), no como artefactos: sin retencion, sin caducidad y
+# visibles sin descargar. Las imagenes van en la rama huerfana
+# `ci/screenshots` (fuera de main, sin historial de la app), una carpeta
+# por PR que se sobrescribe en cada ejecucion. El comentario enlaza a las
+# imagenes de esa rama con ?raw=true y un cache-bust por SHA para que la
+# vista previa de la PR ensene siempre la ultima version.
 jobs:
   render:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
@@ -24,12 +34,71 @@ jobs:
       - run: flutter pub get
       - name: Render screens and icons
         run: |
-          SCREENSHOTS_DIR="$PWD/screens" ICONS_DIR="$PWD/brand"             flutter test test/screenshots test/brand
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: screenshots
-          path: screens/*.png
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: brand
-          path: brand/*.png
+          SCREENSHOTS_DIR="$PWD/screens" ICONS_DIR="$PWD/brand" \
+            flutter test test/screenshots test/brand
+      - name: Publish screenshots as PR comment
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          BRANCH=ci/screenshots
+          # Carpeta temporal con las capturas de esta PR.
+          mkdir -p publish/pr-$PR/screens publish/pr-$PR/brand
+          cp screens/*.png publish/pr-$PR/screens/
+          cp brand/*.png publish/pr-$PR/brand/ || true
+          # Rama huerfana: se crea una vez y se reutiliza; cada PR
+          # sobrescribe solo su carpeta para no pisar a las demas.
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            git fetch origin "$BRANCH:refs/remotes/origin/$BRANCH"
+            git worktree add ../shots "origin/$BRANCH"
+          else
+            git worktree add --detach ../shots
+            git -C ../shots checkout --orphan "$BRANCH"
+            git -C ../shots rm -rf . >/dev/null 2>&1 || true
+          fi
+          rm -rf "../shots/pr-$PR"
+          mkdir -p "../shots/pr-$PR"
+          cp -r publish/pr-$PR/. "../shots/pr-$PR/"
+          git -C ../shots add -A
+          git -C ../shots -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "ci(screenshots): PR #$PR @ ${SHA::7}" || echo 'sin cambios'
+          git -C ../shots push origin "HEAD:$BRANCH"
+          # Cuerpo del comentario: una tabla con miniaturas enlazadas a la
+          # imagen a tamano completo. El marcador HTML permite localizar el
+          # comentario anterior y actualizarlo en vez de crear uno nuevo.
+          python3 - <<'PY' > comment.md
+          import glob, os
+          repo, pr, sha = os.environ['REPO'], os.environ['PR'], os.environ['SHA']
+          base = f'https://github.com/{repo}/blob/ci/screenshots/pr-{pr}'
+          def img(path):
+              name = os.path.basename(path)
+              url = f'{base}/{path}?raw=true&v={sha}'
+              return f'[![{name}]({url})]({url})'
+          screens = sorted(glob.glob('screens/*.png'))
+          brand = sorted(glob.glob('brand/*.png'))
+          print('<!-- screenshots-comment -->')
+          print(f'## Capturas · PR #{pr} · `{sha[:7]}`')
+          print()
+          print('Generadas por el workflow **Screenshots**; se actualizan en')
+          print('cada push. Pulsa una imagen para verla a tamano completo.')
+          print()
+          print('| Pantallas | Iconos |')
+          print('|---|---|')
+          for i in range(max(len(screens), len(brand))):
+              s = img('screens/' + os.path.basename(screens[i])) if i < len(screens) else ''
+              b = img('brand/' + os.path.basename(brand[i])) if i < len(brand) else ''
+              print(f'| {s} | {b} |')
+          PY
+          # Actualiza el comentario marcado si existe; si no, lo crea.
+          ID=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.body | contains("<!-- screenshots-comment -->")) | .id' | head -n1)
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$ID" -F body=@comment.md >/dev/null
+          else
+            gh pr comment "$PR" --repo "$REPO" --body-file comment.md
+          fi
