@@ -414,7 +414,7 @@ void _searchSuite(String platform, Size size, double dpr) {
 /// Catalog loading, error and empty for each section, plus the
 /// trending skeleton while its source is still answering.
 void _catalogStatesSuite(String platform, Size size, double dpr) {
-  for (final mode in ['error', 'empty']) {
+  for (final mode in ['loading', 'error', 'empty']) {
     for (final section in ['movies', 'series', 'live']) {
       testWidgets('$platform catalog $section $mode screenshot', (
         tester,
@@ -444,6 +444,9 @@ void _catalogStatesSuite(String platform, Size size, double dpr) {
         }
         if (mode == 'loading') {
           await _shotUnsettled(tester, '$platform-15-$section-$mode', dpr);
+          // Dispose the shimmer so no timer is left pending.
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 1));
         } else {
           await _shot(tester, '$platform-15-$section-$mode', dpr);
         }
@@ -463,6 +466,8 @@ void _catalogStatesSuite(String platform, Size size, double dpr) {
     await tester.tap(find.byKey(const Key('demo')));
     await tester.pump(const Duration(milliseconds: 600));
     await _shotUnsettled(tester, '$platform-15-trending-skeleton', dpr);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
   });
 }
 
