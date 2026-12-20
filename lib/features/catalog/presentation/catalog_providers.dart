@@ -60,12 +60,14 @@ final trendingSourceProvider = Provider<TrendingSource?>((ref) => null);
 final trendingMoviesProvider = FutureProvider<List<Movie>>((ref) async {
   final source = ref.watch(trendingSourceProvider);
   if (source == null) return const [];
+  // Ask TMDB right away, alongside the catalog: only the match needs both,
+  // so the wait is the slower of the two instead of their sum. A TMDB
+  // failure hides the row; a catalog failure still surfaces as before.
+  final trending = _trendingOrNull(source.movies);
   final movies = await ref.watch(moviesProvider.future);
-  try {
-    return matchTrending(await source.movies(), movies, yearOf: (m) => m.year);
-  } on Object {
-    return const [];
-  }
+  final titles = await trending;
+  if (titles == null) return const [];
+  return matchTrending(titles, movies, yearOf: (m) => m.year);
 });
 
 /// Catalog series that are trending this week, in trending order. Empty when
@@ -73,18 +75,29 @@ final trendingMoviesProvider = FutureProvider<List<Movie>>((ref) async {
 final trendingSeriesProvider = FutureProvider<List<Series>>((ref) async {
   final source = ref.watch(trendingSourceProvider);
   if (source == null) return const [];
+  final trending = _trendingOrNull(source.series);
   final series = await ref.watch(seriesListProvider.future);
-  try {
-    return matchTrending(
-      await source.series(),
-      series,
-      yearOf: (s) => s.year,
-      laterYearsMatch: true,
-    );
-  } on Object {
-    return const [];
-  }
+  final titles = await trending;
+  if (titles == null) return const [];
+  return matchTrending(
+    titles,
+    series,
+    yearOf: (s) => s.year,
+    laterYearsMatch: true,
+  );
 });
+
+/// The trending titles, or null when the source fails: the row then simply
+/// does not show.
+Future<List<TrendingTitle>?> _trendingOrNull(
+  Future<List<TrendingTitle>> Function() fetch,
+) async {
+  try {
+    return await fetch();
+  } on Object {
+    return null;
+  }
+}
 
 /// Extra information of a movie.
 // ignore: specify_nonobvious_property_types

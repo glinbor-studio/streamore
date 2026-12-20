@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -90,5 +91,41 @@ void main() {
     );
 
     expect(source.movies(), throwsA(isA<TmdbException>()));
+  });
+
+  test('requests every page in parallel and keeps the rank order', () async {
+    final gates = <int, Completer<void>>{};
+    final started = <int>[];
+    final source = TmdbTrendingSource(
+      token: 't',
+      client: MockClient((request) async {
+        final page = int.parse(request.url.queryParameters['page']!);
+        started.add(page);
+        await (gates[page] = Completer<void>()).future;
+        return http.Response(
+          jsonEncode({
+            'results': [
+              {'id': page * 10, 'title': 'Título $page'},
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final future = source.movies();
+    // Let the requests start: all three pages are asked for at once,
+    // before any of them answers.
+    await Future<void>.delayed(Duration.zero);
+    expect(started, [1, 2, 3]);
+
+    // Answer out of order: ranks still follow the page order.
+    gates[3]!.complete();
+    gates[1]!.complete();
+    gates[2]!.complete();
+    final movies = await future;
+    expect(movies.map((t) => t.tmdbId), [10, 20, 30]);
+    expect(movies.map((t) => t.rank), [0, 1, 2]);
   });
 }
