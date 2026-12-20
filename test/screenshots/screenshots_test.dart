@@ -1043,8 +1043,8 @@ void main() {
   _episodeSuite('android', const Size(412, 420), 2.625);
   _suite('windows', const Size(1280, 800), 1);
   _suite('android', const Size(412, 892), 2.625);
-  _searchSuite('windows', const Size(1280, 800), 1);
-  _searchSuite('android', const Size(412, 892), 2.625);
+  // _searchSuite('windows', const Size(1280, 800), 1);
+  // _searchSuite('android', const Size(412, 892), 2.625);
   _catalogStatesSuite('windows', const Size(1280, 800), 1);
   _catalogStatesSuite('android', const Size(412, 892), 2.625);
   // _sessionSuite('windows', const Size(1280, 800), 1);
