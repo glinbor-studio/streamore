@@ -1,12 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/movie_detail_screen.dart';
 import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
 /// Notice TMDB asks every app using its API to show.
@@ -39,8 +41,11 @@ class TrendingMoviesRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final movies = ref.watch(trendingMoviesProvider).value ?? const <Movie>[];
+    final state = ref.watch(trendingMoviesProvider);
+    final movies = state.value ?? const <Movie>[];
     return _TrendingRow(
+      // No source (no token, Demo Mode) means no row and no skeleton.
+      loading: state.isLoading && ref.watch(trendingSourceProvider) != null,
       count: movies.length,
       card: (i, width) {
         final m = movies[i];
@@ -68,8 +73,10 @@ class TrendingSeriesRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final series = ref.watch(trendingSeriesProvider).value ?? const <Series>[];
+    final state = ref.watch(trendingSeriesProvider);
+    final series = state.value ?? const <Series>[];
     return _TrendingRow(
+      loading: state.isLoading && ref.watch(trendingSourceProvider) != null,
       count: series.length,
       card: (i, width) {
         final s = series[i];
@@ -91,14 +98,29 @@ class TrendingSeriesRow extends ConsumerWidget {
 }
 
 class _TrendingRow extends StatelessWidget {
-  const new({required this.count, required this.card});
+  const new({required this.loading, required this.count, required this.card});
 
+  /// Whether trending is still loading: the row's height is reserved with
+  /// a skeleton so the shelves below do not jump when it arrives.
+  final bool loading;
   final int count;
   final Widget Function(int index, double width) card;
 
   @override
   Widget build(BuildContext context) {
-    if (count == 0) return const SizedBox.shrink();
+    // Fade the real row in over the skeleton; both share the row height,
+    // so nothing below moves either way.
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      child: loading
+          ? const _TrendingSkeleton(key: Key('trending-row-skeleton'))
+          : count == 0
+          ? const SizedBox.shrink()
+          : _row(context),
+    );
+  }
+
+  Widget _row(BuildContext context) {
     return PosterRow(
       key: const Key('trending-row'),
       title: 'Tendencias',
@@ -180,6 +202,34 @@ class _TrendingRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Placeholder with the trending row's exact height while it loads.
+class _TrendingSkeleton extends StatelessWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Skeletonizer(
+      effect: const ShimmerEffect(
+        baseColor: AppColors.surfaceHigh,
+        highlightColor: AppColors.surface,
+      ),
+      child: PosterRow(
+        title: 'Tendencias',
+        itemCount: 6,
+        itemBuilder: (_, _, width) => PosterCard(
+          title: 'Cargando título',
+          subtitle: '2024',
+          width: width,
+          onTap: () {},
+        ),
+        // Same footprint as the TMDB attribution button of the real row,
+        // so both rows are exactly as tall.
+        trailing: const SizedBox(width: 48, height: 48),
       ),
     );
   }
