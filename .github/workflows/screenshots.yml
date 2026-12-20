@@ -19,6 +19,12 @@ permissions:
 # por PR que se sobrescribe en cada ejecucion. El comentario enlaza a las
 # imagenes de esa rama con ?raw=true y un cache-bust por SHA para que la
 # vista previa de la PR ensene siempre la ultima version.
+#
+# Limpieza: cada ejecucion recrea la rama huerfana con un unico commit
+# que contiene solo las carpetas de las PR abiertas (consulta la API de
+# GitHub). Asi la rama nunca acumula historial ni carpetas de PR cerradas
+# o mergeadas, y su tamano queda acotado a las PR en curso. El force-push
+# es intencionado y seguro: la rama es solo un almacen de imagenes.
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -46,28 +52,37 @@ jobs:
         run: |
           set -euo pipefail
           BRANCH=ci/screenshots
-          # Carpeta temporal con las capturas de esta PR.
-          mkdir -p publish/pr-$PR/screens publish/pr-$PR/brand
-          cp screens/*.png publish/pr-$PR/screens/
-          cp brand/*.png publish/pr-$PR/brand/ || true
-          # Rama huerfana: se crea una vez y se reutiliza; cada PR
-          # sobrescribe solo su carpeta para no pisar a las demas.
+          # PR abiertas: solo sus carpetas sobreviven a la limpieza.
+          OPEN=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --jq '.[].number')
+          # Trae la rama actual (si existe) para conservar las carpetas de
+          # las demas PR abiertas; la de esta PR se regenera abajo.
+          mkdir -p keep
           if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
-            git fetch origin "$BRANCH:refs/remotes/origin/$BRANCH"
-            git worktree add ../shots "origin/$BRANCH"
-          else
-            git worktree add --detach ../shots
-            git -C ../shots checkout --orphan "$BRANCH"
-            git -C ../shots rm -rf . >/dev/null 2>&1 || true
+            git fetch --depth=1 origin "$BRANCH"
+            git --work-tree=keep checkout FETCH_HEAD -- . 2>/dev/null || true
+            rm -rf keep/.git
           fi
-          rm -rf "../shots/pr-$PR"
-          mkdir -p "../shots/pr-$PR"
-          cp -r publish/pr-$PR/. "../shots/pr-$PR/"
-          git -C ../shots add -A
-          git -C ../shots -c user.name='github-actions[bot]' \
+          # Poda: elimina carpetas de PR que ya no estan abiertas.
+          for dir in keep/pr-*; do
+            [ -d "$dir" ] || continue
+            n=${dir##*pr-}
+            echo "$OPEN" | grep -qx "$n" || rm -rf "$dir"
+          done
+          # Capturas frescas de esta PR.
+          rm -rf "keep/pr-$PR"
+          mkdir -p "keep/pr-$PR/screens" "keep/pr-$PR/brand"
+          cp screens/*.png "keep/pr-$PR/screens/"
+          cp brand/*.png "keep/pr-$PR/brand/" || true
+          # Publica la rama huerfana con un unico commit (force-push):
+          # sin historial acumulado, solo el estado actual.
+          cd keep
+          git init -q -b "$BRANCH"
+          git add -A
+          git -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "ci(screenshots): PR #$PR @ ${SHA::7}" || echo 'sin cambios'
-          git -C ../shots push origin "HEAD:$BRANCH"
+            commit -qm "ci(screenshots): PR #$PR @ ${SHA::7}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:$BRANCH"
+          cd ..
           # Cuerpo del comentario: una tabla con miniaturas enlazadas a la
           # imagen a tamano completo. El marcador HTML permite localizar el
           # comentario anterior y actualizarlo en vez de crear uno nuevo.
