@@ -46,7 +46,7 @@ jobs:
       - name: Render screenshots (después)
         env:
           FLUTTER_ALREADY_LOCKED: 'true'
-        run: SCREENSHOTS_DIR="$GITHUB_WORKSPACE/build/screenshots" flutter test test/screenshots test/brand --tags golden
+        run: SCREENSHOTS_DIR="$GITHUB_WORKSPACE/build/screenshots" flutter test test/screenshots test/brand
       - name: Render screenshots (antes)
         if: github.event_name == 'pull_request'
         env:
@@ -62,7 +62,7 @@ jobs:
             cp test/flutter_test_config.dart ../base/test/ 2>/dev/null || true
             (cd ../base && SCREENSHOTS_DIR="$GITHUB_WORKSPACE/build/screenshots-base" \
                ICONS_DIR="$GITHUB_WORKSPACE/build/icons-base" \
-               flutter test test/screenshots test/brand --tags golden) || true
+               flutter test test/screenshots test/brand) || true
           fi
       - name: Compare and build comment
         if: github.event_name == 'pull_request'
