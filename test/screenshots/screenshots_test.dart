@@ -1,6 +1,7 @@
 // Renders the real app screens with the demo catalog to PNG files.
 //
-// Skipped unless SCREENSHOTS_DIR is set (see .github/workflows/screenshots.yml).
+// Skipped unless SCREENSHOTS_DIR is set.
+// See .github/workflows/screenshots.yml.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
