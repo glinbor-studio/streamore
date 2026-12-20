@@ -51,6 +51,8 @@ void main() {
     );
     addTearDown(container.dispose);
 
+    // Keep the provider alive while the catalog is still gated.
+    container.listen(trendingMoviesProvider, (_, _) {});
     final future = container.read(trendingMoviesProvider.future);
     // The catalog is still gated, but TMDB has already been asked.
     await Future<void>.delayed(Duration.zero);
