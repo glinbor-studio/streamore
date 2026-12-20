@@ -1,0 +1,92 @@
+name: PR APK
+
+# Manual only: builds a signed test APK from an open PR head and uploads it
+# as an artifact. Runs from the default branch copy of this file; the PR head
+# is only checked out as data and built. A maintainer must have reviewed the
+# PR diff before running it — signing secrets are exposed to the build.
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "PR number to build"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: pr-apk-${{ inputs.pr }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve PR head
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+        run: |
+          set -euo pipefail
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "PR must be a number"; exit 1; }
+          json=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR}")
+          state=$(jq -r .state <<<"$json")
+          [ "$state" = "open" ] || { echo "PR #${PR} is not open (state: ${state})"; exit 1; }
+          sha=$(jq -r .head.sha <<<"$json")
+          ref=$(jq -r .head.ref <<<"$json")
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "ref=${ref}" >> "$GITHUB_OUTPUT"
+          echo "Building PR #${PR} (${ref} @ ${sha})"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          [ -n "$KEYSTORE_B64" ] || { echo "ANDROID_KEYSTORE_BASE64 secret is not set"; exit 1; }
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+
+      - name: Build signed test APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: pr${{ inputs.pr }}-${{ steps.pr.outputs.sha }}
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Stage APK
+        env:
+          PR: ${{ inputs.pr }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          set -euo pipefail
+          src=android/app/build/outputs/apk/release/app-release.apk
+          [ -f "$src" ] || { echo "APK not found at $src"; find android/app/build/outputs -type f; exit 1; }
+          mkdir -p dist
+          cp "$src" "dist/streamore-pr${PR}-${SHA:0:7}.apk"
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: streamore-pr${{ inputs.pr }}-${{ steps.pr.outputs.sha }}
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 14
