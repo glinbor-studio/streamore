@@ -13,21 +13,21 @@ permissions:
   contents: read
 
 # Las capturas se publican como un comentario actualizable de la PR
-# (issue comment), no como artefactos: sin retencion, sin caducidad y
-# visibles sin descargar. Las imagenes van en la rama huerfana
+# (issue comment), no como artefactos: sin retención, sin caducidad y
+# visibles sin descargar. Las imágenes van en la rama huérfana
 # `ci/screenshots` (fuera de main, sin historial de la app), una carpeta
-# por PR que se sobrescribe en cada ejecucion. El comentario enlaza a las
-# imagenes de esa rama con ?raw=true y un cache-bust por SHA para que la
-# vista previa de la PR ensene siempre la ultima version.
+# por PR que se sobrescribe en cada ejecución. El comentario enlaza a las
+# imágenes de esa rama con ?raw=true y un cache-bust por SHA para que la
+# vista previa de la PR enseñe siempre la última versión.
 #
-# Limpieza: cada ejecucion recrea la rama huerfana con un unico commit
+# Limpieza: cada ejecución recrea la rama huérfana con un único commit
 # que contiene solo las carpetas de las PR abiertas (consulta la API de
-# GitHub). Asi la rama nunca acumula historial ni carpetas de PR cerradas
-# o mergeadas, y su tamano queda acotado a las PR en curso. El force-push
-# es intencionado y seguro: la rama es solo un almacen de imagenes.
+# GitHub). Así la rama nunca acumula historial ni carpetas de PR cerradas
+# o mergeadas, y su tamaño queda acotado a las PR en curso. El force-push
+# es intencionado y seguro: la rama es solo un almacén de imágenes.
 #
-# Forks: en PR desde forks el GITHUB_TOKEN es de solo lectura, asi que
-# el paso de publicacion se salta (guarda `head.repo.full_name`); las
+# Forks: en PR desde forks el GITHUB_TOKEN es de solo lectura, así que
+# el paso de publicación se salta (guarda `head.repo.full_name`); las
 # capturas se renderizan igual y el job termina en verde.
 jobs:
   render:
@@ -37,89 +37,156 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           cache: true
-      - run: flutter pub get
-      - name: Render screens and icons
+      - name: Render screenshots (después)
+        env:
+          FLUTTER_ALREADY_LOCKED: 'true'
+        run: SCREENSHOTS_DIR="$GITHUB_WORKSPACE/build/screenshots" flutter test test/screenshots test/brand --tags golden
+      - name: Render screenshots (antes)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          FLUTTER_ALREADY_LOCKED: 'true'
         run: |
-          SCREENSHOTS_DIR="$PWD/screens" ICONS_DIR="$PWD/brand" \
-            flutter test test/screenshots test/brand
-      - name: Publish screenshots as PR comment
+          # Tests de la PR sobre el código de la base, en un worktree
+          # aparte. Si no compilan contra la base (p. ej. pantalla nueva
+          # que aún no existe allí), no hay «antes»: se sigue sin él y
+          # todo se publica como nuevo.
+          if git worktree add --detach ../base "$BASE_SHA" 2>/dev/null; then
+            cp -r test/screenshots test/brand ../base/test/ 2>/dev/null || true
+            cp test/flutter_test_config.dart ../base/test/ 2>/dev/null || true
+            (cd ../base && SCREENSHOTS_DIR="$GITHUB_WORKSPACE/build/screenshots-base" \
+               ICONS_DIR="$GITHUB_WORKSPACE/build/icons-base" \
+               flutter test test/screenshots test/brand --tags golden) || true
+          fi
+      - name: Compare and build comment
+        if: github.event_name == 'pull_request'
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, os
+
+          def digest(path):
+              return hashlib.sha256(open(path, 'rb').read()).hexdigest()
+
+          def collect(folder):
+              return {n: os.path.join(folder, n) for n in os.listdir(folder)
+                      if n.endswith('.png')} if os.path.isdir(folder) else {}
+
+          after = {**collect('build/screenshots'), **collect('build/icons')}
+          before = {**collect('build/screenshots-base'),
+                    **collect('build/icons-base')}
+          changed = [n for n in sorted(after)
+                     if n not in before or digest(after[n]) != digest(before[n])]
+
+          print(f'<!-- screenshots:{os.environ["PR"]} -->')
+          print('## Capturas')
+          print()
+          if not changed:
+              print(f'Sin cambios visuales respecto a la base '
+                    f'(`{os.environ["BASE_SHA"][:7]}`): ninguna pantalla difiere.')
+          else:
+              print(f'Solo las pantallas que difieren de la base '
+                    f'(`{os.environ["BASE_SHA"][:7]}`), antes y después:')
+              print()
+              print('| Pantalla | Antes | Después |')
+              print('|---|---|---|')
+              repo = os.environ['GITHUB_REPOSITORY']
+              pr, sha = os.environ['PR'], os.environ['SHA']
+              for name in changed:
+                  def cell(side):
+                      return (f'![{side}](https://github.com/{repo}/blob/'
+                              f'ci/screenshots/pr-{pr}/{side}/{name}'
+                              f'?raw=true&v={sha})')
+                  before_cell = cell('before') if name in before else '— (nueva)'
+                  print(f'| `{name[:-4]}` | {before_cell} | {cell("after")} |')
+          with open('build/changed.txt', 'w') as f:
+              f.write('\n'.join(changed))
+          PY
+          # El comentario va a un archivo para publicarlo con -F body=@...
+          python3 - <<'PY' > build/comment.md
+          import os
+          changed = [line for line in
+                     open('build/changed.txt').read().splitlines() if line]
+          print(f'<!-- screenshots:{os.environ["PR"]} -->')
+          print('## Capturas')
+          print()
+          if not changed:
+              print(f'Sin cambios visuales respecto a la base '
+                    f'(`{os.environ["BASE_SHA"][:7]}`): ninguna pantalla difiere.')
+          else:
+              print(f'Solo las pantallas que difieren de la base '
+                    f'(`{os.environ["BASE_SHA"][:7]}`), antes y después:')
+              print()
+              print('| Pantalla | Antes | Después |')
+              print('|---|---|---|')
+              repo = os.environ['GITHUB_REPOSITORY']
+              pr, sha = os.environ['PR'], os.environ['SHA']
+              for name in changed:
+                  def cell(side):
+                      return (f'![{side}](https://github.com/{repo}/blob/'
+                              f'ci/screenshots/pr-{pr}/{side}/{name}'
+                              f'?raw=true&v={sha})')
+                  # Sin «antes» en disco no hay imagen que enlazar.
+                  has_before = any(os.path.exists(os.path.join(d, name)) for d in
+                                   ('build/screenshots-base', 'build/icons-base'))
+                  before_cell = cell('before') if has_before else '— (nueva)'
+                  print(f'| `{name[:-4]}` | {before_cell} | {cell("after")} |')
+          PY
+          cat build/comment.md
+      - name: Publish changed screenshots and comment
         if: >-
           github.event_name == 'pull_request' &&
           github.event.pull_request.head.repo.full_name == github.repository
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
+          SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           BRANCH=ci/screenshots
-          # PR abiertas: solo sus carpetas sobreviven a la limpieza.
-          OPEN=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --jq '.[].number')
-          # Trae la rama actual (si existe) para conservar las carpetas de
-          # las demas PR abiertas; la de esta PR se regenera abajo.
-          mkdir -p keep
-          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
-            git fetch --depth=1 origin "$BRANCH"
-            git --work-tree=keep checkout FETCH_HEAD -- . 2>/dev/null || true
-            rm -rf keep/.git
+          work=$(mktemp -d)
+          if git fetch --no-tags --depth=1 origin "$BRANCH" 2>/dev/null; then
+            git archive FETCH_HEAD | tar -x -C "$work" || true
           fi
-          # Poda: elimina carpetas de PR que ya no estan abiertas.
-          for dir in keep/pr-*; do
+          # Fuera las carpetas de PR ya cerradas o mergeadas.
+          open=" $(gh pr list --state open --json number --jq '.[].number' | tr '\n' ' ') "
+          for dir in "$work"/pr-*; do
             [ -d "$dir" ] || continue
-            n=${dir##*pr-}
-            echo "$OPEN" | grep -qx "$n" || rm -rf "$dir"
+            n=${dir##*/pr-}
+            case "$open" in *" $n "*) ;; *) rm -rf "$dir" ;; esac
           done
-          # Capturas frescas de esta PR.
-          rm -rf "keep/pr-$PR"
-          mkdir -p "keep/pr-$PR/screens" "keep/pr-$PR/brand"
-          cp screens/*.png "keep/pr-$PR/screens/"
-          cp brand/*.png "keep/pr-$PR/brand/" || true
-          # Publica la rama huerfana con un unico commit (force-push):
-          # sin historial acumulado, solo el estado actual.
-          cd keep
+          rm -rf "$work/pr-$PR"
+          mkdir -p "$work/pr-$PR/before" "$work/pr-$PR/after"
+          while IFS= read -r name; do
+            [ -n "$name" ] || continue
+            for d in build/screenshots build/icons; do
+              [ -f "$d/$name" ] && cp "$d/$name" "$work/pr-$PR/after/$name"
+            done
+            for d in build/screenshots-base build/icons-base; do
+              [ -f "$d/$name" ] && cp "$d/$name" "$work/pr-$PR/before/$name"
+            done
+          done < build/changed.txt
+          cd "$work"
           git init -q -b "$BRANCH"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
-          git -c user.name='github-actions[bot]' \
-            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -qm "ci(screenshots): PR #$PR @ ${SHA::7}"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:$BRANCH"
-          cd ..
-          # Cuerpo del comentario: una tabla con miniaturas enlazadas a la
-          # imagen a tamano completo. El marcador HTML permite localizar el
-          # comentario anterior y actualizarlo en vez de crear uno nuevo.
-          python3 - <<'PY' > comment.md
-          import glob, os
-          repo, pr, sha = os.environ['REPO'], os.environ['PR'], os.environ['SHA']
-          base = f'https://github.com/{repo}/blob/ci/screenshots/pr-{pr}'
-          def img(path):
-              name = os.path.basename(path)
-              url = f'{base}/{path}?raw=true&v={sha}'
-              return f'[![{name}]({url})]({url})'
-          screens = sorted(glob.glob('screens/*.png'))
-          brand = sorted(glob.glob('brand/*.png'))
-          print('<!-- screenshots-comment -->')
-          print(f'## Capturas · PR #{pr} · `{sha[:7]}`')
-          print()
-          print('Generadas por el workflow **Screenshots**; se actualizan en')
-          print('cada push. Pulsa una imagen para verla a tamano completo.')
-          print()
-          print('| Pantallas | Iconos |')
-          print('|---|---|')
-          for i in range(max(len(screens), len(brand))):
-              s = img('screens/' + os.path.basename(screens[i])) if i < len(screens) else ''
-              b = img('brand/' + os.path.basename(brand[i])) if i < len(brand) else ''
-              print(f'| {s} | {b} |')
-          PY
-          # Actualiza el comentario marcado si existe; si no, lo crea.
-          ID=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
-            --jq '.[] | select(.body | contains("<!-- screenshots-comment -->")) | .id' | head -n1)
+          git commit -qm "ci(screenshots): PR #$PR @ ${SHA::7}" --allow-empty
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$BRANCH"
+          cd "$GITHUB_WORKSPACE"
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.body | startswith(\"<!-- screenshots:$PR -->\")) | .id" | head -n1)
           if [ -n "$ID" ]; then
-            gh api -X PATCH "repos/$REPO/issues/comments/$ID" -F body=@comment.md >/dev/null
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -F body=@build/comment.md >/dev/null
           else
-            gh pr comment "$PR" --repo "$REPO" --body-file comment.md
+            gh pr comment "$PR" --body-file build/comment.md
           fi
