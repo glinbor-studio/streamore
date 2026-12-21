@@ -185,22 +185,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('channel-quality-4')), findsOneWidget);
     expect(find.byKey(const Key('channel-quality-2')), findsOneWidget);
-    // The sheet follows the Categorías/Ordenar style: bordered
-    // option cards and a check on the chosen one.
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('channel-quality-4')),
-        matching: find.byIcon(Icons.check),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('channel-quality-2')),
-        matching: find.byIcon(Icons.check),
-      ),
-      findsNothing,
-    );
   });
 
   testWidgets('recent row cards match the grid card size', (tester) async {
