@@ -563,7 +563,6 @@ class ChannelCard extends StatelessWidget {
     this.favoriteKey,
     this.onRemove,
     this.removeKey,
-    this.starOnLeft = false,
     this.onLongPress,
     super.key,
   });
@@ -595,11 +594,6 @@ class ChannelCard extends StatelessWidget {
   /// Key of the remove button, for tests.
   final Key? removeKey;
 
-  /// Whether the star sits top-left (below the quality badge, if any)
-  /// instead of top-right. Used by the Favoritos row; removable cards
-  /// always put the star there so the X can own the top-right corner.
-  final bool starOnLeft;
-
   /// Called when tapped.
   final VoidCallback onTap;
 
@@ -607,7 +601,6 @@ class ChannelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final toggle = onToggleFavorite;
     final remove = onRemove;
-    final favoriteOnLeft = starOnLeft || remove != null;
     final card = _buildCard();
     if (toggle == null && badge == null && remove == null) return card;
     return Stack(
@@ -615,9 +608,9 @@ class ChannelCard extends StatelessWidget {
         Positioned.fill(child: card),
         if (badge case final label?)
           Positioned(top: 8, left: 8, child: _Badge(label: label)),
-        // Like everywhere else, the X owns the top-right corner. On a
-        // removable card, and in Favoritos, the star sits top-left,
-        // below the quality badge when there is one.
+        // The star always sits top-left, below the quality badge when
+        // there is one, so it never changes side between rows; the X
+        // owns the top-right corner on removable cards.
         if (remove != null)
           Positioned(
             top: 0,
@@ -630,9 +623,8 @@ class ChannelCard extends StatelessWidget {
           ),
         if (toggle != null)
           Positioned(
-            top: favoriteOnLeft && badge != null ? 28 : 0,
-            left: favoriteOnLeft ? 0 : null,
-            right: favoriteOnLeft ? null : 0,
+            top: badge != null ? 28 : 0,
+            left: 0,
             child: IconButton(
               key: favoriteKey,
               tooltip: isFavorite

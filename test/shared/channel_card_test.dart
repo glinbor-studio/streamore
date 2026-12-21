@@ -89,7 +89,7 @@ void main() {
     );
 
     testWidgets(
-      'starOnLeft card: star top-left below the badge, no X',
+      'plain card: star top-left below the badge, no X',
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
@@ -104,7 +104,6 @@ void main() {
                   isFavorite: true,
                   favoriteKey: const Key('favorite-1'),
                   onToggleFavorite: () {},
-                  starOnLeft: true,
                   onTap: () {},
                 ),
               ),

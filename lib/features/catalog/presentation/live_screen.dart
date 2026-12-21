@@ -90,7 +90,6 @@ class _LiveContent extends ConsumerWidget {
       LiveChannel c, {
       List<LiveChannel> copies = const [],
       bool removable = false,
-      bool starOnLeft = false,
     }) => ChannelCard(
       title: cleanTitle(c.title),
       logoUrl: c.logoUrl,
@@ -98,7 +97,6 @@ class _LiveContent extends ConsumerWidget {
       isFavorite: prefs.isFavorite(c.id),
       favoriteKey: Key('favorite-${c.id}'),
       onToggleFavorite: () => prefsNotifier.toggleFavorite(c.id),
-      starOnLeft: starOnLeft,
       onRemove: removable ? () => removeRecent(c) : null,
       removeKey: Key('recent-remove-${c.id}'),
       onTap: () => watch(c),
@@ -138,7 +136,7 @@ class _LiveContent extends ConsumerWidget {
               child: _ChannelRow(
                 title: 'Favoritos',
                 channels: favorites,
-                card: (c) => card(c, starOnLeft: true),
+                card: card,
               ),
             ),
           if (recent.isNotEmpty)

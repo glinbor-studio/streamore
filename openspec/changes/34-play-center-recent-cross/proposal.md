@@ -8,9 +8,10 @@
 2. En «Vistos hace poco», la crucecita para quitar el canal va arriba a
    la derecha, como en el resto de la app; la estrella de favorito pasa
    arriba a la izquierda y, si hay etiqueta Full HD/HD, debajo de ella.
-3. En «Favoritos», la estrella también va arriba a la izquierda,
-   debajo de la etiqueta Full HD/HD si la hay, igual que en
-   «Vistos hace poco».
+3. En «Favoritos» y en «Todos los canales», la estrella también va
+   arriba a la izquierda, debajo de la etiqueta Full HD/HD si la hay:
+   en todas las tarjetas de canales, para que no cambie de sitio entre
+   filas.
 
 ## Por qué
 
@@ -23,7 +24,7 @@ no la veía en su móvil.
 
 - Sin play en tarjetas de «Seguir viendo»; barra de progreso intacta.
 - Crucecita arriba a la derecha solo en «Vistos hace poco», con deshacer.
-- Estrella arriba a la izquierda en «Vistos hace poco» y «Favoritos»,
-  debajo de la etiqueta de calidad si la hay; en el resto de tarjetas
-  sigue arriba a la derecha.
+- Estrella arriba a la izquierda en todas las tarjetas de canales
+  («Vistos hace poco», «Favoritos» y «Todos los canales»), debajo de la
+  etiqueta de calidad si la hay.
 - `flutter analyze --fatal-infos` y `flutter test` en verde.
