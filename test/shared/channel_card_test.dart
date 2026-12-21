@@ -83,7 +83,7 @@ void main() {
       expect(star.dy, lessThan(30));
     });
 
-    testWidgets('plain card: star in the top-left corner, no X, no fixed badge', (
+    testWidgets('plain card: star top-left corner, no X or fixed badge', (
       tester,
     ) async {
       await tester.pumpWidget(
