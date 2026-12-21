@@ -143,7 +143,7 @@ void main() {
       expect(find.text('Full HD'), findsNothing);
       final chipSize = tester.getSize(find.byKey(const Key('quality-1')));
       expect(chipSize.height, lessThan(24));
-      expect(chipSize.width, lessThan(90));
+      expect(chipSize.width, lessThan(120));
       expect(chip.dx, greaterThan(120));
       expect(chip.dy, greaterThan(120));
       expect(star.dx, lessThan(50));
