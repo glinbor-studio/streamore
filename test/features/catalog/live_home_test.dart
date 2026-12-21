@@ -202,6 +202,15 @@ void main() {
     );
   });
 
+  testWidgets('recent row cards match the grid card size', (tester) async {
+    await _pump(tester, stored: '{"favorites":[],"recent":[1,2]}');
+
+    final recentSize = tester.getSize(_rowCards('Vistos hace poco').first);
+    // Same cell as "Todos los canales": two columns on a 411 phone.
+    expect(recentSize.width, closeTo((411 - 32 - 12) / 2, 0.01));
+    expect(recentSize.height, closeTo(recentSize.width / 1.25, 0.01));
+  });
+
   testWidgets('favourites and recent rows group copies of one channel', (
     tester,
   ) async {
