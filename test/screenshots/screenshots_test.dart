@@ -177,9 +177,8 @@ class _FakeTrending implements TrendingSource {
 class _StateCatalog extends DemoCatalogRepository {
   new(this.mode, this.section)
     : super(
-        () => Future.syncValue(
-          File('assets/demo/demo.json').readAsStringSync(),
-        ),
+        () =>
+            Future.syncValue(File('assets/demo/demo.json').readAsStringSync()),
       );
 
   /// One of `loading`, `error`, `empty`.
@@ -208,9 +207,26 @@ class _StateCatalog extends DemoCatalogRepository {
       _forced('live', super.liveChannels);
 }
 
-DemoCatalogRepository _demoCatalog() => DemoCatalogRepository(
-  () => Future.syncValue(File('assets/demo/demo.json').readAsStringSync()),
-);
+/// Demo catalog plus quality copies of two seeded channels, so the
+/// live screenshots show the quality chip on grouped cards.
+class _CopiesCatalog extends DemoCatalogRepository {
+  new()
+    : super(
+        () =>
+            Future.syncValue(File('assets/demo/demo.json').readAsStringSync()),
+      );
+
+  @override
+  Future<List<LiveChannel>> liveChannels() async => [
+    ...await super.liveChannels(),
+    LiveChannel(id: 121, title: 'Nova Deportes 1 HD', categoryId: 2),
+    LiveChannel(id: 122, title: 'Nova Deportes 1 Full HD', categoryId: 2),
+    LiveChannel(id: 123, title: 'Fútbol Arena HD', categoryId: 2),
+    LiveChannel(id: 124, title: 'Fútbol Arena Full HD', categoryId: 2),
+  ];
+}
+
+DemoCatalogRepository _demoCatalog() => _CopiesCatalog();
 
 Future<void> _pump(
   WidgetTester tester,
@@ -246,9 +262,8 @@ Future<void> _pump(
         ),
         watchedRepositoryProvider.overrideWithValue(
           PrefsWatchedRepository(
-            reader: () => Future.syncValue(
-              jsonEncode(['episode:9000', 'episode:9001']),
-            ),
+            reader: () =>
+                Future.syncValue(jsonEncode(['episode:9000', 'episode:9001'])),
             writer: (_) => Future.value(),
           ),
         ),
@@ -524,19 +539,14 @@ void _sessionSuite(String platform, Size size, double dpr) {
 
 /// Downloads: completed, downloading and queued, plus the empty state.
 void _downloadsSuite(String platform, Size size, double dpr) {
-  Future<void> pumpDownloads(
-    WidgetTester tester,
-    FakeDownloads fake,
-  ) async {
+  Future<void> pumpDownloads(WidgetTester tester, FakeDownloads fake) async {
     tester.view
       ..physicalSize = size * dpr
       ..devicePixelRatio = dpr;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          downloadManagerProvider.overrideWithValue(fake.manager),
-        ],
+        overrides: [downloadManagerProvider.overrideWithValue(fake.manager)],
         child: RepaintBoundary(
           key: _boundary,
           child: MaterialApp(

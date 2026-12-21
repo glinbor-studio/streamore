@@ -52,72 +52,118 @@ void main() {
       expect(find.byIcon(Icons.live_tv), findsNothing);
     });
 
-    testWidgets(
-      'removable card: X top-right, star top-left below the badge',
-      (tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.dark(),
-            home: Scaffold(
-              body: SizedBox(
-                width: 200,
-                height: 200,
-                child: ChannelCard(
-                  title: 'La 1',
-                  badge: 'Full HD',
-                  favoriteKey: const Key('favorite-1'),
-                  onToggleFavorite: () {},
-                  removeKey: const Key('recent-remove-1'),
-                  onRemove: () {},
-                  onTap: () {},
-                ),
+    testWidgets('removable card: X top-right, star in the top-left corner', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: SizedBox(
+              width: 200,
+              height: 200,
+              child: ChannelCard(
+                title: 'La 1',
+                favoriteKey: const Key('favorite-1'),
+                onToggleFavorite: () {},
+                removeKey: const Key('recent-remove-1'),
+                onRemove: () {},
+                onTap: () {},
               ),
             ),
           ),
-        );
+        ),
+      );
 
-        final remove = tester.getCenter(
-          find.byKey(const Key('recent-remove-1')),
-        );
-        final star = tester.getCenter(find.byKey(const Key('favorite-1')));
-        final badge = tester.getCenter(find.text('Full HD'));
-        expect(remove.dx, greaterThan(150));
-        expect(remove.dy, lessThan(30));
-        expect(star.dx, lessThan(50));
-        expect(star.dy, greaterThan(badge.dy));
-      },
-    );
+      final remove = tester.getCenter(find.byKey(const Key('recent-remove-1')));
+      final star = tester.getCenter(find.byKey(const Key('favorite-1')));
+      expect(remove.dx, greaterThan(150));
+      expect(remove.dy, lessThan(30));
+      expect(star.dx, lessThan(50));
+      expect(star.dy, lessThan(30));
+    });
 
-    testWidgets(
-      'plain card: star top-left below the badge, no X',
-      (tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.dark(),
-            home: Scaffold(
-              body: SizedBox(
-                width: 200,
-                height: 200,
-                child: ChannelCard(
-                  title: 'La 1',
-                  badge: 'Full HD',
-                  isFavorite: true,
-                  favoriteKey: const Key('favorite-1'),
-                  onToggleFavorite: () {},
-                  onTap: () {},
-                ),
+    testWidgets('plain card: star top-left corner, no X or fixed badge', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: SizedBox(
+              width: 200,
+              height: 200,
+              child: ChannelCard(
+                title: 'La 1',
+                isFavorite: true,
+                favoriteKey: const Key('favorite-1'),
+                onToggleFavorite: () {},
+                onTap: () {},
               ),
             ),
           ),
-        );
+        ),
+      );
 
-        final star = tester.getCenter(find.byKey(const Key('favorite-1')));
-        final badge = tester.getCenter(find.text('Full HD'));
-        expect(star.dx, lessThan(50));
-        expect(star.dy, greaterThan(badge.dy));
-        expect(find.byIcon(Icons.close), findsNothing);
-      },
-    );
+      final star = tester.getCenter(find.byKey(const Key('favorite-1')));
+      expect(star.dx, lessThan(50));
+      expect(star.dy, lessThan(30));
+      expect(find.byIcon(Icons.close), findsNothing);
+    });
+
+    testWidgets('quality chip sits bottom-right and taps separately', (
+      tester,
+    ) async {
+      var taps = 0;
+      var qualityTaps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: SizedBox(
+              width: 200,
+              height: 200,
+              child: ChannelCard(
+                title: 'La 1',
+                qualityLabel: 'Full HD',
+                qualityKey: const Key('quality-1'),
+                onQualityTap: () => qualityTaps++,
+                favoriteKey: const Key('favorite-1'),
+                onToggleFavorite: () {},
+                onTap: () => taps++,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final chip = tester.getCenter(find.byKey(const Key('quality-1')));
+      final star = tester.getCenter(find.byKey(const Key('favorite-1')));
+      expect(find.text('Full HD'), findsOneWidget);
+      expect(find.byIcon(Icons.expand_more), findsOneWidget);
+      // Selector aesthetic, like the "Categorías" picker: translucent
+      // light fill, never a black pill.
+      final chipMaterial = tester.widget<Material>(
+        find.byKey(const Key('quality-1')),
+      );
+      expect(chipMaterial.color, isNot(Colors.black));
+      expect(chipMaterial.color!.a, lessThan(0.2));
+      // Fully inside the logo area, clear of the title strip line.
+      final chipRect = tester.getRect(find.byKey(const Key('quality-1')));
+      final titleRect = tester.getRect(find.text('La 1'));
+      expect(chipRect.bottom, lessThan(titleRect.top));
+      final chipSize = tester.getSize(find.byKey(const Key('quality-1')));
+      expect(chipSize.height, lessThan(24));
+      expect(chipSize.width, lessThan(120));
+      expect(chip.dx, greaterThan(120));
+      expect(chip.dy, greaterThan(120));
+      expect(star.dx, lessThan(50));
+
+      await tester.tap(find.byKey(const Key('quality-1')));
+      await tester.pump();
+      expect(qualityTaps, 1);
+      expect(taps, 0);
+    });
 
     testWidgets('calls onTap', (tester) async {
       var taps = 0;

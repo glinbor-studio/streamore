@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,19 +66,41 @@ class _LiveContent extends ConsumerWidget {
     final all = ref.watch(liveChannelsProvider).value ?? const [];
     final prefs = ref.watch(channelPrefsProvider).value ?? const ChannelPrefs();
     final prefsNotifier = ref.read(channelPrefsProvider.notifier);
-    final byId = {for (final c in all) c.id: c};
-    List<LiveChannel> pick(List<int> ids) => [for (final id in ids) ?byId[id]];
-    final favorites = pick(prefs.favorites);
-    final recent = pick(prefs.recent);
+    // Favourites and recent channels are groups, not copies: one card
+    // per channel even when several qualities were starred or watched.
+    final allGroups = groupChannelCopies(all, titleOf: (c) => c.title);
+    final groupById = {
+      for (final g in allGroups)
+        for (final c in g.copies) c.id: g,
+    };
+    List<CopyGroup<LiveChannel>> pickGroups(List<int> ids) {
+      final seen = <CopyGroup<LiveChannel>>{};
+      return [
+        for (final id in ids)
+          if (groupById[id] case final group?)
+            if (seen.add(group)) group,
+      ];
+    }
 
-    void watch(LiveChannel c) {
-      unawaited(prefsNotifier.markWatched(c.id));
+    final favorites = pickGroups(prefs.favorites);
+    final recent = pickGroups(prefs.recent);
+
+    void watch(LiveChannel c, List<LiveChannel> copies) {
+      unawaited(
+        prefsNotifier.markWatchedGroup(c.id, [
+          for (final copy in copies) copy.id,
+        ]),
+      );
       play(context, liveTarget(ref.read(catalogRepositoryProvider), c));
     }
 
-    void removeRecent(LiveChannel c) {
+    void removeRecent(CopyGroup<LiveChannel> group) {
       final before = prefs.recent;
-      unawaited(prefsNotifier.removeRecent(c.id));
+      unawaited(
+        prefsNotifier.removeRecentGroup([
+          for (final copy in group.copies) copy.id,
+        ]),
+      );
       showUndoSnackBar(
         ScaffoldMessenger.maybeOf(context),
         message: 'Quitado de Vistos hace poco',
@@ -87,24 +108,30 @@ class _LiveContent extends ConsumerWidget {
       );
     }
 
-    Widget card(
-      LiveChannel c, {
-      List<LiveChannel> copies = const [],
-      bool removable = false,
-    }) => ChannelCard(
-      title: cleanTitle(c.title),
-      logoUrl: c.logoUrl,
-      badge: qualityOfTitle(c.title)?.label,
-      isFavorite: prefs.isFavorite(c.id),
-      favoriteKey: Key('favorite-${c.id}'),
-      onToggleFavorite: () => prefsNotifier.toggleFavorite(c.id),
-      onRemove: removable ? () => removeRecent(c) : null,
-      removeKey: Key('recent-remove-${c.id}'),
-      onTap: () => watch(c),
-      onLongPress: copies.length < 2
-          ? null
-          : () => unawaited(_pickQuality(context, copies, watch)),
-    );
+    Widget card(CopyGroup<LiveChannel> group, {bool removable = false}) {
+      final c = group.best;
+      final copies = group.copies;
+      final ids = [for (final copy in copies) copy.id];
+      void pick() => unawaited(
+        _pickQuality(context, copies, (picked) => watch(picked, copies)),
+      );
+      return ChannelCard(
+        title: cleanTitle(c.title),
+        logoUrl: c.logoUrl,
+        isFavorite: prefs.isFavoriteGroup(ids),
+        favoriteKey: Key('favorite-${c.id}'),
+        onToggleFavorite: () => prefsNotifier.toggleFavoriteGroup(ids),
+        onRemove: removable ? () => removeRecent(group) : null,
+        removeKey: Key('recent-remove-${c.id}'),
+        // The chip always shows the best copy's quality; it only
+        // becomes a selector (with the arrow) when there are copies.
+        qualityLabel: qualityOfTitle(c.title)?.label ?? 'Estándar',
+        qualityKey: Key('quality-${c.id}'),
+        onQualityTap: copies.length < 2 ? null : pick,
+        onTap: () => watch(c, copies),
+        onLongPress: copies.length < 2 ? null : pick,
+      );
+    }
 
     return CustomScrollView(
       slivers: [
@@ -136,7 +163,7 @@ class _LiveContent extends ConsumerWidget {
             SliverToBoxAdapter(
               child: _ChannelRow(
                 title: 'Favoritos',
-                channels: favorites,
+                groups: favorites,
                 card: card,
               ),
             ),
@@ -144,8 +171,8 @@ class _LiveContent extends ConsumerWidget {
             SliverToBoxAdapter(
               child: _ChannelRow(
                 title: 'Vistos hace poco',
-                channels: recent,
-                card: (c) => card(c, removable: true),
+                groups: recent,
+                card: (g) => card(g, removable: true),
               ),
             ),
         ],
@@ -176,8 +203,7 @@ class _LiveContent extends ConsumerWidget {
             sliver: SliverGrid.builder(
               gridDelegate: channelGridDelegateFor(context),
               itemCount: filtered.length,
-              itemBuilder: (context, i) =>
-                  card(filtered[i].best, copies: filtered[i].copies),
+              itemBuilder: (context, i) => card(filtered[i]),
             ),
           ),
         ],
@@ -231,11 +257,11 @@ Future<void> _pickQuality(
 
 /// A titled horizontal row of channel cards sized like the grid cells.
 class _ChannelRow extends StatelessWidget {
-  const new({required this.title, required this.channels, required this.card});
+  const new({required this.title, required this.groups, required this.card});
 
   final String title;
-  final List<LiveChannel> channels;
-  final Widget Function(LiveChannel channel) card;
+  final List<CopyGroup<LiveChannel>> groups;
+  final Widget Function(CopyGroup<LiveChannel> group) card;
 
   @override
   Widget build(BuildContext context) {
@@ -245,12 +271,9 @@ class _ChannelRow extends StatelessWidget {
       builder: (context, constraints) {
         final inner = constraints.maxWidth - 32;
         final columns = ((inner + 12) / (extent + 12)).ceil().clamp(1, 99);
-        // Like a grid cell, but small enough on a phone that the next card
-        // peeks in and says the row scrolls.
-        final width = math.min(
-          (inner - 12 * (columns - 1)) / columns,
-          (inner - 24) / 2.5,
-        );
+        // Exactly a grid cell, like the rows in series: smaller cards
+        // made the star, the cross and the quality chip overlap.
+        final width = (inner - 12 * (columns - 1)) / columns;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -261,10 +284,10 @@ class _ChannelRow extends StatelessWidget {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: channels.length,
+                itemCount: groups.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
                 itemBuilder: (_, i) =>
-                    SizedBox(width: width, child: card(channels[i])),
+                    SizedBox(width: width, child: card(groups[i])),
               ),
             ),
             const SizedBox(height: 8),

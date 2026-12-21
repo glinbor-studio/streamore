@@ -43,6 +43,22 @@ class ChannelPrefs {
     recent: recent,
   );
 
+  /// True when any copy in [ids] is a favourite.
+  bool isFavoriteGroup(List<int> ids) => ids.any(favorites.contains);
+
+  /// Copy with the channel group [ids] starred, or unstarred when any
+  /// copy already was. Starring stores the first id (the best copy), so
+  /// the favourite belongs to the channel, not to one copy.
+  ChannelPrefs toggleFavoriteGroup(List<int> ids) => ChannelPrefs(
+    favorites: isFavoriteGroup(ids)
+        ? [
+            for (final f in favorites)
+              if (!ids.contains(f)) f,
+          ]
+        : [...favorites, ids.first],
+    recent: recent,
+  );
+
   /// Copy with channel [id] as the latest watched.
   ChannelPrefs withRecent(int id) => ChannelPrefs(
     favorites: favorites,
@@ -59,6 +75,26 @@ class ChannelPrefs {
     recent: [
       for (final r in recent)
         if (r != id) r,
+    ],
+  );
+
+  /// Copy with [id] as the latest watched, dropping the other copies
+  /// in [ids] so the channel appears once in the recent list.
+  ChannelPrefs withRecentGroup(int id, List<int> ids) => ChannelPrefs(
+    favorites: favorites,
+    recent: [
+      id,
+      for (final r in recent)
+        if (!ids.contains(r)) r,
+    ].take(maxRecent).toList(),
+  );
+
+  /// Copy with every copy in [ids] taken out of the recent list.
+  ChannelPrefs withoutRecentGroup(List<int> ids) => ChannelPrefs(
+    favorites: favorites,
+    recent: [
+      for (final r in recent)
+        if (!ids.contains(r)) r,
     ],
   );
 
