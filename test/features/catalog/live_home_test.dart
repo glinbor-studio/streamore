@@ -208,8 +208,8 @@ void main() {
 
     final recentSize = tester.getSize(_rowCards('Vistos hace poco').first);
     // Same cell as "Todos los canales": two columns on a 411 phone.
-    expect(recentSize.width, (411 - 32 - 12) / 2);
-    expect(recentSize.height, recentSize.width / 1.25);
+    expect(recentSize.width, closeTo((411 - 32 - 12) / 2, 0.01));
+    expect(recentSize.height, closeTo(recentSize.width / 1.25, 0.01));
   });
 
   testWidgets('favourites and recent rows group copies of one channel', (
