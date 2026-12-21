@@ -7,13 +7,7 @@
    con varias copias abre el selector al tocarlo, sin tapar el logo
    ni en tarjetas pequeñas. Tocar el resto reproduce la mejor copia.
    La pulsación larga sigue abriendo el selector. No hay etiqueta
-   fija Full HD/HD arriba: la calidad vive solo en el chip. El chip
-   sigue la estética de los selectores de la app («Categorías»:
-   fondo claro translúcido, borde suave, texto semibold e icono
-   expand-more, nada de pastilla negra) y va dentro de la zona del
-   logo, sin pisar la línea que lo separa del nombre, también en
-   tarjetas pequeñas. Norma general: seguir siempre la estética
-   del resto de la aplicación.
+   fija Full HD/HD arriba: la calidad vive solo en el chip.
 2. La estrella de favorito se queda siempre en la esquina superior
    izquierda; la crucecita arriba a la derecha solo donde se puede
    quitar («Vistos hace poco»).
@@ -39,3 +33,9 @@ duplicar el mismo canal en distinta calidad.
 - Favoritos/recientes sin duplicados por copia; quitar un reciente
   quita el grupo entero y deshacer lo restaura.
 - `flutter analyze --fatal-infos` y `flutter test` en verde.
+- Las filas «Favoritos» y «Vistos hace poco» usan tarjetas del
+  mismo tamaño que la rejilla «Todos los canales», como en series,
+  para que estrella, crucecita y chip no se pisen.
+- La hoja de selector de calidad usa el azul oscuro y el estilo
+  de Categorías/Ordenar, no negro: opciones como tarjetas con
+  borde y check en la elegida (la mejor copia).

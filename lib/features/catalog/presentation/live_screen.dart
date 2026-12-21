@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -222,32 +221,117 @@ Future<void> _pickQuality(
   final picked = await showModalBottomSheet<LiveChannel>(
     context: context,
     showDragHandle: true,
+    // Same dark blue sheet as Categorías/Ordenar, never black.
+    backgroundColor: AppColors.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
     builder: (context) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
             child: Text(
               cleanTitle(copies.first.title),
-              style: Theme.of(context).textTheme.titleLarge,
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
           for (final (i, c) in copies.indexed)
-            ListTile(
-              key: Key('channel-quality-${c.id}'),
-              leading: const Icon(Icons.play_circle_outline),
-              title: Text(labels[i]),
-              subtitle: Text(c.title),
-              onTap: () => Navigator.of(context).pop(c),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+              child: _QualityOption(
+                key: Key('channel-quality-${c.id}'),
+                label: labels[i],
+                subtitle: c.title,
+                // Copies arrive best first; that is the chosen one.
+                selected: i == 0,
+                onTap: () => Navigator.of(context).pop(c),
+              ),
             ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
         ],
       ),
     ),
   );
   if (picked != null) watch(picked);
+}
+
+/// One quality choice, styled like a category tile: bordered card,
+/// accent fill and a check on the chosen one.
+class _QualityOption extends StatelessWidget {
+  const new({
+    required this.label,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected
+          ? AppColors.accent.withValues(alpha: 0.18)
+          : AppColors.surfaceHigh,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: selected
+              ? AppColors.accent
+              : AppColors.text.withValues(alpha: 0.08),
+          width: selected ? 1.5 : 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              const Icon(Icons.play_circle_outline, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (selected)
+                const Icon(Icons.check, size: 18, color: AppColors.accent),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// A titled horizontal row of channel cards sized like the grid cells.
@@ -266,12 +350,9 @@ class _ChannelRow extends StatelessWidget {
       builder: (context, constraints) {
         final inner = constraints.maxWidth - 32;
         final columns = ((inner + 12) / (extent + 12)).ceil().clamp(1, 99);
-        // Like a grid cell, but small enough on a phone that the next card
-        // peeks in and says the row scrolls.
-        final width = math.min(
-          (inner - 12 * (columns - 1)) / columns,
-          (inner - 24) / 2.5,
-        );
+        // Exactly a grid cell, like the rows in series: smaller cards
+        // made the star, the cross and the quality chip overlap.
+        final width = (inner - 12 * (columns - 1)) / columns;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

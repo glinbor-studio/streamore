@@ -11,6 +11,7 @@ import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
 import 'package:streamora/features/catalog/presentation/live_screen.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
@@ -180,12 +181,38 @@ void main() {
     await _pump(tester);
 
     expect(find.byKey(const Key('quality-4')), findsOneWidget);
-    expect(find.text('Full HD'), findsWidgets);
-    expect(find.byIcon(Icons.expand_more), findsWidgets);
+    expect(find.text('Full HD ▾'), findsOneWidget);
     await tester.tap(find.byKey(const Key('quality-4')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('channel-quality-4')), findsOneWidget);
     expect(find.byKey(const Key('channel-quality-2')), findsOneWidget);
+    // The sheet follows the Categorías/Ordenar style: dark blue
+    // surface, bordered option cards and a check on the chosen one.
+    final sheet = tester.widget<BottomSheet>(find.byType(BottomSheet));
+    expect(sheet.backgroundColor, AppColors.surface);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('channel-quality-4')),
+        matching: find.byIcon(Icons.check),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('channel-quality-2')),
+        matching: find.byIcon(Icons.check),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('recent row cards match the grid card size', (tester) async {
+    await _pump(tester, stored: '{"favorites":[],"recent":[1,2]}');
+
+    final recentSize = tester.getSize(_rowCards('Vistos hace poco').first);
+    // Same cell as "Todos los canales": two columns on a 411 phone.
+    expect(recentSize.width, (411 - 32 - 12) / 2);
+    expect(recentSize.height, recentSize.width / 1.25);
   });
 
   testWidgets('favourites and recent rows group copies of one channel', (
