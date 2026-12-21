@@ -9,6 +9,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/player/domain/media_sources.dart';
+import 'package:streamora/features/player/domain/picture_in_picture.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/domain/playback_error.dart';
 import 'package:streamora/features/player/domain/playback_recovery.dart';
@@ -21,6 +22,7 @@ import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
 import 'package:streamora/features/player/presentation/live_badge.dart';
+import 'package:streamora/features/player/presentation/picture_in_picture.dart';
 import 'package:streamora/features/player/presentation/playback_error_banner.dart';
 import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
@@ -87,6 +89,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   String _errorMessage = genericPlaybackError;
   Duration _failedAt = Duration.zero;
   final PlaybackRecovery _recovery = PlaybackRecovery();
+  // Picture-in-picture (Android): armed while playing so leaving the
+  // app floats the video; _inPip hides the controls in the window.
+  static const PictureInPictureChannel _pip = PictureInPictureChannel();
+  bool _playing = false;
+  bool _inPip = false;
+  bool _allowPop = false;
+  int? _videoWidth;
+  int? _videoHeight;
   // Levels the gestures start from; the mobile controls wait for them.
   ({double volume, double brightness})? _gestureStart;
 
@@ -100,6 +110,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (_pipAvailable) {
+      _pip.setModeChangedHandler((inPip) {
+        if (mounted) setState(() => _inPip = inPip);
+      });
+    }
     unawaited(PlayerOrientation.enter());
     if (!_isDesktop) unawaited(_loadGestureStart());
     _subs
@@ -116,6 +131,28 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         }),
       )
       ..add(_player.stream.duration.listen((d) => _duration = d))
+      ..add(
+        _player.stream.playing.listen((playing) {
+          if (_playing == playing) return;
+          _playing = playing;
+          // Rebuild so the system back button floats a playing video
+          // and leaves the player when paused.
+          if (mounted) setState(() {});
+          _syncPipAutoEnter();
+        }),
+      )
+      ..add(
+        _player.stream.width.listen((w) {
+          _videoWidth = w;
+          _syncPipAutoEnter();
+        }),
+      )
+      ..add(
+        _player.stream.height.listen((h) {
+          _videoHeight = h;
+          _syncPipAutoEnter();
+        }),
+      )
       ..add(
         _player.stream.error.listen((message) {
           if (!mounted) return;
@@ -398,6 +435,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   @override
   void dispose() {
+    if (_pipAvailable) {
+      _pip.setModeChangedHandler(null);
+      unawaited(_pip.setAutoEnter(enabled: false, aspectRatio: _pipAspect));
+    }
     WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
     for (final s in _subs) {
@@ -410,6 +451,42 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _current.dispose();
     if (!_isDesktop) unawaited(_restoreGestureTargets());
     super.dispose();
+  }
+
+  /// Android is the only platform with a system floating window;
+  /// Windows keeps its window and full-screen controls.
+  bool get _pipAvailable => !_isDesktop && Platform.isAndroid;
+
+  double get _pipAspect =>
+      pipAspectRatio(width: _videoWidth, height: _videoHeight);
+
+  void _syncPipAutoEnter() {
+    if (!_pipAvailable) return;
+    unawaited(
+      _pip.setAutoEnter(enabled: _playing && !_failed, aspectRatio: _pipAspect),
+    );
+  }
+
+  Future<void> _enterPip() async {
+    final entered = await _pip.enter(aspectRatio: _pipAspect);
+    if (!entered && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'La ventana flotante no está disponible en este dispositivo',
+          ),
+        ),
+      );
+    }
+  }
+
+  /// Deliberate exit (back arrow, error banner): bypasses the
+  /// back-to-PiP guard below.
+  void _exitPlayer() {
+    if (!_allowPop) setState(() => _allowPop = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) popPlayer(context);
+    });
   }
 
   bool get _isLive => _target.kind == PlaybackKind.live;
@@ -487,98 +564,130 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       VideoFitMode.fit => BoxFit.contain,
     };
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (_isDesktop)
-            Video(controller: _controller, fit: fit, controls: _desktopControls)
-          else if (_gestureStart case final start?)
-            mobileVideoControlsTheme(
-              Video(controller: _controller, fit: fit),
-              displaySeekBar: !_isLive,
-              initialVolume: start.volume,
-              initialBrightness: start.brightness,
-              onVolumeChanged: (value) => unawaited(_setVolume(value)),
-              onBrightnessChanged: (value) => unawaited(_setBrightness(value)),
-              topButtonBar: [
-                MaterialCustomButton(
-                  icon: const Icon(Icons.arrow_back),
-                  onPressed: () => popPlayer(context),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ValueListenableBuilder<EpisodeLabels>(
-                    valueListenable: _labels,
-                    builder: (_, labels, _) => Text(
-                      labels.current ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
+    final backAction = playerBackAction(
+      isAndroid: _pipAvailable,
+      isPlaying: _playing && !_inPip,
+    );
+    return PopScope(
+      canPop: _allowPop || backAction == PlayerBackAction.exit,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        // System back while playing floats the video; if the device
+        // cannot, fall back to leaving the player.
+        unawaited(
+          _pip.enter(aspectRatio: _pipAspect).then((entered) {
+            if (!entered && mounted) _exitPlayer();
+          }),
+        );
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (_inPip)
+              // Inside the floating window: just the video, no controls.
+              Video(controller: _controller, fit: fit, controls: null)
+            else if (_isDesktop)
+              Video(
+                controller: _controller,
+                fit: fit,
+                controls: _desktopControls,
+              )
+            else if (_gestureStart case final start?)
+              mobileVideoControlsTheme(
+                Video(controller: _controller, fit: fit),
+                displaySeekBar: !_isLive,
+                initialVolume: start.volume,
+                initialBrightness: start.brightness,
+                onVolumeChanged: (value) => unawaited(_setVolume(value)),
+                onBrightnessChanged: (value) =>
+                    unawaited(_setBrightness(value)),
+                topButtonBar: [
+                  MaterialCustomButton(
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: _exitPlayer,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ValueListenableBuilder<EpisodeLabels>(
+                      valueListenable: _labels,
+                      builder: (_, labels, _) => Text(
+                        labels.current ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),
+                ],
+                topButtonBarMargin: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
                 ),
-              ],
-              topButtonBarMargin: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 8,
-              ),
-              bottomButtonBar: [
-                if (_isLive)
-                  const LiveBadge()
-                else
-                  const MaterialPositionIndicator(),
-                const Spacer(),
-                ?_downloadSlot(),
-                MaterialCustomButton(
-                  icon: const Icon(Icons.subtitles_outlined),
-                  onPressed: () => unawaited(_showSubtitleTracks()),
-                ),
-                MaterialCustomButton(
-                  icon: const Icon(Icons.audiotrack_outlined),
-                  onPressed: () => unawaited(_showAudioTracks()),
-                ),
-                MaterialCustomButton(
-                  icon: const Icon(Icons.aspect_ratio),
-                  onPressed: () => unawaited(_toggleVideoFit()),
-                ),
-              ],
-              primaryButtonBar: [
-                const Spacer(flex: 2),
-                SkipButtonSlot(
-                  label: _neighbourLabel((labels) => labels.previous),
-                  button: const Tooltip(
-                    message: 'Episodio anterior',
-                    child: MaterialSkipPreviousButton(iconSize: _skipIconSize),
+                bottomButtonBar: [
+                  if (_isLive)
+                    const LiveBadge()
+                  else
+                    const MaterialPositionIndicator(),
+                  const Spacer(),
+                  ?_downloadSlot(),
+                  MaterialCustomButton(
+                    icon: const Icon(Icons.subtitles_outlined),
+                    onPressed: () => unawaited(_showSubtitleTracks()),
                   ),
-                ),
-                const Spacer(),
-                const MaterialPlayOrPauseButton(iconSize: 56),
-                const Spacer(),
-                SkipButtonSlot(
-                  label: _neighbourLabel((labels) => labels.next),
-                  button: const Tooltip(
-                    message: 'Episodio siguiente',
-                    child: MaterialSkipNextButton(iconSize: _skipIconSize),
+                  MaterialCustomButton(
+                    icon: const Icon(Icons.audiotrack_outlined),
+                    onPressed: () => unawaited(_showAudioTracks()),
                   ),
-                ),
-                const Spacer(flex: 2),
-              ],
-            ),
-          if (_failed)
-            PlaybackErrorBanner(
-              message: _errorMessage,
-              onRetry: () => unawaited(
-                _open(resumeAt: _position > Duration.zero ? _position : null),
+                  MaterialCustomButton(
+                    icon: const Icon(Icons.aspect_ratio),
+                    onPressed: () => unawaited(_toggleVideoFit()),
+                  ),
+                  // The PiP button itself is appended by
+                  // mobileVideoControlsTheme on Android.
+                ],
+                onPictureInPicture: _pipAvailable
+                    ? () => unawaited(_enterPip())
+                    : null,
+                primaryButtonBar: [
+                  const Spacer(flex: 2),
+                  SkipButtonSlot(
+                    label: _neighbourLabel((labels) => labels.previous),
+                    button: const Tooltip(
+                      message: 'Episodio anterior',
+                      child: MaterialSkipPreviousButton(
+                        iconSize: _skipIconSize,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  const MaterialPlayOrPauseButton(iconSize: 56),
+                  const Spacer(),
+                  SkipButtonSlot(
+                    label: _neighbourLabel((labels) => labels.next),
+                    button: const Tooltip(
+                      message: 'Episodio siguiente',
+                      child: MaterialSkipNextButton(iconSize: _skipIconSize),
+                    ),
+                  ),
+                  const Spacer(flex: 2),
+                ],
               ),
-              onBack: () => popPlayer(context),
-            ),
-        ],
+            if (_failed)
+              PlaybackErrorBanner(
+                message: _errorMessage,
+                onRetry: () => unawaited(
+                  _open(resumeAt: _position > Duration.zero ? _position : null),
+                ),
+                onBack: _exitPlayer,
+              ),
+          ],
+        ),
       ),
     );
   }
