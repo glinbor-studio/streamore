@@ -15,6 +15,7 @@ import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/glass_header.dart';
 import 'package:streamora/shared/widgets/layout.dart';
+import 'package:streamora/shared/widgets/selector_tile.dart';
 import 'package:streamora/shared/widgets/undo_snackbar.dart';
 
 /// Live TV: category chips, search and a channel grid.
@@ -212,6 +213,9 @@ class _LiveContent extends ConsumerWidget {
 }
 
 /// Lets the user pick one of a channel's [copies] and plays it.
+///
+/// Same selector tiles as Categorías, on the navy sheet from the theme; the
+/// best copy (first) is checked, as it is the one a plain tap plays.
 Future<void> _pickQuality(
   BuildContext context,
   List<LiveChannel> copies,
@@ -220,118 +224,35 @@ Future<void> _pickQuality(
   final labels = qualityLabels([for (final c in copies) c.title]);
   final picked = await showModalBottomSheet<LiveChannel>(
     context: context,
-    showDragHandle: true,
-    // Same dark blue sheet as Categorías/Ordenar, never black.
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
+    isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-            child: Text(
-              cleanTitle(copies.first.title),
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-          ),
-          for (final (i, c) in copies.indexed)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-              child: _QualityOption(
-                key: Key('channel-quality-${c.id}'),
+          SelectorSheetHeader(title: cleanTitle(copies.first.title)),
+          Flexible(
+            child: ListView.separated(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              itemCount: copies.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (_, i) => SelectorTile(
+                key: Key('channel-quality-${copies[i].id}'),
+                icon: Icons.play_circle_outline,
                 label: labels[i],
-                subtitle: c.title,
-                // Copies arrive best first; that is the chosen one.
+                subtitle: copies[i].title,
                 selected: i == 0,
-                onTap: () => Navigator.of(context).pop(c),
+                onTap: () => Navigator.of(context).pop(copies[i]),
               ),
             ),
-          const SizedBox(height: 10),
+          ),
         ],
       ),
     ),
   );
   if (picked != null) watch(picked);
-}
-
-/// One quality choice, styled like a category tile: bordered card,
-/// accent fill and a check on the chosen one.
-class _QualityOption extends StatelessWidget {
-  const new({
-    required this.label,
-    required this.subtitle,
-    required this.selected,
-    required this.onTap,
-    super.key,
-  });
-
-  final String label;
-  final String subtitle;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected
-          ? AppColors.accent.withValues(alpha: 0.18)
-          : AppColors.surfaceHigh,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: selected
-              ? AppColors.accent
-              : AppColors.text.withValues(alpha: 0.08),
-          width: selected ? 1.5 : 1,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            children: [
-              const Icon(Icons.play_circle_outline, size: 20),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (selected)
-                const Icon(Icons.check, size: 18, color: AppColors.accent),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// A titled horizontal row of channel cards sized like the grid cells.
