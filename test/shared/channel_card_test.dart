@@ -88,6 +88,38 @@ void main() {
       },
     );
 
+    testWidgets(
+      'starOnLeft card: star top-left below the badge, no X',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.dark(),
+            home: Scaffold(
+              body: SizedBox(
+                width: 200,
+                height: 200,
+                child: ChannelCard(
+                  title: 'La 1',
+                  badge: 'Full HD',
+                  isFavorite: true,
+                  favoriteKey: const Key('favorite-1'),
+                  onToggleFavorite: () {},
+                  starOnLeft: true,
+                  onTap: () {},
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final star = tester.getCenter(find.byKey(const Key('favorite-1')));
+        final badge = tester.getCenter(find.text('Full HD'));
+        expect(star.dx, lessThan(50));
+        expect(star.dy, greaterThan(badge.dy));
+        expect(find.byIcon(Icons.close), findsNothing);
+      },
+    );
+
     testWidgets('calls onTap', (tester) async {
       var taps = 0;
       await tester.pumpWidget(_card(onTap: () => taps++));

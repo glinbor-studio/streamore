@@ -82,31 +82,6 @@ class PosterCard extends StatelessWidget {
                             child: _Badge(label: badge!),
                           ),
                         if (progress != null)
-                          // Says that a tap resumes playback right away.
-                          // Centered and translucent: the whole card is
-                          // tappable, so the mark must not look like the
-                          // only place to tap.
-                          const Center(
-                            key: Key('resume-mark'),
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: Color(0x73000000),
-                                shape: BoxShape.circle,
-                                border: Border.fromBorderSide(
-                                  BorderSide(color: Colors.white70, width: 1.5),
-                                ),
-                              ),
-                              child: Padding(
-                                padding: EdgeInsets.all(10),
-                                child: Icon(
-                                  Icons.play_arrow_rounded,
-                                  color: Colors.white,
-                                  size: 36,
-                                ),
-                              ),
-                            ),
-                          ),
-                        if (progress != null)
                           Positioned(
                             left: 0,
                             right: 0,
@@ -588,6 +563,7 @@ class ChannelCard extends StatelessWidget {
     this.favoriteKey,
     this.onRemove,
     this.removeKey,
+    this.starOnLeft = false,
     this.onLongPress,
     super.key,
   });
@@ -619,6 +595,11 @@ class ChannelCard extends StatelessWidget {
   /// Key of the remove button, for tests.
   final Key? removeKey;
 
+  /// Whether the star sits top-left (below the quality badge, if any)
+  /// instead of top-right. Used by the Favoritos row; removable cards
+  /// always put the star there so the X can own the top-right corner.
+  final bool starOnLeft;
+
   /// Called when tapped.
   final VoidCallback onTap;
 
@@ -626,6 +607,7 @@ class ChannelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final toggle = onToggleFavorite;
     final remove = onRemove;
+    final favoriteOnLeft = starOnLeft || remove != null;
     final card = _buildCard();
     if (toggle == null && badge == null && remove == null) return card;
     return Stack(
@@ -634,8 +616,8 @@ class ChannelCard extends StatelessWidget {
         if (badge case final label?)
           Positioned(top: 8, left: 8, child: _Badge(label: label)),
         // Like everywhere else, the X owns the top-right corner. On a
-        // removable card the star moves to the top-left, below the
-        // quality badge when there is one.
+        // removable card, and in Favoritos, the star sits top-left,
+        // below the quality badge when there is one.
         if (remove != null)
           Positioned(
             top: 0,
@@ -648,9 +630,9 @@ class ChannelCard extends StatelessWidget {
           ),
         if (toggle != null)
           Positioned(
-            top: remove != null && badge != null ? 28 : 0,
-            left: remove != null ? 0 : null,
-            right: remove != null ? null : 0,
+            top: favoriteOnLeft && badge != null ? 28 : 0,
+            left: favoriteOnLeft ? 0 : null,
+            right: favoriteOnLeft ? null : 0,
             child: IconButton(
               key: favoriteKey,
               tooltip: isFavorite

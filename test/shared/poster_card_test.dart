@@ -35,33 +35,7 @@ void main() {
     expect(subtitle - cardLeft, greaterThanOrEqualTo(4));
   });
 
-  for (final (progress, shown) in [(0.4, true), (null, false)]) {
-    testWidgets('a resume play mark shows only with progress ($progress)', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark(),
-          home: Scaffold(
-            body: Center(
-              child: PosterCard(
-                title: 'Sintel',
-                progress: progress,
-                onTap: () {},
-              ),
-            ),
-          ),
-        ),
-      );
-
-      expect(
-        find.byKey(const Key('resume-mark')),
-        shown ? findsOneWidget : findsNothing,
-      );
-    });
-  }
-
-  testWidgets('the resume play mark is centered on the poster', (
+  testWidgets('no play mark on a resume poster, only the progress bar', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -75,10 +49,9 @@ void main() {
       ),
     );
 
-    final cardTopLeft = tester.getTopLeft(find.byType(PosterCard));
-    final markCenter = tester.getCenter(find.byKey(const Key('resume-mark')));
-    // Default width 140, poster height 210 (2:3).
-    expect(markCenter.dx, closeTo(cardTopLeft.dx + 70, 1));
-    expect(markCenter.dy, closeTo(cardTopLeft.dy + 105, 1));
+    // The whole card resumes playback, so no play button is drawn.
+    expect(find.byKey(const Key('resume-mark')), findsNothing);
+    expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
   });
 }
