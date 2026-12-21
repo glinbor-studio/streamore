@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:streamora/features/player/presentation/gesture_indicator.dart';
@@ -21,6 +22,11 @@ const Color _controlsBackdrop = Color(0x99000000);
 /// Vertical swipes change the volume (right half) and the brightness (left
 /// half) when the matching callback is given. They only work while the
 /// controls are hidden, so the video stays clear while adjusting.
+///
+/// On Android the bottom bar ends with the picture-in-picture button
+/// (the floating window is an Android system feature); tapping it calls
+/// [onPictureInPicture]. Keeping the button here, instead of in the
+/// player screen, lets the screenshot tests render the real bar.
 Widget mobileVideoControlsTheme(
   Widget child, {
   List<Widget> topButtonBar = const [],
@@ -33,7 +39,21 @@ Widget mobileVideoControlsTheme(
   double? initialBrightness,
   void Function(double)? onVolumeChanged,
   void Function(double)? onBrightnessChanged,
+  VoidCallback? onPictureInPicture,
 }) {
+  final effectiveBottomButtonBar = bottomButtonBar == null
+      ? null
+      : [
+          ...bottomButtonBar,
+          if (defaultTargetPlatform == TargetPlatform.android)
+            Tooltip(
+              message: 'Ventana flotante',
+              child: MaterialCustomButton(
+                icon: const Icon(Icons.picture_in_picture_alt),
+                onPressed: onPictureInPicture ?? () {},
+              ),
+            ),
+        ];
   final theme = kDefaultMaterialVideoControlsThemeData.copyWith(
     seekBarPositionColor: AppColors.accent,
     seekBarThumbColor: AppColors.accent,
@@ -44,7 +64,7 @@ Widget mobileVideoControlsTheme(
     seekOnDoubleTap: true,
     topButtonBar: topButtonBar,
     topButtonBarMargin: topButtonBarMargin,
-    bottomButtonBar: bottomButtonBar,
+    bottomButtonBar: effectiveBottomButtonBar,
     bottomButtonBarMargin:
         bottomButtonBarMargin ??
         const EdgeInsets.only(left: 16, right: 8, bottom: _bottomInset),
@@ -78,7 +98,7 @@ Widget mobileVideoControlsTheme(
     seekOnDoubleTap: true,
     topButtonBar: topButtonBar,
     topButtonBarMargin: topButtonBarMargin,
-    bottomButtonBar: bottomButtonBar,
+    bottomButtonBar: effectiveBottomButtonBar,
     bottomButtonBarMargin:
         bottomButtonBarMargin ??
         const EdgeInsets.only(left: 16, right: 8, bottom: _bottomInset),

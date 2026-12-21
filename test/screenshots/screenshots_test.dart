@@ -5,12 +5,14 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 import 'package:streamora/app/library.dart';
 import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
@@ -22,6 +24,7 @@ import 'package:streamora/features/library/data/prefs_library_repository.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/presentation/playback_error_banner.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
+import 'package:streamora/features/player/presentation/video_controls_theme.dart';
 import 'package:streamora/main.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
@@ -523,6 +526,80 @@ void _librarySuite(String platform, Size size, double dpr) {
   });
 }
 
+/// The mobile player's bottom controls over a fake video, in landscape
+/// as on a phone. The bar comes from the real controls theme, so on
+/// Android it ends with the picture-in-picture button; the floating
+/// window itself is the Android system window and cannot be rendered
+/// here, only checked on a device.
+void _playerControlsSuite() {
+  testWidgets('android player controls screenshot', (tester) async {
+    await _loadFonts(tester);
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view
+      ..physicalSize = const Size(892, 412) * 2.625
+      ..devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _fakeVideo(
+        mobileVideoControlsTheme(
+          Builder(
+            builder: (context) {
+              final bar = MaterialVideoControlsTheme.of(context)
+                  .normal
+                  .bottomButtonBar;
+              return SafeArea(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(
+                      left: 16,
+                      right: 8,
+                      bottom: 24,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const LinearProgressIndicator(
+                          value: 0.35,
+                          minHeight: 4,
+                          backgroundColor: Colors.white24,
+                        ),
+                        Row(children: bar),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+          bottomButtonBar: [
+            const Text(
+              '12:34 / 45:00',
+              style: TextStyle(color: Colors.white, fontSize: 12),
+            ),
+            const Spacer(),
+            MaterialCustomButton(
+              icon: const Icon(Icons.subtitles_outlined),
+              onPressed: () {},
+            ),
+            MaterialCustomButton(
+              icon: const Icon(Icons.audiotrack_outlined),
+              onPressed: () {},
+            ),
+            MaterialCustomButton(
+              icon: const Icon(Icons.aspect_ratio),
+              onPressed: () {},
+            ),
+          ],
+        ),
+      ),
+    );
+    await _shot(tester, 'android-14-player-controls', 2.625);
+  });
+}
+
 void main() {
   if (_outDir == null) {
     test('screenshots skipped (SCREENSHOTS_DIR not set)', () {}, skip: true);
@@ -539,4 +616,5 @@ void main() {
   _episodeSuite('android', const Size(412, 420), 2.625);
   _suite('windows', const Size(1280, 800), 1);
   _suite('android', const Size(412, 892), 2.625);
+  _playerControlsSuite();
 }

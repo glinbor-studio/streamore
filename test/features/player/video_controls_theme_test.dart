@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -186,5 +187,56 @@ void main() {
     for (final data in [theme.normal, theme.fullscreen]) {
       expect(data.buttonBarButtonSize, greaterThanOrEqualTo(28));
     }
+  });
+
+  testWidgets('android bottom bar ends with the PiP button', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: mobileVideoControlsTheme(
+          Builder(
+            builder: (context) {
+              final bar = MaterialVideoControlsTheme.of(context)
+                  .normal
+                  .bottomButtonBar;
+              return Scaffold(body: Row(children: bar));
+            },
+          ),
+          bottomButtonBar: [
+            MaterialCustomButton(
+              icon: const Icon(Icons.aspect_ratio),
+              onPressed: () {},
+            ),
+          ],
+          onPictureInPicture: () => taps++,
+        ),
+      ),
+    );
+
+    expect(find.byIcon(Icons.picture_in_picture_alt), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.picture_in_picture_alt));
+    expect(taps, 1);
+  });
+
+  testWidgets('no PiP button off Android', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    late MaterialVideoControlsTheme theme;
+    await tester.pumpWidget(
+      mobileVideoControlsTheme(
+        Builder(
+          builder: (context) {
+            theme = MaterialVideoControlsTheme.of(context);
+            return const SizedBox.shrink();
+          },
+        ),
+        bottomButtonBar: const [SizedBox.shrink()],
+        onPictureInPicture: () {},
+      ),
+    );
+
+    expect(theme.normal.bottomButtonBar, hasLength(1));
   });
 }
