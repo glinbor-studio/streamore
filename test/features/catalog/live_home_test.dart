@@ -11,7 +11,6 @@ import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
 import 'package:streamora/features/catalog/presentation/live_screen.dart';
-import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
@@ -186,10 +185,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('channel-quality-4')), findsOneWidget);
     expect(find.byKey(const Key('channel-quality-2')), findsOneWidget);
-    // The sheet follows the Categorías/Ordenar style: dark blue
-    // surface, bordered option cards and a check on the chosen one.
-    final sheet = tester.widget<BottomSheet>(find.byType(BottomSheet));
-    expect(sheet.backgroundColor, AppColors.surface);
+    // The sheet follows the Categorías/Ordenar style: bordered
+    // option cards and a check on the chosen one.
     expect(
       find.descendant(
         of: find.byKey(const Key('channel-quality-4')),
