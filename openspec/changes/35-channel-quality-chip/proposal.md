@@ -2,13 +2,15 @@
 
 ## Qué
 
-1. En las tarjetas de canales en vivo con varias copias, un chip de
-   calidad abajo a la derecha («Full HD ▾») abre el selector de
-   calidades/copias al tocarlo. Tocar el resto de la tarjeta reproduce
-   la mejor copia. La pulsación larga sigue abriendo el selector.
-2. La estrella de favorito se queda siempre arriba a la izquierda,
-   debajo de la etiqueta Full HD/HD si la hay; la crucecita arriba a
-   la derecha solo donde se puede quitar («Vistos hace poco»).
+1. En las tarjetas de canales en vivo, un chip compacto abajo a la
+   derecha muestra la calidad más alta por defecto («Full HD ▾»);
+   con varias copias abre el selector al tocarlo, sin tapar el logo
+   ni en tarjetas pequeñas. Tocar el resto reproduce la mejor copia.
+   La pulsación larga sigue abriendo el selector. No hay etiqueta
+   fija Full HD/HD arriba: la calidad vive solo en el chip.
+2. La estrella de favorito se queda siempre en la esquina superior
+   izquierda; la crucecita arriba a la derecha solo donde se puede
+   quitar («Vistos hace poco»).
 3. Favoritos y «Vistos hace poco» van por grupo/canal, no por copia:
    marcar o quitar vale para todas las copias y cada fila muestra una
    sola tarjeta por canal.
@@ -22,7 +24,8 @@ duplicar el mismo canal en distinta calidad.
 
 ## Criterios de éxito
 
-- Chip «<calidad> ▾» abajo a la derecha solo en tarjetas con copias;
+- Chip compacto «<calidad> ▾» abajo a la derecha con la mejor
+  calidad y sin etiqueta fija duplicada arriba;
   al tocarlo se abre el selector sin reproducir.
 - Tocar la tarjeta reproduce la mejor copia.
 - Estrella arriba a la izquierda y crucecita arriba a la derecha

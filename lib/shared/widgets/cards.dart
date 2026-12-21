@@ -12,6 +12,7 @@ class PosterCard extends StatelessWidget {
   const new({
     required this.title,
     required this.onTap,
+    this.badge,
     this.imageUrl,
     this.subtitle,
     this.width = 140,
@@ -19,7 +20,6 @@ class PosterCard extends StatelessWidget {
     this.onRemove,
     this.removeKey = const Key('continue-remove'),
     this.removeTooltip = 'Quitar de Seguir viendo',
-    this.badge,
     super.key,
   });
 
@@ -557,7 +557,6 @@ class ChannelCard extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.logoUrl,
-    this.badge,
     this.isFavorite = false,
     this.onToggleFavorite,
     this.favoriteKey,
@@ -573,9 +572,9 @@ class ChannelCard extends StatelessWidget {
   /// Called on a long press (or right click), e.g. to pick a quality.
   final VoidCallback? onLongPress;
 
-  /// Current quality shown on the bottom-right chip, e.g. "Full HD".
-  /// The chip only appears when [onQualityTap] is also given, i.e. when
-  /// the channel has more than one copy to pick from.
+  /// Best quality shown on the compact bottom-right chip, e.g.
+  /// "Full HD". With [onQualityTap] the chip is a selector (arrow);
+  /// without it, it just states the only copy's quality.
   final String? qualityLabel;
 
   /// Opens the quality/copy picker; no chip when null.
@@ -589,9 +588,6 @@ class ChannelCard extends StatelessWidget {
 
   /// Logo URL, if any.
   final String? logoUrl;
-
-  /// Short label on the logo, such as a quality ("HD").
-  final String? badge;
 
   /// Whether the channel is starred.
   final bool isFavorite;
@@ -617,20 +613,15 @@ class ChannelCard extends StatelessWidget {
     final remove = onRemove;
     final qualityTap = onQualityTap;
     final card = _buildCard();
-    if (toggle == null &&
-        badge == null &&
-        remove == null &&
-        qualityTap == null) {
+    if (toggle == null && remove == null && qualityLabel == null) {
       return card;
     }
     return Stack(
       children: [
         Positioned.fill(child: card),
-        if (badge case final label?)
-          Positioned(top: 8, left: 8, child: _Badge(label: label)),
-        // The star always sits top-left, below the quality badge when
-        // there is one, so it never changes side between rows; the X
-        // owns the top-right corner on removable cards.
+        // The star always owns the top-left corner so it never
+        // changes side between rows; the X owns the top-right corner
+        // on removable cards. Quality lives only on the chip.
         if (remove != null)
           Positioned(
             top: 0,
@@ -643,10 +634,10 @@ class ChannelCard extends StatelessWidget {
           ),
         // The quality chip owns the bottom-right corner, above the
         // title strip, and opens the copy picker without playing.
-        if (qualityTap != null && qualityLabel != null)
+        if (qualityLabel != null)
           Positioned(
-            right: 8,
-            bottom: 46,
+            right: 6,
+            bottom: 44,
             child: _QualityChip(
               label: qualityLabel!,
               chipKey: qualityKey ?? const Key('channel-quality'),
@@ -655,7 +646,7 @@ class ChannelCard extends StatelessWidget {
           ),
         if (toggle != null)
           Positioned(
-            top: badge != null ? 28 : 0,
+            top: 0,
             left: 0,
             child: IconButton(
               key: favoriteKey,
@@ -736,41 +727,48 @@ class ChannelCard extends StatelessWidget {
   }
 }
 
-/// Tappable quality chip ("Full HD ▾") that opens the copy picker.
+/// Compact quality chip ("Full HD ▾") in the bottom-right corner.
+/// Tappable only when there are copies to pick from; sized to stay
+/// clear of the logo even on the small recent-row cards.
 class _QualityChip extends StatelessWidget {
-  const new({required this.label, required this.chipKey, required this.onTap});
+  const new({required this.label, required this.chipKey, this.onTap});
 
   final String label;
   final Key chipKey;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: 'Elegir calidad',
-    child: Material(
-      color: Colors.black.withValues(alpha: 0.72),
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        key: chipKey,
-        onTap: onTap,
-        onLongPress: onTap,
+  Widget build(BuildContext context) {
+    final chip = Container(
+      key: chipKey,
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(999),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: Colors.white24),
-          ),
-          child: Text(
-            '$label \u25be',
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.2,
-            ),
-          ),
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Text(
+        onTap == null ? label : '$label \u25be',
+        style: const TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.2,
         ),
       ),
-    ),
-  );
+    );
+    if (onTap == null) return chip;
+    return Tooltip(
+      message: 'Elegir calidad',
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: chip,
+        ),
+      ),
+    );
+  }
 }

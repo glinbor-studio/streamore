@@ -118,15 +118,14 @@ class _LiveContent extends ConsumerWidget {
       return ChannelCard(
         title: cleanTitle(c.title),
         logoUrl: c.logoUrl,
-        badge: qualityOfTitle(c.title)?.label,
         isFavorite: prefs.isFavoriteGroup(ids),
         favoriteKey: Key('favorite-${c.id}'),
         onToggleFavorite: () => prefsNotifier.toggleFavoriteGroup(ids),
         onRemove: removable ? () => removeRecent(group) : null,
         removeKey: Key('recent-remove-${c.id}'),
-        qualityLabel: copies.length < 2
-            ? null
-            : qualityOfTitle(c.title)?.label ?? 'Estándar',
+        // The chip always shows the best copy's quality; it only
+        // becomes a selector (with the arrow) when there are copies.
+        qualityLabel: qualityOfTitle(c.title)?.label ?? 'Estándar',
         qualityKey: Key('quality-${c.id}'),
         onQualityTap: copies.length < 2 ? null : pick,
         onTap: () => watch(c, copies),

@@ -52,7 +52,7 @@ void main() {
       expect(find.byIcon(Icons.live_tv), findsNothing);
     });
 
-    testWidgets('removable card: X top-right, star top-left below the badge', (
+    testWidgets('removable card: X top-right, star in the top-left corner', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -64,7 +64,6 @@ void main() {
               height: 200,
               child: ChannelCard(
                 title: 'La 1',
-                badge: 'Full HD',
                 favoriteKey: const Key('favorite-1'),
                 onToggleFavorite: () {},
                 removeKey: const Key('recent-remove-1'),
@@ -78,14 +77,13 @@ void main() {
 
       final remove = tester.getCenter(find.byKey(const Key('recent-remove-1')));
       final star = tester.getCenter(find.byKey(const Key('favorite-1')));
-      final badge = tester.getCenter(find.text('Full HD'));
       expect(remove.dx, greaterThan(150));
       expect(remove.dy, lessThan(30));
       expect(star.dx, lessThan(50));
-      expect(star.dy, greaterThan(badge.dy));
+      expect(star.dy, lessThan(30));
     });
 
-    testWidgets('plain card: star top-left below the badge, no X', (
+    testWidgets('plain card: star in the top-left corner, no X, no fixed badge', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -97,7 +95,6 @@ void main() {
               height: 200,
               child: ChannelCard(
                 title: 'La 1',
-                badge: 'Full HD',
                 isFavorite: true,
                 favoriteKey: const Key('favorite-1'),
                 onToggleFavorite: () {},
@@ -109,9 +106,8 @@ void main() {
       );
 
       final star = tester.getCenter(find.byKey(const Key('favorite-1')));
-      final badge = tester.getCenter(find.text('Full HD'));
       expect(star.dx, lessThan(50));
-      expect(star.dy, greaterThan(badge.dy));
+      expect(star.dy, lessThan(30));
       expect(find.byIcon(Icons.close), findsNothing);
     });
 
@@ -129,7 +125,6 @@ void main() {
               height: 200,
               child: ChannelCard(
                 title: 'La 1',
-                badge: 'Full HD',
                 qualityLabel: 'Full HD',
                 qualityKey: const Key('quality-1'),
                 onQualityTap: () => qualityTaps++,
@@ -145,6 +140,10 @@ void main() {
       final chip = tester.getCenter(find.byKey(const Key('quality-1')));
       final star = tester.getCenter(find.byKey(const Key('favorite-1')));
       expect(find.text('Full HD ▾'), findsOneWidget);
+      expect(find.text('Full HD'), findsNothing);
+      final chipSize = tester.getSize(find.byKey(const Key('quality-1')));
+      expect(chipSize.height, lessThan(24));
+      expect(chipSize.width, lessThan(90));
       expect(chip.dx, greaterThan(120));
       expect(chip.dy, greaterThan(120));
       expect(star.dx, lessThan(50));

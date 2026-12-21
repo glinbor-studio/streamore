@@ -166,7 +166,7 @@ void main() {
 
     final cards = tester.widgetList<ChannelCard>(find.byType(ChannelCard));
     expect(cards.map((c) => c.title), ['Canal 24', 'Gol TV', 'Cine Clásico']);
-    expect(cards.elementAt(1).badge, 'Full HD');
+    expect(cards.elementAt(1).qualityLabel, 'Full HD');
 
     await tester.longPress(find.widgetWithText(ChannelCard, 'Gol TV'));
     await tester.pumpAndSettle();
