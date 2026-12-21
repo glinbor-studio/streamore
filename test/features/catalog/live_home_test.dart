@@ -180,7 +180,20 @@ void main() {
     await _pump(tester);
 
     expect(find.byKey(const Key('quality-4')), findsOneWidget);
-    expect(find.text('Full HD ▾'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('quality-4')),
+        matching: find.text('Full HD'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('quality-4')),
+        matching: find.byIcon(Icons.expand_more),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const Key('quality-4')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('channel-quality-4')), findsOneWidget);
