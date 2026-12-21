@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -351,10 +350,9 @@ class _ChannelRow extends StatelessWidget {
       builder: (context, constraints) {
         final inner = constraints.maxWidth - 32;
         final columns = ((inner + 12) / (extent + 12)).ceil().clamp(1, 99);
-        final width = math.min(
-          (inner - 12 * (columns - 1)) / columns,
-          (inner - 24) / 2.5,
-        );
+        // Exactly a grid cell, like the rows in series: smaller cards
+        // made the star, the cross and the quality chip overlap.
+        final width = (inner - 12 * (columns - 1)) / columns;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
