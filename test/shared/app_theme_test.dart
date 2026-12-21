@@ -49,11 +49,15 @@ void main() {
     );
   });
 
-  test('filled buttons and selected chips use the filled accent', () {
+  test('filled buttons use the filled accent, chips the selector tint', () {
     final theme = AppTheme.dark();
     final button = theme.filledButtonTheme.style!.backgroundColor!;
     expect(button.resolve(<WidgetState>{}), AppColors.accentFill);
-    expect(theme.chipTheme.selectedColor, AppColors.accentFill);
+    expect(
+      theme.chipTheme.selectedColor,
+      AppColors.accent.withValues(alpha: 0.18),
+    );
+    expect(theme.chipTheme.backgroundColor, AppColors.surfaceHigh);
   });
 
   test('dialogs and popup menus share the navy surface of the sheets', () {
@@ -62,6 +66,8 @@ void main() {
     expect(theme.dialogTheme.surfaceTintColor, Colors.transparent);
     expect(theme.popupMenuTheme.color, AppColors.surface);
     expect(theme.popupMenuTheme.surfaceTintColor, Colors.transparent);
+    expect(theme.bottomSheetTheme.backgroundColor, AppColors.surface);
+    expect(theme.bottomSheetTheme.surfaceTintColor, Colors.transparent);
   });
 
   test('focused buttons, chips and icon buttons get a 2 px ring', () {
@@ -83,6 +89,10 @@ void main() {
       expect(value?.width, 2, reason: '$key ring width');
       expect(value?.color, AppColors.text, reason: '$key ring color');
     }
-    expect(chip.resolve(idle), BorderSide.none);
+    expect(chip.resolve(idle)?.color, AppColors.text.withValues(alpha: 0.08));
+    expect(
+      chip.resolve(<WidgetState>{WidgetState.selected})?.color,
+      AppColors.accent,
+    );
   });
 }

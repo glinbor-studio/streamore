@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/text_normalizer.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/layout.dart';
+import 'package:streamora/shared/widgets/selector_tile.dart';
 
 /// The category filter: one button beside the search field.
 ///
@@ -119,10 +120,6 @@ class CategoryPicker extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (_) => _CategorySheet(
         entries: [
           for (final (i, c) in categories.indexed) (id: c.id, label: labels[i]),
@@ -168,36 +165,7 @@ class _CategorySheetState extends State<_CategorySheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 10),
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.textMuted.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Categorías',
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Cerrar',
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-            ),
+            const SelectorSheetHeader(title: 'Categorías'),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
               child: TextField(
@@ -221,14 +189,14 @@ class _CategorySheetState extends State<_CategorySheet> {
                       : 2;
                   final tiles = [
                     if (needle.isEmpty)
-                      _CategoryTile(
+                      SelectorTile(
                         key: const Key('category-all'),
                         label: 'Todas',
                         selected: widget.selectedId == null,
                         onTap: () => Navigator.of(context).pop((id: null)),
                       ),
                     for (final e in shown)
-                      _CategoryTile(
+                      SelectorTile(
                         key: Key('category-${e.id}'),
                         label: e.label,
                         selected: e.id == widget.selectedId,
@@ -258,61 +226,6 @@ class _CategorySheetState extends State<_CategorySheet> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CategoryTile extends StatelessWidget {
-  const new({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    super.key,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected
-          ? AppColors.accent.withValues(alpha: 0.18)
-          : AppColors.surfaceHigh,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: selected
-              ? AppColors.accent
-              : AppColors.text.withValues(alpha: 0.08),
-          width: selected ? 1.5 : 1,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-              ),
-              if (selected)
-                const Icon(Icons.check, size: 18, color: AppColors.accent),
-            ],
-          ),
         ),
       ),
     );

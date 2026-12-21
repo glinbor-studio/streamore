@@ -16,6 +16,7 @@ import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/glass_header.dart';
 import 'package:streamora/shared/widgets/layout.dart';
+import 'package:streamora/shared/widgets/selector_tile.dart';
 import 'package:streamora/shared/widgets/undo_snackbar.dart';
 
 /// Live TV: category chips, search and a channel grid.
@@ -186,6 +187,9 @@ class _LiveContent extends ConsumerWidget {
 }
 
 /// Lets the user pick one of a channel's [copies] and plays it.
+///
+/// Same selector tiles as Categorías, on the navy sheet from the theme; the
+/// best copy (first) is checked, as it is the one a plain tap plays.
 Future<void> _pickQuality(
   BuildContext context,
   List<LiveChannel> copies,
@@ -194,28 +198,30 @@ Future<void> _pickQuality(
   final labels = qualityLabels([for (final c in copies) c.title]);
   final picked = await showModalBottomSheet<LiveChannel>(
     context: context,
-    showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Text(
-              cleanTitle(copies.first.title),
-              style: Theme.of(context).textTheme.titleLarge,
+          SelectorSheetHeader(title: cleanTitle(copies.first.title)),
+          Flexible(
+            child: ListView.separated(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              itemCount: copies.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (_, i) => SelectorTile(
+                key: Key('channel-quality-${copies[i].id}'),
+                icon: Icons.play_circle_outline,
+                label: labels[i],
+                subtitle: copies[i].title,
+                selected: i == 0,
+                onTap: () => Navigator.of(context).pop(copies[i]),
+              ),
             ),
           ),
-          for (final (i, c) in copies.indexed)
-            ListTile(
-              key: Key('channel-quality-${c.id}'),
-              leading: const Icon(Icons.play_circle_outline),
-              title: Text(labels[i]),
-              subtitle: Text(c.title),
-              onTap: () => Navigator.of(context).pop(c),
-            ),
-          const SizedBox(height: 8),
         ],
       ),
     ),

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/adaptive_sheet.dart';
+import 'package:streamora/shared/widgets/selector_tile.dart';
 import 'package:streamora/shared/widgets/side_panel.dart';
 
 /// Spanish names of the languages tracks usually come in, keyed by their
@@ -169,62 +169,42 @@ Future<void> showTrackPicker(
   String? emptyMessage,
 }) {
   Widget content(BuildContext sheetContext) {
-    final textTheme = Theme.of(sheetContext).textTheme;
     return SafeArea(
       // The sheet is narrower than the screen, so a cutout inset on the sides
-      // would only push the rows in and leave the highlight short of the edge.
+      // would only push the tiles in and leave them short of the edge.
       left: false,
       right: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-            child: Text(
-              title,
-              style: textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          const Divider(height: 1, color: AppColors.surfaceHigh),
+          SelectorSheetHeader(title: title),
           Flexible(
-            child: ListView(
+            child: ListView.separated(
               shrinkWrap: true,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              children: [
-                for (final option in options)
-                  ListTile(
-                    dense: true,
-                    selected: option.selected,
-                    selectedColor: AppColors.accent,
-                    selectedTileColor: AppColors.surfaceHigh,
-                    textColor: AppColors.textMuted,
-                    iconColor: AppColors.accent,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                    title: Text(
-                      option.label,
-                      style: textTheme.bodyMedium?.copyWith(
-                        fontWeight: option.selected ? FontWeight.w600 : null,
-                      ),
-                    ),
-                    trailing: option.selected ? const Icon(Icons.check) : null,
-                    onTap: () async {
-                      await option.onSelected();
-                      if (sheetContext.mounted) Navigator.pop(sheetContext);
-                    },
-                  ),
-                if (options.isEmpty && emptyMessage != null)
-                  ListTile(
-                    dense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                    title: Text(
-                      emptyMessage,
-                      style: const TextStyle(color: AppColors.textMuted),
-                    ),
-                  ),
-              ],
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              itemCount: options.isEmpty && emptyMessage != null
+                  ? 1
+                  : options.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (_, i) {
+                if (options.isEmpty) {
+                  return SelectorTile(
+                    label: emptyMessage!,
+                    enabled: false,
+                    onTap: () {},
+                  );
+                }
+                final option = options[i];
+                return SelectorTile(
+                  label: option.label,
+                  selected: option.selected,
+                  onTap: () async {
+                    await option.onSelected();
+                    if (sheetContext.mounted) Navigator.pop(sheetContext);
+                  },
+                );
+              },
             ),
           ),
         ],

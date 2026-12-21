@@ -128,18 +128,27 @@ abstract final class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.surface,
-        selectedColor: AppColors.accentFill,
+        // Selector chips (quality, season) match the category tiles:
+        // surfaceHigh card, soft border, accent tint and border selected.
+        backgroundColor: AppColors.surfaceHigh,
+        selectedColor: AppColors.accent.withValues(alpha: 0.18),
+        checkmarkColor: AppColors.accent,
         labelStyle: base.textTheme.labelLarge?.copyWith(color: AppColors.text),
         secondaryLabelStyle: base.textTheme.labelLarge?.copyWith(
-          color: AppColors.onAccent,
+          color: AppColors.text,
           fontWeight: FontWeight.w700,
         ),
         side: WidgetStateBorderSide.resolveWith(
-          (states) =>
-              states.contains(WidgetState.focused) ? _ring : BorderSide.none,
+          (states) => states.contains(WidgetState.focused)
+              ? _ring
+              : BorderSide(
+                  color: states.contains(WidgetState.selected)
+                      ? AppColors.accent
+                      : AppColors.text.withValues(alpha: 0.08),
+                  width: states.contains(WidgetState.selected) ? 1.5 : 1,
+                ),
         ),
-        shape: const StadiumBorder(),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -158,13 +167,30 @@ abstract final class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
-      dialogTheme: const DialogThemeData(
+      dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: AppColors.text.withValues(alpha: 0.08)),
+        ),
       ),
-      popupMenuTheme: const PopupMenuThemeData(
+      popupMenuTheme: PopupMenuThemeData(
         color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: AppColors.text.withValues(alpha: 0.08)),
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        dragHandleColor: AppColors.textMuted,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.accent,

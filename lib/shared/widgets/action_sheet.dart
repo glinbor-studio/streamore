@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/adaptive_sheet.dart';
+import 'package:streamora/shared/widgets/selector_tile.dart';
 
-/// One row of an action sheet.
+/// One option of an action sheet.
 class SheetAction {
   /// Creates an action.
   const new({
@@ -10,31 +10,35 @@ class SheetAction {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.selected = false,
     this.enabled = true,
     this.destructive = false,
   });
 
-  /// Key of the row, for tests.
+  /// Key of the tile, for tests.
   final Key key;
 
-  /// Icon at the start of the row.
+  /// Icon at the start of the tile.
   final IconData icon;
 
-  /// Row text.
+  /// Tile text.
   final String label;
 
   /// Runs after the sheet closes.
   final VoidCallback onTap;
 
+  /// Whether this is the option in use (sorting): checked like Categorías.
+  final bool selected;
+
   /// Whether the action is available; unavailable ones are dimmed.
   final bool enabled;
 
-  /// Draws the row in red, for actions that cannot be undone.
+  /// Draws the tile in red, for actions that cannot be undone.
   final bool destructive;
 }
 
-/// Shows a themed sheet with [actions], like the track picker: a bottom sheet
-/// on phones and a centred dialog on Windows.
+/// Shows a themed sheet with [actions] as selector tiles, like Categorías:
+/// a bottom sheet on phones and a centred dialog on Windows.
 Future<void> showActionSheet(
   BuildContext context, {
   required String title,
@@ -44,34 +48,32 @@ Future<void> showActionSheet(
   builder: (sheetContext) => SafeArea(
     child: Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(sheetContext).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-        ),
-        const Divider(height: 1, color: AppColors.surfaceHigh),
-        for (final action in actions)
-          ListTile(
-            key: action.key,
-            enabled: action.enabled,
-            leading: Icon(action.icon),
-            iconColor: action.destructive ? AppColors.live : AppColors.text,
-            textColor: action.destructive ? AppColors.live : AppColors.text,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-            title: Text(action.label),
-            onTap: () {
-              Navigator.pop(sheetContext);
-              action.onTap();
+        SelectorSheetHeader(title: title),
+        Flexible(
+          child: ListView.separated(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            itemCount: actions.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (_, i) {
+              final action = actions[i];
+              return SelectorTile(
+                key: action.key,
+                icon: action.icon,
+                label: action.label,
+                selected: action.selected,
+                enabled: action.enabled,
+                destructive: action.destructive,
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  action.onTap();
+                },
+              );
             },
           ),
-        const SizedBox(height: 8),
+        ),
       ],
     ),
   ),

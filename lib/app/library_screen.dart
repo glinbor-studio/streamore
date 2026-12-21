@@ -142,10 +142,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           for (final sort in LibrarySort.values)
             SheetAction(
               key: Key('library-sort-${sort.key}'),
-              icon: sort == current
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_unchecked,
+              icon: Icons.swap_vert,
               label: sort.label,
+              selected: sort == current,
               onTap: () => unawaited(_setSort(folder.id, sort)),
             ),
         ],
