@@ -474,7 +474,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   Future<void> _enterPip() async {
-    final entered = await _pip.enter(aspectRatio: _pipAspect, playing: _playing);
+    final entered = await _pip.enter(
+      aspectRatio: _pipAspect,
+      playing: _playing,
+    );
     if (!entered && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -581,7 +584,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         // System back while playing floats the video; if the device
         // cannot, fall back to leaving the player.
         unawaited(
-          _pip.enter(aspectRatio: _pipAspect, playing: _playing).then((entered) {
+          _pip
+              .enter(aspectRatio: _pipAspect, playing: _playing)
+              .then((entered) {
             if (!entered && mounted) _exitPlayer();
           }),
         );
