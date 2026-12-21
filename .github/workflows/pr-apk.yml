@@ -1,15 +1,15 @@
 name: PR APK
 
 # Test build of a pull request, triggered by commenting /apk on it: same
-# signing key, applicationId and data as the Release workflow, so the APK
-# installs over the Play Store build. The launcher label reads
-# "Streamore PR<number>" so it is never confused with a release, and the
+# signing key, applicationId and data as the release, so it upgrades in place and
+# installs over the Play Store build. The launcher label becomes
+# "Streamore PR<number>" so it is never confused with the release, and the
 # artifact keeps the APK per ABI.
 #
-# The workflow runs from the default branch, but the build checks out the PR
-# branch's own code and runs its Gradle scripts with the signing keystore
-# present. Only collaborators can trigger it (author_association), and fork
-# PRs and closed PRs are refused, so that code is always a branch pushed to
+# The workflow runs from the default branch, but it checks out and builds the PR
+# branch's own code and runs its Gradle scripts, using the release signing secrets
+# present. Only collaborators can trigger it, and the PR must be open: fork
+# PRs and closed PRs are refused, so that code can only ever come from a branch of
 # this repository.
 on:
   issue_comment:
@@ -25,134 +25,135 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  EXPECTED_CERT_SHA256: c2138dc8bc2a5e929e12991e6e8e0b7130d879c85a4fc6dbcd0916c8e24b32aa
+  EXPECTED_SIGNING_CERT_SHA256: 68:7f:8b:6f:4d:63:71:6a:12:3a:0e:1e:d5:33:4d:1a:41:e8:9c:9c:8c:b2:3e:5a:36:c6:0b:8f:34:0a:cd:9a
 
 jobs:
-  build:
-    if: >-
-      github.event.issue.pull_request &&
-      startsWith(github.event.comment.body, '/apk') &&
-      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
-      github.event.comment.author_association)
+  apk:
+    name: Build PR APK
+    # Only an exact /apk comment from someone with write access to this
+    # repository, on a pull request (not a plain issue). The job itself checks
+    # that the PR is open and its head branch lives in this repository.
+    if: >
+      github.event.issue.pull_request != null &&
+      trim(github.event.comment.body) == '/apk' &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
-      - name: Resolve PR head
+      - name: Resolve pull request
         id: pr
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.issue.number }}
-          REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          pr=$(gh api "repos/$REPO/pulls/$PR_NUMBER")
-          if [ "$(jq -r .state <<<"$pr")" != "open" ]; then
-            echo "::error::PR #$PR_NUMBER is not open."
-            exit 1
-          fi
-          if [ "$(jq -r .head.repo.full_name <<<"$pr")" != "$REPO" ]; then
-            echo "::error::PR #$PR_NUMBER is from a fork; refusing to build it with the signing key."
-            exit 1
-          fi
-          echo "sha=$(jq -r .head.sha <<<"$pr")" >> "$GITHUB_OUTPUT"
-          echo "ref=$(jq -r .head.ref <<<"$pr")" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/github-script@v9
         with:
-          ref: ${{ steps.pr.outputs.sha }}
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+          script: |
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+            });
+            if (pr.state !== 'open') {
+              core.setFailed(`Pull request #${pr.number} is ${pr.state}; only open PRs can be built.`);
+              return;
+            }
+            if (pr.head.repo.full_name !== `${context.repo.owner}/${context.repo.repo}`) {
+              core.setFailed(`Pull request #${pr.number} comes from a fork (${pr.head.repo.full_name}); refusing to build it with the release signing secrets.`);
+              return;
+            }
+            core.setOutput('head_sha', pr.head.sha);
+            core.setOutput('head_ref', pr.head.ref);
+            core.info(`Building ${pr.head.ref} at ${pr.head.sha}`);
+
+      - name: Acknowledge request
+        uses: actions/github-script@v9
+        with:
+          script: |
+            await github.rest.reactions.createForIssueComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              comment_id: context.payload.comment.id,
+              content: 'eyes',
+            });
+
+      - name: Check out pull request
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.pr.outputs.head_sha }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
-        with:
-          channel: stable
-          cache: true
-      - name: Prepare the signed build
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Decode release keystore
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          PR_NUMBER: ${{ github.event.issue.number }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
-          cat > android/key.properties <<EOF
-          storePassword=$ANDROID_KEYSTORE_PASSWORD
-          keyPassword=$ANDROID_KEY_PASSWORD
-          keyAlias=$ANDROID_KEY_ALIAS
-          storeFile=upload-keystore.jks
-          EOF
-          # Label the launcher so this build is never confused with a release.
-          sed -i "s/android:label=\"Streamore\"/android:label=\"Streamore PR$PR_NUMBER\"/" \
-            android/app/src/main/AndroidManifest.xml
-          grep -o 'android:label="[^"]*"' android/app/src/main/AndroidManifest.xml
-      - name: Build the APK
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::error::RELEASE_KEYSTORE_BASE64 secret is not set."
+            exit 1
+          fi
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+
+      - name: Build release APK
+        env:
+          RELEASE_STORE_FILE: ${{ runner.temp }}/release.keystore
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: >-
+          ./gradlew :app:assembleRelease
+          -Pstreamore.prNumber=${{ github.event.issue.number }}
+          --stacktrace
+
+      - name: Verify signing certificate
         run: |
           set -euo pipefail
-          version=$(grep '^version:' pubspec.yaml | awk '{print $2}')
-          flutter build apk --release --split-per-abi \
-            --build-name="${version%%+*}" \
-            --build-number="${version##*+}"
-      - name: Verify the signing certificate
-        run: |
-          set -euo pipefail
-          build_tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
-            cert=$("$build_tools/apksigner" verify --print-certs "$apk" \
-              | grep -m1 'Signer #1 certificate SHA-256 digest' | awk '{print $NF}')
-            echo "$apk $cert"
-            if [ "$cert" != "$EXPECTED_CERT_SHA256" ]; then
-              echo "::error::$apk is not signed with the Play Store upload key."
+          # The SDK build-tools apksigner, like release.yml: the one on PATH
+          # (Debian's apksigner) reports the digest in a different shape.
+          APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
+          for apk in app/build/outputs/apk/release/*.apk; do
+            digests="$("$APKSIGNER" verify --print-certs "$apk" 2>&1 \
+              | sed -n 's/.*certificate SHA-256 digest: *//p' | tr '[:upper:]' '[:lower:]')"
+            if [ -z "$digests" ]; then
+              echo "::error::Could not read the signing certificate of $apk."
+              "$APKSIGNER" verify --print-certs "$apk" || true
+              exit 1
+            fi
+            echo "$apk signed with $digests"
+            if [ "$digests" != "$EXPECTED_SIGNING_CERT_SHA256" ]; then
+              echo "::error::$apk is signed with $digests, expected $EXPECTED_SIGNING_CERT_SHA256."
               exit 1
             fi
           done
-      - name: Name the artifact
-        id: artifact
-        env:
-          PR_NUMBER: ${{ github.event.issue.number }}
-          PR_REF: ${{ steps.pr.outputs.ref }}
-        run: |
-          set -euo pipefail
-          slug=$(echo "$PR_REF" | tr -c 'A-Za-z0-9._-' '-' | sed 's/-*$//')
-          echo "name=streamore-pr$PR_NUMBER-$slug" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        id: upload
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v7
         with:
-          name: ${{ steps.artifact.outputs.name }}
-          path: build/app/outputs/flutter-apk/app-*-release.apk
+          name: streamore-pr${{ github.event.issue.number }}-apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-          retention-days: 14
-      - name: Comment the download link on the PR
+
+      - name: Comment result
+        if: always()
+        uses: actions/github-script@v9
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.issue.number }}
-          REPO: ${{ github.repository }}
-          ARTIFACT_NAME: ${{ steps.artifact.outputs.name }}
-          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
-        run: |
-          set -euo pipefail
-          body=$(cat <<EOF
-          <!-- pr-apk-comment -->
-          ## APK de prueba listo
-
-          **Descargar:** [$ARTIFACT_NAME.zip]($ARTIFACT_URL)
-
-          Instala \`$ARTIFACT_NAME-arm64-v8a-release.apk\` (el de \`armeabi-v7a\` es para
-          móviles antiguos de 32 bits). Va firmado con la misma clave que la Play
-          Store y se llama «Streamore PR$PR_NUMBER», así que se instala encima de la
-          app sin borrar tus datos.
-
-          Vuelve a comentar \`/apk\` para compilar los cambios nuevos; este comentario
-          se actualiza con el enlace más reciente.
-          EOF
-          )
-          # Reuse the previous comment instead of stacking one per build.
-          existing=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- pr-apk-comment -->"))) | .id' \
-            | head -n1)
-          if [ -n "$existing" ]; then
-            gh api -X PATCH "repos/$REPO/issues/comments/$existing" -f body="$body" --silent
-          else
-            gh api "repos/$REPO/issues/$PR_NUMBER/comments" -f body="$body" --silent
-          fi
+          JOB_STATUS: ${{ job.status }}
+          HEAD_REF: ${{ steps.pr.outputs.head_ref }}
+          HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+        with:
+          script: |
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const shortSha = (process.env.HEAD_SHA || '').slice(0, 7);
+            const body = process.env.JOB_STATUS === 'success'
+              ? `📱 PR APK ready: [download the artifact](${runUrl}) (\`streamore-pr${context.issue.number}-apk\`, one APK per ABI, signed like the release and labelled "Streamore PR${context.issue.number}"). Built from \`${process.env.HEAD_REF}\` at \`${shortSha}\`.`
+              : `❌ PR APK build failed for \`${process.env.HEAD_REF || 'this PR'}\`${shortSha ? ` at \`${shortSha}\`` : ''}. See the [workflow run](${runUrl}).`;
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });
