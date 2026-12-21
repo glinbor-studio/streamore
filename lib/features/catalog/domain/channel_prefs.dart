@@ -53,6 +53,23 @@ class ChannelPrefs {
     ].take(maxRecent).toList(),
   );
 
+  /// Copy with channel [id] taken out of the recent list.
+  ChannelPrefs withoutRecent(int id) => ChannelPrefs(
+    favorites: favorites,
+    recent: [
+      for (final r in recent)
+        if (r != id) r,
+    ],
+  );
+
+  /// Copy with [recent] as the recent list, capped like [withRecent].
+  ///
+  /// Used to undo a removal, restoring the list as it was.
+  ChannelPrefs withRecentList(List<int> recent) => ChannelPrefs(
+    favorites: favorites,
+    recent: recent.take(maxRecent).toList(),
+  );
+
   /// JSON form for storage.
   Map<String, Object?> toJson() => {'favorites': favorites, 'recent': recent};
 }

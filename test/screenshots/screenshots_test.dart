@@ -17,7 +17,9 @@ import 'package:streamora/app/library.dart';
 import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
+import 'package:streamora/features/catalog/data/prefs_channel_prefs_repository.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
+import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
 import 'package:streamora/features/library/data/prefs_library_repository.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/presentation/playback_error_banner.dart';
@@ -95,6 +97,13 @@ String _seededProgress() => jsonEncode([
   },
 ]);
 
+/// Recent channels from the demo catalog, so the live screen renders its
+/// «Vistos hace poco» row (and the remove button on its cards).
+String _seededChannelPrefs() => jsonEncode({
+  'favorites': <int>[],
+  'recent': [104, 100, 108, 112],
+});
+
 Future<void> _pump(
   WidgetTester tester,
   Size size,
@@ -110,6 +119,12 @@ Future<void> _pump(
       overrides: [
         if (library != null)
           libraryRepositoryProvider.overrideWithValue(library),
+        channelPrefsRepositoryProvider.overrideWithValue(
+          PrefsChannelPrefsRepository(
+            reader: () => Future.syncValue(_seededChannelPrefs()),
+            writer: (_) => Future.value(),
+          ),
+        ),
         progressRepositoryProvider.overrideWithValue(
           PrefsProgressRepository(
             reader: () => Future.syncValue(_seededProgress()),
@@ -189,6 +204,7 @@ void _suite(String platform, Size size, double dpr) {
 
     await tester.tap(find.byKey(const Key('nav-live')));
     await tester.pumpAndSettle();
+    expect(find.text('Vistos hace poco'), findsOneWidget);
     await _shot(tester, '$platform-6-live', dpr);
   });
 }
