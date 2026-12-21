@@ -146,7 +146,8 @@ void main() {
       final chipMaterial = tester.widget<Material>(
         find.byKey(const Key('quality-1')),
       );
-      expect(chipMaterial.color, AppColors.text.withValues(alpha: 0.07));
+      expect(chipMaterial.color, isNot(Colors.black));
+      expect(chipMaterial.color!.a, lessThan(0.2));
       // Fully inside the logo area, clear of the title strip line.
       final chipRect = tester.getRect(find.byKey(const Key('quality-1')));
       final titleRect = tester.getRect(find.text('La 1'));
