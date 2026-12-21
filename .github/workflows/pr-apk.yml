@@ -1,9 +1,9 @@
 name: PR APK
 
 # Builds the pull request as a release-signed APK when someone with write access
-# comments /apk on it, publishes it as a prerelease asset of a rolling per-PR tag
-# (tag pr-<number>, recreated on every /apk so it always carries the latest APK)
-# and answers on the PR with a direct download link to the .apk asset. The build mirrors the Android job of the Release workflow (same Flutter, JDK, signing and
+# comments /apk on it, publishes the APKs as assets of a per-PR prerelease
+# (tag pr-<number>, recreated on every /apk) and answers on the PR with a
+# direct download link to the .apk asset. The build mirrors the Android job of the Release workflow (same Flutter, JDK, signing and
 # TMDB dart-define), so the APK installs over the Play Store build and keeps its
 # data; the launcher label is "Streamore PR<number>" so it can be told apart.
 # Only collaborators can trigger it, and the PR must be open and come from this
@@ -15,7 +15,7 @@ on:
     types: [created]
 
 permissions:
-  contents: write
+  contents: write # create the pr-<number> prerelease and upload the APKs
   pull-requests: write
   issues: write
 
@@ -35,165 +35,212 @@ jobs:
     # An exact /apk comment from someone with write access, on a pull request.
     # The job itself then checks that the PR is open and its head branch belongs
     # to this repository before anything is checked out.
-    if: >-
+    if: >
       github.event.issue.pull_request != null &&
       github.event.comment.body == '/apk' &&
-      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
+        github.event.comment.author_association)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Resolve the pull request
         id: pr
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.issue.number }}
-        run: |
-          set -euo pipefail
-          pr="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}")"
-          state="$(jq -r .state <<<"$pr")"
-          head_repo="$(jq -r .head.repo.full_name <<<"$pr")"
-          if [ "$state" != "open" ] || [ "$head_repo" != "$GITHUB_REPOSITORY" ]; then
-            gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
-              -f body="🤖 \`/apk\` only builds open pull requests from this repository (state: \`${state}\`, head: \`${head_repo}\`)." \
-              >/dev/null
-            echo "Refusing to build PR #${PR_NUMBER}: state=${state}, head=${head_repo}." >&2
-            exit 1
-          fi
-          {
-            echo "head_ref=$(jq -r .head.ref <<<"$pr")"
-            echo "head_sha=$(jq -r .head.sha <<<"$pr")"
-          } >> "$GITHUB_OUTPUT"
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.issue.number,
+            });
+            if (pr.state !== 'open') {
+              core.setFailed(`La PR #${pr.number} no está abierta (${pr.state}).`);
+              return;
+            }
+            if (pr.head.repo.full_name !== `${context.repo.owner}/${context.repo.repo}`) {
+              core.setFailed(
+                'La rama de la PR no pertenece a este repositorio (fork); no se compila.',
+              );
+              return;
+            }
+            core.setOutput('number', String(pr.number));
+            core.setOutput('head_ref', pr.head.ref);
+            core.setOutput('head_sha', pr.head.sha);
 
-      - name: Acknowledge the request
-        env:
-          GH_TOKEN: ${{ github.token }}
-          COMMENT_ID: ${{ github.event.comment.id }}
-        run: |
-          gh api -X POST \
-            "repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}/reactions" \
-            -f content=eyes >/dev/null || true
-
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ steps.pr.outputs.head_sha }}
-          # Full history so the version derived below from `git rev-list --count`
-          # matches what a local build of the same commit produces.
-          fetch-depth: 0
-
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
-          java-version: '17'
-
-      - uses: subosito/flutter-action@v2
+          java-version: 17
+          cache: gradle
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           cache: true
 
-      - name: Cache Gradle
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-${{ runner.os }}-
-
-      - name: Configure release signing
+      - name: Label the build with the PR number
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: |
-          set -euo pipefail
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "ANDROID_KEYSTORE_BASE64 secret is not set." >&2
+          manifest=android/app/src/main/AndroidManifest.xml
+          grep -q 'android:label="Streamore"' "$manifest" || {
+            echo "::error::No se encuentra la etiqueta Streamore en $manifest"
             exit 1
-          fi
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
-          cat > android/key.properties <<EOF
-          storeFile=upload-keystore.jks
-          storePassword=$STORE_PASSWORD
-          keyAlias=$KEY_ALIAS
-          keyPassword=$KEY_PASSWORD
-          EOF
+          }
+          sed -i "s/android:label=\"Streamore\"/android:label=\"Streamore PR${PR_NUMBER}\"/" "$manifest"
+          grep -Fq "android:label=\"Streamore PR${PR_NUMBER}\"" "$manifest"
 
-      - name: Label the build as a PR build
+      - name: Restore the signing key
         env:
-          PR_NUMBER: ${{ github.event.issue.number }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          set -euo pipefail
-          # The label comes from the manifest placeholder; see
-          # android/app/build.gradle.kts.
-          echo "STREAMORE_APP_LABEL=Streamore PR${PR_NUMBER}" >> "$GITHUB_ENV"
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build the APK
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            test -n "${!name}" || { echo "::error::Falta el secreto $name"; exit 1; }
+          done
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+          {
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyPassword=$ANDROID_KEY_PASSWORD"
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "storeFile=release.jks"
+          } > android/key.properties
+      - run: flutter pub get
+      # TMDB_READ_TOKEN turns on the "Tendencias" rail and search, same as the
+      # Release workflow; without it the app still builds but shows no rows.
+      - run: flutter build apk --release --split-per-abi --dart-define=TMDB_READ_TOKEN=$TMDB_READ_TOKEN
         env:
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+
+      - name: Verify the APKs and name them
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          HEAD_REF: ${{ steps.pr.outputs.head_ref }}
         run: |
           set -euo pipefail
-          commit_count="$(git rev-list --count HEAD)"
-          flutter build apk --release --dart-define=TMDB_API_KEY="$TMDB_API_KEY" --build-number="$commit_count"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          out=build/app/outputs/flutter-apk
+          slug="$(printf '%s' "$HEAD_REF" | tr -c 'A-Za-z0-9._-' '-' | sed 's/^-*//; s/-*$//')"
+          test -n "$slug" || slug=pr
+          for pair in "arm64-v8a:arm64" "armeabi-v7a:armv7"; do
+            abi=${pair%%:*}
+            suffix=${pair##*:}
+            apk="$out/app-$abi-release.apk"
+            test -f "$apk"
+            # Every signer on the APK must equal the expected one
+            # (a single unique digest, so a second signer would fail the
+            # comparison). apksigner prints every certificate on newer
+            # build-tools versions and only the first on older ones; the
+            # grep keeps the SHA-256 line (the first one, with --verbose).
+            digests=$("$APKSIGNER" verify --print-certs --verbose "$apk" 2>/dev/null | grep 'certificate SHA-256 digest:' | grep -oE '[0-9a-fA-F]{64}' | sort -u)
+            echo "$apk certificate SHA-256: $digests"
+            if [ "$digests" != "$EXPECTED_CERT_SHA256" ]; then
+              echo "::error::APK $abi is not signed with the expected release certificate."
+              exit 1
+            fi
+            mv "$apk" "$out/streamore-pr${PR_NUMBER}-${slug}-${suffix}.apk"
+          done
+          echo "SLUG=$slug" >> "$GITHUB_ENV"
+          ls -l "$out"/streamore-pr*.apk
 
-      - name: Verify the APK signature
-        id: apk
-        run: |
-          set -euo pipefail
-          apk=build/app/outputs/flutter-apk/app-release.apk
-          test -f "$apk"
-          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
-          if [ -z "$apksigner" ]; then
-            echo "apksigner not found under $ANDROID_HOME/build-tools" >&2
-            exit 1
-          fi
-          certs="$("$apksigner" verify --print-certs "$apk")"
-          echo "$certs"
-          actual="$(printf '%s\n' "$certs" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 | tr -d '[:space:]')"
-          if [ "$actual" != "$EXPECTED_CERT_SHA256" ]; then
-            echo "APK signing certificate mismatch: got ${actual:-<none>}, expected $EXPECTED_CERT_SHA256" >&2
-            exit 1
-          fi
-          echo "path=$apk" >> "$GITHUB_OUTPUT"
-
-      - name: Publish the APK as a prerelease asset
+      # Publish as release assets so the PR comment can link straight to the
+      # .apk file: one tap downloads it, no Actions artifact ZIP in between.
+      # The pr-<number> prerelease is recreated on every /apk, so the tag
+      # always points at the tested commit and only the latest APKs remain.
+      - name: Publish the APKs as a prerelease
         id: publish
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.issue.number }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
           HEAD_REF: ${{ steps.pr.outputs.head_ref }}
           HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
-          APK_PATH: ${{ steps.apk.outputs.path }}
         run: |
           set -euo pipefail
+          out=build/app/outputs/flutter-apk
+          arm64="$out/streamore-pr${PR_NUMBER}-${SLUG}-arm64.apk"
+          armv7="$out/streamore-pr${PR_NUMBER}-${SLUG}-armv7.apk"
+          test -f "$arm64"
+          test -f "$armv7"
           tag="pr-${PR_NUMBER}"
-          asset="streamore-pr${PR_NUMBER}.apk"
-          cp "$APK_PATH" "$asset"
-          # The tag is a rolling pointer to the latest /apk build of this PR:
-          # drop the previous prerelease (and its tag) so the download URL
-          # below always serves the APK built from the current head.
-          gh release delete "$tag" --yes --cleanup-tag || true
-          gh release create "$tag" "$asset" \
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" "$arm64" "$armv7" \
             --prerelease \
             --target "$HEAD_SHA" \
-            --title "Streamore PR #${PR_NUMBER}" \
-            --notes "APK built from \`${HEAD_REF}\` at ${HEAD_SHA} by the \`/apk\` workflow. Not a release: this prerelease is recreated on every \`/apk\` comment."
-          echo "url=https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/${asset}" >> "$GITHUB_OUTPUT"
+            --title "Streamore PR${PR_NUMBER}" \
+            --notes "APK de prueba de la PR #${PR_NUMBER} (rama \`${HEAD_REF}\`, commit \`${HEAD_SHA}\`). Firmado como la Release; se instala encima de la versión normal conservando los datos y se ve como **Streamore PR${PR_NUMBER}**. Comenta \`/apk\` en la PR para compilar una versión nueva."
+          base="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${tag}"
+          echo "arm64_url=${base}/$(basename "$arm64")" >> "$GITHUB_OUTPUT"
+          echo "armv7_url=${base}/$(basename "$armv7")" >> "$GITHUB_OUTPUT"
+          echo "release_url=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${tag}" >> "$GITHUB_OUTPUT"
 
-      - name: Comment the download link on the PR
+      - name: Report the result on the PR
+        if: always() && steps.pr.outputs.number != ''
+        uses: actions/github-script@v9
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.issue.number }}
           HEAD_REF: ${{ steps.pr.outputs.head_ref }}
           HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
-          APK_URL: ${{ steps.publish.outputs.url }}
-        run: |
-          set -euo pipefail
-          gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
-            -f body="📱 **APK listo** — [Descargar streamore-pr${PR_NUMBER}.apk](${APK_URL})
-
-          Construido desde \`${HEAD_REF}\` en ${HEAD_SHA}. Se instala encima de la versión de Play Store conservando los datos; la etiqueta es «Streamore PR${PR_NUMBER}»." \
-            >/dev/null
+          JOB_STATUS: ${{ job.status }}
+          APK_ARM64_URL: ${{ steps.publish.outputs.arm64_url }}
+          APK_ARMV7_URL: ${{ steps.publish.outputs.armv7_url }}
+          RELEASE_URL: ${{ steps.publish.outputs.release_url }}
+        with:
+          script: |
+            const prNumber = Number(${{ steps.pr.outputs.number }});
+            const marker = '<!-- pr-apk-result -->';
+            const runUrl =
+              `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}` +
+              `/actions/runs/${context.runId}`;
+            const badge =
+              'https://img.shields.io/badge/' +
+              `Descargar_APK_PR_${prNumber}` +
+              '-2ea44f?style=for-the-badge&logo=android&logoColor=white';
+            const body =
+              process.env.JOB_STATUS === 'success'
+                ? [
+                    marker,
+                    `📱 **APK de la PR #${prNumber} listo**`,
+                    '',
+                    `[![Descargar APK PR ${prNumber}](${badge})](${process.env.APK_ARM64_URL})`,
+                    '',
+                    'Toca el botón y se descarga el APK directamente (arm64, el de ' +
+                      'casi cualquier móvil actual). ' +
+                      `[Versión armv7](${process.env.APK_ARMV7_URL}) · ` +
+                      `[Release de la PR](${process.env.RELEASE_URL}). ` +
+                      'Se instala encima de la versión normal conservando tus datos ' +
+                      `y se ve como **Streamore PR${prNumber}**. ` +
+                      'Comenta `/apk` otra vez para compilar una versión nueva.',
+                    '',
+                    `Rama \`${process.env.HEAD_REF}\` en \`${process.env.HEAD_SHA.slice(0, 7)}\` · [Ejecución](${runUrl})`,
+                  ].join('\n')
+                : [
+                    marker,
+                    `❌ **La compilación del APK de la PR #${prNumber} ha fallado.**`,
+                    '',
+                    `Revisa el [registro de la ejecución](${runUrl}) y comenta \`/apk\` para reintentarlo.`,
+                  ].join('\n');
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              per_page: 100,
+            });
+            const previous = comments.find((comment) => comment.body?.startsWith(marker));
+            if (previous) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: previous.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                body,
+              });
+            }
