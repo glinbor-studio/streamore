@@ -746,7 +746,7 @@ class _QualityChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(10);
     final content = Padding(
-      padding: EdgeInsets.fromLTRB(8, 4, onTap == null ? 8 : 4, 4),
+      padding: EdgeInsets.fromLTRB(8, 3, onTap == null ? 8 : 4, 3),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
