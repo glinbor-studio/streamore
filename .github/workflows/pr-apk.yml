@@ -23,8 +23,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  FLUTTER_VERSION: '3.47.2'
-  EXPECTED_CERT_SHA256: c2137f9df2cddfb1a8fdbac9b3edfdbf09c4a09ecfc7a8b8d0de6a6a0c7f25ce
+  # Public SHA-256 fingerprint of the release signing certificate, copied from
+  # release.yml. Changing the signing key requires changing this value there
+  # and here (intended).
+  EXPECTED_CERT_SHA256: c2138dc8bc2a5e929e12991e6e8e0b7130d879c85a4fc6dbcd0916c8e24b32aa
 
 jobs:
   apk:
@@ -71,9 +73,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
           cache: true
 
       - name: Label the build with the PR number
@@ -106,36 +109,42 @@ jobs:
             echo "storeFile=release.jks"
           } > android/key.properties
       - run: flutter pub get
-      # Same TMDB define as the release build, or the home screen ships empty.
-      - run: >-
-          flutter build apk --release --split-per-abi
-          --dart-define=TMDB_ACCESS_TOKEN=${TMDB_ACCESS_TOKEN}
+      # TMDB_READ_TOKEN turns on the "Tendencias" rail and search, same as the
+      # Release workflow; without it the app still builds but shows no rows.
+      - run: flutter build apk --release --split-per-abi --dart-define=TMDB_READ_TOKEN=$TMDB_READ_TOKEN
         env:
-          TMDB_ACCESS_TOKEN: ${{ secrets.TMDB_ACCESS_TOKEN }}
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
 
       - name: Verify the APKs and name them
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           HEAD_REF: ${{ steps.pr.outputs.head_ref }}
         run: |
-          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          set -euo pipefail
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           out=build/app/outputs/flutter-apk
           slug="$(printf '%s' "$HEAD_REF" | tr -c 'A-Za-z0-9._-' '-' | sed 's/^-*//; s/-*$//')"
           test -n "$slug" || slug=pr
-          for pair in arm64-v8a:arm64 armeabi-v7a:armv7; do
-            abi="${pair%%:*}"
-            suffix="${pair##*:}"
+          for pair in "arm64-v8a:arm64" "armeabi-v7a:armv7"; do
+            abi=${pair%%:*}
+            suffix=${pair##*:}
             apk="$out/app-$abi-release.apk"
-            test -f "$apk" || { echo "::error::Falta $apk"; exit 1; }
-            digests="$("$apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | tr -d ' :')"
-            test "$digests" = "$EXPECTED_CERT_SHA256" || {
-              echo "::error::$apk está firmado con $digests y no con la clave de release"
+            test -f "$apk"
+            # Every signer on the APK must equal the expected one
+            # (a single unique digest, so a second signer would fail the
+            # comparison). apksigner prints every certificate on newer
+            # build-tools versions and only the first on older ones; the
+            # grep keeps the SHA-256 line (the first one, with --verbose).
+            digests=$("$APKSIGNER" verify --print-certs --verbose "$apk" 2>/dev/null | grep 'certificate SHA-256 digest:' | grep -oE '[0-9a-fA-F]{64}' | sort -u)
+            echo "$apk certificate SHA-256: $digests"
+            if [ "$digests" != "$EXPECTED_CERT_SHA256" ]; then
+              echo "::error::APK $abi is not signed with the expected release certificate."
               exit 1
-            }
+            fi
             mv "$apk" "$out/streamore-pr${PR_NUMBER}-${slug}-${suffix}.apk"
           done
           echo "SLUG=$slug" >> "$GITHUB_ENV"
-          ls -l "$out"/*.apk
+          ls -l "$out"/streamore-pr*.apk
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -162,20 +171,21 @@ jobs:
               process.env.JOB_STATUS === 'success'
                 ? [
                     marker,
-                    `📱 **APK de la PR #${prNumber} listo** desde \`${process.env.HEAD_REF}\` en \`${process.env.HEAD_SHA}\`.`,
+                    `📱 **APK de la PR #${prNumber} listo** — [descargar el artefacto](${runUrl}) (caduca en 14 días).`,
                     '',
-                    `Descarga: [artefacto \`streamore-pr${prNumber}-apk\` de esta ejecución](${runUrl}) ` +
-                      `(\`streamore-pr${prNumber}-${process.env.SLUG}-arm64.apk\` para la mayoría de móviles, ` +
-                      `\`streamore-pr${prNumber}-${process.env.SLUG}-armv7.apk\` para los antiguos).`,
+                    'Descarga el ZIP, descomprímelo e instala el APK de tu arquitectura ' +
+                      '(normalmente `app-arm64-v8a-release.apk`). ' +
+                      'Se instala encima de la versión normal conservando tus datos ' +
+                      'y se ve como **Streamore PR${prNumber}**. ' +
+                      'Comenta `/apk` otra vez para compilar una versión nueva.',
                     '',
-                    'Se instala encima de la versión normal conservando tus datos y se ve como **Streamore PR${prNumber}**. ' +
-                      'Comenta `/apk` otra vez para recompilar tras nuevos cambios.',
+                    `Rama \`${process.env.HEAD_REF}\` en \`${process.env.HEAD_SHA.slice(0, 7)}\` · [Ejecución](${runUrl})`,
                   ].join('\n')
                 : [
                     marker,
-                    `❌ **No se pudo compilar el APK de la PR #${prNumber}** desde \`${process.env.HEAD_REF}\`.`,
+                    `❌ **La compilación del APK de la PR #${prNumber} ha fallado.**`,
                     '',
-                    `Detalle: [ejecución del workflow](${runUrl}). Comenta \`/apk\` para reintentarlo.`,
+                    `Revisa el [registro de la ejecución](${runUrl}) y comenta \`/apk\` para reintentarlo.`,
                   ].join('\n');
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner: context.repo.owner,
