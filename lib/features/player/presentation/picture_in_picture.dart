@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Talks to the Android picture-in-picture support in `MainActivity`.
@@ -71,7 +70,7 @@ class PictureInPictureChannel {
   /// handlers to stop listening.
   void setHandlers({
     void Function(bool inPictureInPicture)? onModeChanged,
-    VoidCallback? onPlayPause,
+    void Function()? onPlayPause,
   }) {
     if (onModeChanged == null && onPlayPause == null) {
       _channel.setMethodCallHandler(null);
