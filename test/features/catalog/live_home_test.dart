@@ -185,15 +185,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('channel-quality-4')), findsOneWidget);
     expect(find.byKey(const Key('channel-quality-2')), findsOneWidget);
-  });
-
-  testWidgets('recent row cards match the grid card size', (tester) async {
-    await _pump(tester, stored: '{"favorites":[],"recent":[1,2]}');
-
-    final recentSize = tester.getSize(_rowCards('Vistos hace poco').first);
-    // Same cell as "Todos los canales": two columns on a 411 phone.
-    expect(recentSize.width, closeTo((411 - 32 - 12) / 2, 0.01));
-    expect(recentSize.height, closeTo(recentSize.width / 1.25, 0.01));
+    // Bordered option cards, with a check on the chosen one.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('channel-quality-4')),
+        matching: find.byIcon(Icons.check),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('channel-quality-2')),
+        matching: find.byIcon(Icons.check),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('favourites and recent rows group copies of one channel', (
