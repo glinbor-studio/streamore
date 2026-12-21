@@ -47,7 +47,7 @@ class ChannelPrefs {
   bool isFavoriteGroup(List<int> ids) => ids.any(favorites.contains);
 
   /// Copy with the channel group [ids] starred, or unstarred when any
-  /// copy already was. Starring stores [ids.first] (the best copy), so
+  /// copy already was. Starring stores the first id (the best copy), so
   /// the favourite belongs to the channel, not to one copy.
   ChannelPrefs toggleFavoriteGroup(List<int> ids) => ChannelPrefs(
     favorites: isFavoriteGroup(ids)

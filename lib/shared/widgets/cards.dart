@@ -753,6 +753,7 @@ class _QualityChip extends StatelessWidget {
       child: InkWell(
         key: chipKey,
         onTap: onTap,
+        onLongPress: onTap,
         borderRadius: BorderRadius.circular(999),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
