@@ -82,26 +82,26 @@ class PosterCard extends StatelessWidget {
                             child: _Badge(label: badge!),
                           ),
                         if (progress != null)
-                          // Says that a tap resumes playback right away;
-                          // kept in a corner so it never hides the title.
-                          const Positioned(
+                          // Says that a tap resumes playback right away.
+                          // Centered and translucent: the whole card is
+                          // tappable, so the mark must not look like the
+                          // only place to tap.
+                          const Center(
                             key: Key('resume-mark'),
-                            right: 8,
-                            bottom: 14,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: Color(0x99000000),
+                                color: Color(0x73000000),
                                 shape: BoxShape.circle,
                                 border: Border.fromBorderSide(
                                   BorderSide(color: Colors.white70, width: 1.5),
                                 ),
                               ),
                               child: Padding(
-                                padding: EdgeInsets.all(4),
+                                padding: EdgeInsets.all(10),
                                 child: Icon(
                                   Icons.play_arrow_rounded,
                                   color: Colors.white,
-                                  size: 22,
+                                  size: 36,
                                 ),
                               ),
                             ),
@@ -632,16 +632,14 @@ class ChannelCard extends StatelessWidget {
       children: [
         Positioned.fill(child: card),
         if (badge case final label?)
-          Positioned(
-            top: 8,
-            // The X owns the top-left corner when present.
-            left: remove == null ? 8 : 48,
-            child: _Badge(label: label),
-          ),
+          Positioned(top: 8, left: 8, child: _Badge(label: label)),
+        // Like everywhere else, the X owns the top-right corner. On a
+        // removable card the star moves to the top-left, below the
+        // quality badge when there is one.
         if (remove != null)
           Positioned(
             top: 0,
-            left: 0,
+            right: 0,
             child: _RemoveButton(
               onRemove: remove,
               buttonKey: removeKey ?? const Key('channel-remove'),
@@ -650,8 +648,9 @@ class ChannelCard extends StatelessWidget {
           ),
         if (toggle != null)
           Positioned(
-            top: 0,
-            right: 0,
+            top: remove != null && badge != null ? 28 : 0,
+            left: remove != null ? 0 : null,
+            right: remove != null ? null : 0,
             child: IconButton(
               key: favoriteKey,
               tooltip: isFavorite
