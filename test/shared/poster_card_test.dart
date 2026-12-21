@@ -35,29 +35,23 @@ void main() {
     expect(subtitle - cardLeft, greaterThanOrEqualTo(4));
   });
 
-  for (final (progress, shown) in [(0.4, true), (null, false)]) {
-    testWidgets('a resume play mark shows only with progress ($progress)', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark(),
-          home: Scaffold(
-            body: Center(
-              child: PosterCard(
-                title: 'Sintel',
-                progress: progress,
-                onTap: () {},
-              ),
-            ),
+  testWidgets('no play mark on a resume poster, only the progress bar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: Center(
+            child: PosterCard(title: 'Sintel', progress: 0.4, onTap: () {}),
           ),
         ),
-      );
+      ),
+    );
 
-      expect(
-        find.byKey(const Key('resume-mark')),
-        shown ? findsOneWidget : findsNothing,
-      );
-    });
-  }
+    // The whole card resumes playback, so no play button is drawn.
+    expect(find.byKey(const Key('resume-mark')), findsNothing);
+    expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+  });
 }
