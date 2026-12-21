@@ -139,8 +139,18 @@ void main() {
 
       final chip = tester.getCenter(find.byKey(const Key('quality-1')));
       final star = tester.getCenter(find.byKey(const Key('favorite-1')));
-      expect(find.text('Full HD ▾'), findsOneWidget);
-      expect(find.text('Full HD'), findsNothing);
+      expect(find.text('Full HD'), findsOneWidget);
+      expect(find.byIcon(Icons.expand_more), findsOneWidget);
+      // Selector aesthetic, like the "Categorías" picker: translucent
+      // light fill, never a black pill.
+      final chipMaterial = tester.widget<Material>(
+        find.byKey(const Key('quality-1')),
+      );
+      expect(chipMaterial.color, AppColors.text.withValues(alpha: 0.07));
+      // Fully inside the logo area, clear of the title strip line.
+      final chipRect = tester.getRect(find.byKey(const Key('quality-1')));
+      final titleRect = tester.getRect(find.text('La 1'));
+      expect(chipRect.bottom, lessThan(titleRect.top));
       final chipSize = tester.getSize(find.byKey(const Key('quality-1')));
       expect(chipSize.height, lessThan(24));
       expect(chipSize.width, lessThan(120));

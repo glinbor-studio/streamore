@@ -611,9 +611,8 @@ class ChannelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final toggle = onToggleFavorite;
     final remove = onRemove;
-    final qualityTap = onQualityTap;
     final card = _buildCard();
-    if (toggle == null && remove == null && qualityLabel == null) {
+    if (toggle == null && remove == null) {
       return card;
     }
     return Stack(
@@ -630,18 +629,6 @@ class ChannelCard extends StatelessWidget {
               onRemove: remove,
               buttonKey: removeKey ?? const Key('channel-remove'),
               tooltip: 'Quitar de Vistos hace poco',
-            ),
-          ),
-        // The quality chip owns the bottom-right corner, above the
-        // title strip, and opens the copy picker without playing.
-        if (qualityLabel != null)
-          Positioned(
-            right: 6,
-            bottom: 44,
-            child: _QualityChip(
-              label: qualityLabel!,
-              chipKey: qualityKey ?? const Key('channel-quality'),
-              onTap: qualityTap,
             ),
           ),
         if (toggle != null)
@@ -667,6 +654,7 @@ class ChannelCard extends StatelessWidget {
   Widget _buildCard() {
     final logo = logoUrl;
     final hasLogo = logo != null && logo.isNotEmpty;
+    final qualityTap = onQualityTap;
     return HoverLift(
       borderRadius: 16,
       child: Card(
@@ -681,8 +669,11 @@ class ChannelCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: hasLogo
-                      ? ColoredBox(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (hasLogo)
+                        ColoredBox(
                           key: const Key('channel-logo-surface'),
                           color: AppColors.surfaceHigh,
                           child: Padding(
@@ -695,19 +686,31 @@ class ChannelCard extends StatelessWidget {
                             ),
                           ),
                         )
-                      : Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Artwork(title: title, showTitle: false),
-                            Center(
-                              child: Icon(
-                                Icons.live_tv,
-                                color: AppColors.text.withValues(alpha: 0.7),
-                                size: 32,
-                              ),
-                            ),
-                          ],
+                      else ...[
+                        Artwork(title: title, showTitle: false),
+                        Center(
+                          child: Icon(
+                            Icons.live_tv,
+                            color: AppColors.text.withValues(alpha: 0.7),
+                            size: 32,
+                          ),
                         ),
+                      ],
+                      // Inside the logo area, clear of the line above
+                      // the title strip, even on small recent cards.
+                      if (qualityLabel != null)
+                        Positioned(
+                          right: 8,
+                          bottom: 8,
+                          child: _QualityChip(
+                            label: qualityLabel!,
+                            chipKey:
+                                qualityKey ?? const Key('channel-quality'),
+                            onTap: qualityTap,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.all(10),
@@ -727,9 +730,11 @@ class ChannelCard extends StatelessWidget {
   }
 }
 
-/// Compact quality chip ("Full HD ▾") in the bottom-right corner.
-/// Tappable only when there are copies to pick from; sized to stay
-/// clear of the logo even on the small recent-row cards.
+/// Compact quality selector in the bottom-right of the logo area.
+///
+/// Follows the app's selector aesthetic (the "Categorías" picker):
+/// translucent light fill, soft border, semibold text and an
+/// expand-more icon. Tappable only when there are copies to pick.
 class _QualityChip extends StatelessWidget {
   const new({required this.label, required this.chipKey, this.onTap});
 
@@ -739,36 +744,38 @@ class _QualityChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final chip = Container(
+    final radius = BorderRadius.circular(10);
+    final content = Padding(
+      padding: EdgeInsets.fromLTRB(8, 4, onTap == null ? 8 : 4, 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.text,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (onTap != null)
+            const Icon(Icons.expand_more, size: 14, color: AppColors.text),
+        ],
+      ),
+    );
+    final chip = Material(
       key: chipKey,
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white24),
+      color: AppColors.text.withValues(alpha: 0.07),
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: AppColors.text.withValues(alpha: 0.12)),
       ),
-      child: Text(
-        onTap == null ? label : '$label \u25be',
-        style: const TextStyle(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.2,
-        ),
-      ),
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? content
+          : InkWell(onTap: onTap, onLongPress: onTap, child: content),
     );
     if (onTap == null) return chip;
-    return Tooltip(
-      message: 'Elegir calidad',
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(999),
-        child: InkWell(
-          onTap: onTap,
-          onLongPress: onTap,
-          borderRadius: BorderRadius.circular(999),
-          child: chip,
-        ),
-      ),
-    );
+    return Tooltip(message: 'Elegir calidad', child: chip);
   }
 }
