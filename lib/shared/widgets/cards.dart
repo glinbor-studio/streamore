@@ -564,11 +564,25 @@ class ChannelCard extends StatelessWidget {
     this.onRemove,
     this.removeKey,
     this.onLongPress,
+    this.qualityLabel,
+    this.onQualityTap,
+    this.qualityKey,
     super.key,
   });
 
   /// Called on a long press (or right click), e.g. to pick a quality.
   final VoidCallback? onLongPress;
+
+  /// Current quality shown on the bottom-right chip, e.g. "Full HD".
+  /// The chip only appears when [onQualityTap] is also given, i.e. when
+  /// the channel has more than one copy to pick from.
+  final String? qualityLabel;
+
+  /// Opens the quality/copy picker; no chip when null.
+  final VoidCallback? onQualityTap;
+
+  /// Key of the quality chip, for tests.
+  final Key? qualityKey;
 
   /// Channel name.
   final String title;
@@ -601,8 +615,14 @@ class ChannelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final toggle = onToggleFavorite;
     final remove = onRemove;
+    final qualityTap = onQualityTap;
     final card = _buildCard();
-    if (toggle == null && badge == null && remove == null) return card;
+    if (toggle == null &&
+        badge == null &&
+        remove == null &&
+        qualityTap == null) {
+      return card;
+    }
     return Stack(
       children: [
         Positioned.fill(child: card),
@@ -619,6 +639,18 @@ class ChannelCard extends StatelessWidget {
               onRemove: remove,
               buttonKey: removeKey ?? const Key('channel-remove'),
               tooltip: 'Quitar de Vistos hace poco',
+            ),
+          ),
+        // The quality chip owns the bottom-right corner, above the
+        // title strip, and opens the copy picker without playing.
+        if (qualityTap != null && qualityLabel != null)
+          Positioned(
+            right: 8,
+            bottom: 46,
+            child: _QualityChip(
+              label: qualityLabel!,
+              chipKey: qualityKey ?? const Key('channel-quality'),
+              onTap: qualityTap,
             ),
           ),
         if (toggle != null)
@@ -702,4 +734,42 @@ class ChannelCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tappable quality chip ("Full HD ▾") that opens the copy picker.
+class _QualityChip extends StatelessWidget {
+  const new({required this.label, required this.chipKey, required this.onTap});
+
+  final String label;
+  final Key chipKey;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: 'Elegir calidad',
+    child: Material(
+      color: Colors.black.withValues(alpha: 0.72),
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        key: chipKey,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Colors.white24),
+          ),
+          child: Text(
+            '$label \u25be',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.2,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

@@ -119,6 +119,47 @@ void main() {
       },
     );
 
+    testWidgets(
+      'quality chip sits bottom-right and taps separately',
+      (tester) async {
+        var taps = 0;
+        var qualityTaps = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.dark(),
+            home: Scaffold(
+              body: SizedBox(
+                width: 200,
+                height: 200,
+                child: ChannelCard(
+                  title: 'La 1',
+                  badge: 'Full HD',
+                  qualityLabel: 'Full HD',
+                  qualityKey: const Key('quality-1'),
+                  onQualityTap: () => qualityTaps++,
+                  favoriteKey: const Key('favorite-1'),
+                  onToggleFavorite: () {},
+                  onTap: () => taps++,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final chip = tester.getCenter(find.byKey(const Key('quality-1')));
+        final star = tester.getCenter(find.byKey(const Key('favorite-1')));
+        expect(find.text('Full HD ▾'), findsOneWidget);
+        expect(chip.dx, greaterThan(120));
+        expect(chip.dy, greaterThan(120));
+        expect(star.dx, lessThan(50));
+
+        await tester.tap(find.byKey(const Key('quality-1')));
+        await tester.pump();
+        expect(qualityTaps, 1);
+        expect(taps, 0);
+      },
+    );
+
     testWidgets('calls onTap', (tester) async {
       var taps = 0;
       await tester.pumpWidget(_card(onTap: () => taps++));

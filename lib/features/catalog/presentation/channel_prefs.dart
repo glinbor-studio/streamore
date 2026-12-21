@@ -28,6 +28,10 @@ class ChannelPrefsNotifier extends AsyncNotifier<ChannelPrefs> {
   Future<void> toggleFavorite(int id) =>
       _update((prefs) => prefs.toggleFavorite(id));
 
+  /// Stars or unstars the channel group [ids] as one channel.
+  Future<void> toggleFavoriteGroup(List<int> ids) =>
+      _update((prefs) => prefs.toggleFavoriteGroup(ids));
+
   /// Takes channel [id] out of the recent list.
   Future<void> removeRecent(int id) =>
       _update((prefs) => prefs.withoutRecent(id));
@@ -38,6 +42,14 @@ class ChannelPrefsNotifier extends AsyncNotifier<ChannelPrefs> {
 
   /// Records channel [id] as just watched.
   Future<void> markWatched(int id) => _update((prefs) => prefs.withRecent(id));
+
+  /// Records copy [id] of group [ids] as just watched, once per channel.
+  Future<void> markWatchedGroup(int id, List<int> ids) =>
+      _update((prefs) => prefs.withRecentGroup(id, ids));
+
+  /// Takes every copy in [ids] out of the recent list.
+  Future<void> removeRecentGroup(List<int> ids) =>
+      _update((prefs) => prefs.withoutRecentGroup(ids));
 
   Future<void> _update(ChannelPrefs Function(ChannelPrefs) change) async {
     final next = change(state.value ?? await future);

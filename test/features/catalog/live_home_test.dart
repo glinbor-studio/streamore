@@ -174,6 +174,49 @@ void main() {
     expect(find.byKey(const Key('channel-quality-2')), findsOneWidget);
   });
 
+  testWidgets('quality chip opens the copy picker', (tester) async {
+    _extra = [LiveChannel(id: 4, title: 'Gol TV HD 1080', categoryId: 2)];
+    addTearDown(() => _extra = const []);
+    await _pump(tester);
+
+    expect(find.byKey(const Key('quality-4')), findsOneWidget);
+    expect(find.text('Full HD ▾'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('quality-4')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('channel-quality-4')), findsOneWidget);
+    expect(find.byKey(const Key('channel-quality-2')), findsOneWidget);
+  });
+
+  testWidgets('favourites and recent rows group copies of one channel', (
+    tester,
+  ) async {
+    _extra = [LiveChannel(id: 4, title: 'Gol TV HD 1080', categoryId: 2)];
+    addTearDown(() => _extra = const []);
+    await _pump(tester, stored: '{"favorites":[2,4],"recent":[2,4,1]}');
+
+    expect(_rowCards('Favoritos'), findsOneWidget);
+    expect(
+      tester.widget<ChannelCard>(_rowCards('Favoritos')).isFavorite,
+      isTrue,
+    );
+    expect(
+      tester
+          .widgetList<ChannelCard>(_rowCards('Vistos hace poco'))
+          .map((c) => c.title),
+      ['Gol TV', 'Canal 24'],
+    );
+
+    await tester.tap(find.byKey(const Key('recent-remove-4')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widgetList<ChannelCard>(_rowCards('Vistos hace poco'))
+          .map((c) => c.title),
+      ['Canal 24'],
+    );
+    expect(_written, '{"favorites":[2,4],"recent":[1]}');
+  });
+
   testWidgets('the X in the recent row removes and persists the channel', (
     tester,
   ) async {
