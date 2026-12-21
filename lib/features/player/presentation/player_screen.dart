@@ -111,9 +111,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (_pipAvailable) {
-      _pip.setModeChangedHandler((inPip) {
-        if (mounted) setState(() => _inPip = inPip);
-      });
+      _pip.setHandlers(
+        onModeChanged: (inPip) {
+          if (mounted) setState(() => _inPip = inPip);
+        },
+        // The centred button in the floating window.
+        onPlayPause: () => unawaited(_player.playOrPause()),
+      );
     }
     unawaited(PlayerOrientation.enter());
     if (!_isDesktop) unawaited(_loadGestureStart());
@@ -138,19 +142,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           // Rebuild so the system back button floats a playing video
           // and leaves the player when paused.
           if (mounted) setState(() {});
-          _syncPipAutoEnter();
+          _syncPip();
         }),
       )
       ..add(
         _player.stream.width.listen((w) {
           _videoWidth = w;
-          _syncPipAutoEnter();
+          _syncPip();
         }),
       )
       ..add(
         _player.stream.height.listen((h) {
           _videoHeight = h;
-          _syncPipAutoEnter();
+          _syncPip();
         }),
       )
       ..add(
@@ -436,7 +440,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   @override
   void dispose() {
     if (_pipAvailable) {
-      _pip.setModeChangedHandler(null);
+      _pip.setHandlers();
       unawaited(_pip.setAutoEnter(enabled: false, aspectRatio: _pipAspect));
     }
     WidgetsBinding.instance.removeObserver(this);
@@ -460,15 +464,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   double get _pipAspect =>
       pipAspectRatio(width: _videoWidth, height: _videoHeight);
 
-  void _syncPipAutoEnter() {
+  void _syncPip() {
     if (!_pipAvailable) return;
     unawaited(
       _pip.setAutoEnter(enabled: _playing && !_failed, aspectRatio: _pipAspect),
     );
+    // The centred pause/play button follows the playback state.
+    unawaited(_pip.setPlaying(playing: _playing, aspectRatio: _pipAspect));
   }
 
   Future<void> _enterPip() async {
-    final entered = await _pip.enter(aspectRatio: _pipAspect);
+    final entered = await _pip.enter(aspectRatio: _pipAspect, playing: _playing);
     if (!entered && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -575,7 +581,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         // System back while playing floats the video; if the device
         // cannot, fall back to leaving the player.
         unawaited(
-          _pip.enter(aspectRatio: _pipAspect).then((entered) {
+          _pip.enter(aspectRatio: _pipAspect, playing: _playing).then((entered) {
             if (!entered && mounted) _exitPlayer();
           }),
         );
