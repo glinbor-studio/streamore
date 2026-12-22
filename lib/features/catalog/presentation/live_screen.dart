@@ -84,13 +84,34 @@ class _LiveContent extends ConsumerWidget {
     final favorites = pickGroups(prefs.favorites);
     final recent = pickGroups(prefs.recent);
 
-    void watch(LiveChannel c, List<LiveChannel> copies) {
+    void markWatched(LiveChannel c) {
+      final group = groupById[c.id];
       unawaited(
         prefsNotifier.markWatchedGroup(c.id, [
-          for (final copy in copies) copy.id,
+          for (final copy in group?.copies ?? [c]) copy.id,
         ]),
       );
-      play(context, liveTarget(ref.read(catalogRepositoryProvider), c));
+    }
+
+    // Zapping walks the list the card sits in, in visible order; the
+    // picked copy stands in for its group in that list.
+    void watch(
+      LiveChannel c,
+      List<CopyGroup<LiveChannel>> source,
+    ) {
+      markWatched(c);
+      play(
+        context,
+        liveTarget(
+          ref.read(catalogRepositoryProvider),
+          c,
+          channels: [
+            for (final group in source)
+              group.copies.any((copy) => copy.id == c.id) ? c : group.best,
+          ],
+          onPlayed: markWatched,
+        ),
+      );
     }
 
     void removeRecent(CopyGroup<LiveChannel> group) {
@@ -107,12 +128,16 @@ class _LiveContent extends ConsumerWidget {
       );
     }
 
-    Widget card(CopyGroup<LiveChannel> group, {bool removable = false}) {
+    Widget card(
+      CopyGroup<LiveChannel> group,
+      List<CopyGroup<LiveChannel>> source, {
+      bool removable = false,
+    }) {
       final c = group.best;
       final copies = group.copies;
       final ids = [for (final copy in copies) copy.id];
       void pick() => unawaited(
-        _pickQuality(context, copies, (picked) => watch(picked, copies)),
+        _pickQuality(context, copies, (picked) => watch(picked, source)),
       );
       return ChannelCard(
         title: cleanTitle(c.title),
@@ -127,7 +152,7 @@ class _LiveContent extends ConsumerWidget {
         qualityLabel: qualityOfTitle(c.title)?.label ?? 'Estándar',
         qualityKey: Key('quality-${c.id}'),
         onQualityTap: copies.length < 2 ? null : pick,
-        onTap: () => watch(c, copies),
+        onTap: () => watch(c, source),
         onLongPress: copies.length < 2 ? null : pick,
       );
     }
@@ -163,7 +188,7 @@ class _LiveContent extends ConsumerWidget {
               child: _ChannelRow(
                 title: 'Favoritos',
                 groups: favorites,
-                card: card,
+                card: (g) => card(g, favorites),
               ),
             ),
           if (recent.isNotEmpty)
@@ -171,7 +196,7 @@ class _LiveContent extends ConsumerWidget {
               child: _ChannelRow(
                 title: 'Vistos hace poco',
                 groups: recent,
-                card: (g) => card(g, removable: true),
+                card: (g) => card(g, recent, removable: true),
               ),
             ),
         ],
@@ -202,7 +227,7 @@ class _LiveContent extends ConsumerWidget {
             sliver: SliverGrid.builder(
               gridDelegate: channelGridDelegateFor(context),
               itemCount: filtered.length,
-              itemBuilder: (context, i) => card(filtered[i]),
+              itemBuilder: (context, i) => card(filtered[i], filtered),
             ),
           ),
         ],

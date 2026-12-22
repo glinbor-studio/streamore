@@ -18,6 +18,7 @@ import 'package:streamora/features/player/domain/resume_policy.dart';
 import 'package:streamora/features/player/domain/seek.dart';
 import 'package:streamora/features/player/domain/video_fit.dart';
 import 'package:streamora/features/player/domain/watched_repository.dart';
+import 'package:streamora/features/player/presentation/channel_list_panel.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
@@ -117,8 +118,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         },
         // The buttons in the floating window.
         onPlayPause: () => unawaited(_player.playOrPause()),
-        onPrevious: () => unawaited(_player.previous()),
-        onNext: () => unawaited(_player.next()),
+        onPrevious: () => _target.canZap
+            ? _zap(-1)
+            : unawaited(_player.previous()),
+        onNext: () =>
+            _target.canZap ? _zap(1) : unawaited(_player.next()),
       );
     }
     unawaited(PlayerOrientation.enter());
@@ -348,6 +352,35 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   Future<void> _seekBy(Duration delta) =>
       _player.seek(seekBy(_position, delta, _duration));
 
+  /// Zaps [delta] channels through the source list, wrapping around.
+  void _zap(int delta) {
+    final next = zapTarget(_target, delta);
+    if (next != null) _switchChannel(next);
+  }
+
+  /// Starts [channel] without leaving the player; recents follow.
+  void _switchChannel(PlaybackTarget channel) {
+    if (channel.id == _target.id) return;
+    _recovery.reset();
+    setState(() {
+      _target = channel;
+      _position = Duration.zero;
+      _duration = Duration.zero;
+      _failed = false;
+    });
+    _refreshLabels();
+    _syncPip();
+    channel.onChannelPlayed?.call(channel);
+    unawaited(_open());
+  }
+
+  Future<void> _showChannels() => showChannelList(
+    context,
+    channels: _target.channelList,
+    currentId: _target.id,
+    onPick: _switchChannel,
+  );
+
   Future<void> _toggleVideoFit() async {
     final repo = ref.read(videoFitRepositoryProvider);
     final current = ref.read(videoFitProvider).value ?? VideoFitMode.fill;
@@ -513,12 +546,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   bool get _isLive => _target.kind == PlaybackKind.live;
 
+  // PiP buttons: episodes at their ends, channels always (wrap).
   bool get _hasPreviousEpisode =>
-      _target.kind == PlaybackKind.episode && _queueIndex > 0;
+      _target.canZap ||
+      (_target.kind == PlaybackKind.episode && _queueIndex > 0);
 
   bool get _hasNextEpisode =>
-      _target.kind == PlaybackKind.episode &&
-      _queueIndex < _queue.length - 1;
+      _target.canZap ||
+      (_target.kind == PlaybackKind.episode &&
+          _queueIndex < _queue.length - 1);
 
   /// Windows uses mouse and keyboard instead of touch gestures.
   bool get _isDesktop => defaultTargetPlatform == TargetPlatform.windows;
@@ -540,9 +576,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       exitFullscreen: () => unawaited(state.exitFullscreen()),
       isFullscreen: state.isFullscreen,
       close: () => popPlayer(context),
-      // media_kit no-ops at the ends of the playlist.
-      previousEpisode: () => unawaited(player.previous()),
-      nextEpisode: () => unawaited(player.next()),
+      // media_kit no-ops at the ends of the playlist; live zaps wrap.
+      previousEpisode: () =>
+          _target.canZap ? _zap(-1) : unawaited(player.previous()),
+      nextEpisode: () =>
+          _target.canZap ? _zap(1) : unawaited(player.next()),
     );
 
     return desktopVideoControls(
@@ -556,6 +594,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         onAudio: () => unawaited(_showAudioTracks()),
         onToggleFit: () => unawaited(_toggleVideoFit()),
         download: _downloadSlot(),
+        onPreviousChannel: _target.canZap ? () => _zap(-1) : null,
+        onNextChannel: _target.canZap ? () => _zap(1) : null,
+        onChannels: _target.canZap ? () => unawaited(_showChannels()) : null,
       ),
     );
   }
@@ -667,6 +708,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     const MaterialPositionIndicator(),
                   const Spacer(),
                   ?_downloadSlot(),
+                  if (_target.canZap)
+                    MaterialCustomButton(
+                      icon: const Icon(Icons.format_list_bulleted),
+                      onPressed: () => unawaited(_showChannels()),
+                    ),
                   MaterialCustomButton(
                     icon: const Icon(Icons.subtitles_outlined),
                     onPressed: () => unawaited(_showSubtitleTracks()),
@@ -687,25 +733,51 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     : null,
                 primaryButtonBar: [
                   const Spacer(flex: 2),
-                  SkipButtonSlot(
-                    label: _neighbourLabel((labels) => labels.previous),
-                    button: const Tooltip(
-                      message: 'Episodio anterior',
-                      child: MaterialSkipPreviousButton(
-                        iconSize: _skipIconSize,
+                  // Live zapping is manual (one stream at a time), so
+                  // its buttons are ours; episodes keep media_kit's.
+                  if (_target.canZap)
+                    Tooltip(
+                      message: 'Canal anterior',
+                      child: MaterialCustomButton(
+                        icon: const Icon(
+                          Icons.skip_previous,
+                          size: _skipIconSize,
+                        ),
+                        onPressed: () => _zap(-1),
+                      ),
+                    )
+                  else
+                    SkipButtonSlot(
+                      label: _neighbourLabel((labels) => labels.previous),
+                      button: const Tooltip(
+                        message: 'Episodio anterior',
+                        child: MaterialSkipPreviousButton(
+                          iconSize: _skipIconSize,
+                        ),
                       ),
                     ),
-                  ),
                   const Spacer(),
                   const MaterialPlayOrPauseButton(iconSize: 56),
                   const Spacer(),
-                  SkipButtonSlot(
-                    label: _neighbourLabel((labels) => labels.next),
-                    button: const Tooltip(
-                      message: 'Episodio siguiente',
-                      child: MaterialSkipNextButton(iconSize: _skipIconSize),
+                  if (_target.canZap)
+                    Tooltip(
+                      message: 'Canal siguiente',
+                      child: MaterialCustomButton(
+                        icon: const Icon(
+                          Icons.skip_next,
+                          size: _skipIconSize,
+                        ),
+                        onPressed: () => _zap(1),
+                      ),
+                    )
+                  else
+                    SkipButtonSlot(
+                      label: _neighbourLabel((labels) => labels.next),
+                      button: const Tooltip(
+                        message: 'Episodio siguiente',
+                        child: MaterialSkipNextButton(iconSize: _skipIconSize),
+                      ),
                     ),
-                  ),
                   const Spacer(flex: 2),
                 ],
               ),

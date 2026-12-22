@@ -62,6 +62,9 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
   required VoidCallback onAudio,
   required VoidCallback onToggleFit,
   Widget? download,
+  VoidCallback? onPreviousChannel,
+  VoidCallback? onNextChannel,
+  VoidCallback? onChannels,
 }) {
   return MaterialDesktopVideoControlsThemeData(
     // Live streams have no timeline: no seek bar, no elapsed time.
@@ -99,19 +102,37 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
       ),
     ],
     bottomButtonBar: [
-      _skip(
-        labels: labels,
-        pick: (l) => l.previous,
-        labelFirst: true,
-        button: const MaterialDesktopSkipPreviousButton(),
-      ),
+      // Live zapping is manual (one stream at a time), so its buttons
+      // are ours; episodes keep media_kit's playlist buttons.
+      if (onPreviousChannel != null)
+        _barButton(
+          key: 'player-previous-channel',
+          tooltip: 'Canal anterior',
+          icon: Icons.skip_previous,
+          onPressed: onPreviousChannel,
+        )
+      else
+        _skip(
+          labels: labels,
+          pick: (l) => l.previous,
+          labelFirst: true,
+          button: const MaterialDesktopSkipPreviousButton(),
+        ),
       const MaterialDesktopPlayOrPauseButton(),
-      _skip(
-        labels: labels,
-        pick: (l) => l.next,
-        labelFirst: false,
-        button: const MaterialDesktopSkipNextButton(),
-      ),
+      if (onNextChannel != null)
+        _barButton(
+          key: 'player-next-channel',
+          tooltip: 'Canal siguiente',
+          icon: Icons.skip_next,
+          onPressed: onNextChannel,
+        )
+      else
+        _skip(
+          labels: labels,
+          pick: (l) => l.next,
+          labelFirst: false,
+          button: const MaterialDesktopSkipNextButton(),
+        ),
       const MaterialDesktopVolumeButton(),
       if (isLive)
         const LiveBadge()
@@ -120,6 +141,13 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
       const Spacer(),
       if (download != null)
         KeyedSubtree(key: const Key('player-download'), child: download),
+      if (onChannels != null)
+        _barButton(
+          key: 'player-channels',
+          tooltip: 'Canales',
+          icon: Icons.format_list_bulleted,
+          onPressed: onChannels,
+        ),
       _barButton(
         key: 'player-subtitles',
         tooltip: 'Subtítulos',
