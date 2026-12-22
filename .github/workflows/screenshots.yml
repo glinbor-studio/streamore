@@ -3,7 +3,6 @@ name: Screenshots
 on:
   workflow_dispatch:
   pull_request:
-    types: [opened, synchronize, reopened, closed]
     paths:
       - 'test/screenshots/**'
       - 'test/brand/**'
@@ -13,6 +12,12 @@ on:
 permissions:
   contents: read
 
+# Serializa las ejecuciones: dos PR renderizando a la vez se pisarían al
+# recrear la rama huérfana con force-push y una perdería su carpeta.
+concurrency:
+  group: ci-screenshots
+  cancel-in-progress: false
+
 # Las capturas se publican como un comentario actualizable de la PR
 # (issue comment), no como artefactos: sin retención, sin caducidad y
 # visibles sin descargar. Las imágenes van en la rama huérfana
@@ -21,28 +26,16 @@ permissions:
 # imágenes de esa rama con ?raw=true y un cache-bust por SHA para que la
 # vista previa de la PR enseñe siempre la última versión.
 #
-# Retención: se conservan las carpetas de todas las PR abiertas y de las
-# 15 PR cerradas/mergeadas más recientes (por fecha de cierre). Al
-# mergear, el último comentario de capturas sigue enlazando a imágenes
-# vivas; el resto se poda en cada ejecución. El job corre también al
-# cerrar una PR (types: closed) para que la carpeta de la recién
-# mergeada entre en el conjunto retenido aunque no haya otra PR en curso.
-# Cada ejecución recrea la rama huérfana con un único commit, así nunca
-# acumula historial. El force-push es intencionado y seguro: la rama es
-# solo un almacén de imágenes.
+# Limpieza: cada ejecución recrea la rama huérfana con un único commit
+# que contiene las carpetas de las PR abiertas y las de las 15 PR
+# cerradas o mergeadas más recientes (consulta la API de GitHub). Así
+# las capturas de una PR recién mergeada no desaparecen de su comentario
+# en cuanto otra PR renderiza, y el tamaño queda acotado. El force-push
+# es intencionado y seguro: la rama es solo un almacén de imágenes.
 #
 # Forks: en PR desde forks el GITHUB_TOKEN es de solo lectura, así que
 # el paso de publicación se salta (guarda `head.repo.full_name`); las
 # capturas se renderizan igual y el job termina en verde.
-
-# Una sola ejecución a la vez: dos jobs en paralelo force-pusheando la
-# rama huérfana se pisarían (el último en terminar ganaría y podría
-# borrar la carpeta de la otra PR). No cancelar la que esté en curso:
-# encolarla para que su carpeta se publique al terminar la anterior.
-concurrency:
-  group: ci-screenshots
-  cancel-in-progress: false
-
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -53,17 +46,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           cache: true
-
       - name: Render screenshots (después)
         env:
           FLUTTER_ALREADY_LOCKED: 'true'
         run: SCREENSHOTS_DIR="$GITHUB_WORKSPACE/build/screenshots" flutter test test/screenshots test/brand
-
       - name: Render screenshots (antes)
         if: github.event_name == 'pull_request'
         env:
@@ -77,164 +67,137 @@ jobs:
           if git worktree add --detach ../base "$BASE_SHA" 2>/dev/null; then
             cp -r test/screenshots test/brand ../base/test/ 2>/dev/null || true
             cp test/flutter_test_config.dart ../base/test/ 2>/dev/null || true
-            if (cd ../base && SCREENSHOTS_DIR="$GITHUB_WORKSPACE/build/screenshots-before" flutter test test/screenshots test/brand); then
-              echo "Antes renderizado."
-            else
-              echo "::warning::El «antes» no compiló contra la base; se publica todo como nuevo."
-              rm -rf build/screenshots-before
-            fi
-            git worktree remove --force ../base || true
-          else
-            echo "::warning::No se pudo crear el worktree de la base; se publica todo como nuevo."
+            (cd ../base && SCREENSHOTS_DIR="$GITHUB_WORKSPACE/build/screenshots-base" \
+               ICONS_DIR="$GITHUB_WORKSPACE/build/icons-base" \
+               flutter test test/screenshots test/brand) || true
           fi
-
-      - name: Publish screenshots to ci/screenshots branch
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      - name: Compare and build comment
+        if: github.event_name == 'pull_request'
         env:
-          GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          set -euo pipefail
-          shopt -s nullglob
-          after=(build/screenshots/*.png)
-          if [ ${#after[@]} -eq 0 ]; then
-            echo "::warning::No se renderizó ninguna captura; no se publica nada."
-            exit 0
-          fi
-          before=(build/screenshots-before/*.png)
-
-          # Carpeta de esta PR: después + antes (before-*) + manifiesto
-          # con los pares que cambiaron (para el comentario).
-          rm -rf "staging/pr-$PR"
-          mkdir -p "staging/pr-$PR"
-          cp "${after[@]}" "staging/pr-$PR/"
-          for f in "${before[@]}"; do
-            cp "$f" "staging/pr-$PR/before-$(basename "$f")"
-          done
           python3 - <<'PY'
-          import hashlib, json, os
-          pr = os.environ['PR']
-          d = f'staging/pr-{pr}'
+          import hashlib, os
+
           def digest(path):
-              with open(path, 'rb') as fh:
-                  return hashlib.sha256(fh.read()).hexdigest()
-          pairs = []
-          for name in sorted(os.listdir(d)):
-              if name.startswith('before-') or not name.endswith('.png'):
-                  continue
-              before_name = f'before-{name}'
-              before_path = os.path.join(d, before_name)
-              changed = (not os.path.exists(before_path)
-                         or digest(before_path) != digest(os.path.join(d, name)))
-              pairs.append({'name': name, 'before': before_name if os.path.exists(before_path) else None, 'changed': changed})
-          with open(os.path.join(d, 'manifest.json'), 'w') as fh:
-              json.dump({'pr': int(pr), 'sha': os.environ['SHA'], 'pairs': pairs}, fh)
-          print(f"{len(pairs)} capturas, {sum(p['changed'] for p in pairs)} cambiadas")
+              return hashlib.sha256(open(path, 'rb').read()).hexdigest()
+
+          def collect(folder):
+              return {n: os.path.join(folder, n) for n in os.listdir(folder)
+                      if n.endswith('.png')} if os.path.isdir(folder) else {}
+
+          after = {**collect('build/screenshots'), **collect('build/icons')}
+          before = {**collect('build/screenshots-base'),
+                    **collect('build/icons-base')}
+          changed = [n for n in sorted(after)
+                     if n not in before or digest(after[n]) != digest(before[n])]
+
+          print(f'<!-- screenshots:{os.environ["PR"]} -->')
+          print('## Capturas')
+          print()
+          if not changed:
+              print(f'Sin cambios visuales respecto a la base '
+                    f'(`{os.environ["BASE_SHA"][:7]}`): ninguna pantalla difiere.')
+          else:
+              print(f'Solo las pantallas que difieren de la base '
+                    f'(`{os.environ["BASE_SHA"][:7]}`), antes y después:')
+              print()
+              print('| Pantalla | Antes | Después |')
+              print('|---|---|---|')
+              repo = os.environ['GITHUB_REPOSITORY']
+              pr, sha = os.environ['PR'], os.environ['SHA']
+              for name in changed:
+                  def cell(side):
+                      return (f'![{side}](https://github.com/{repo}/blob/'
+                              f'ci/screenshots/pr-{pr}/{side}/{name}'
+                              f'?raw=true&v={sha})')
+                  before_cell = cell('before') if name in before else '— (nueva)'
+                  print(f'| `{name[:-4]}` | {before_cell} | {cell("after")} |')
+          with open('build/changed.txt', 'w') as f:
+              f.write('\n'.join(changed) + ('\n' if changed else ''))
           PY
-
-          # Retención: carpetas de PR abiertas + 15 cerradas más recientes.
-          # Se descargan de la rama actual solo las que se conservan.
-          if git ls-remote --exit-code origin ci/screenshots >/dev/null 2>&1; then
-            git fetch --depth=1 origin ci/screenshots
-            python3 - <<'PY'
-          import json, os, subprocess, urllib.request
-          KEEP_CLOSED = 15
-          repo = os.environ['GITHUB_REPOSITORY']
-          def api(path):
-              req = urllib.request.Request(
-                  f'https://api.github.com/repos/{repo}/{path}',
-                  headers={'Authorization': f"Bearer {os.environ['GH_TOKEN']}",
-                           'Accept': 'application/vnd.github+json'})
-              with urllib.request.urlopen(req) as resp:
-                  return json.load(resp)
-          open_prs = {p['number'] for p in api('pulls?state=open&per_page=100')}
-          closed = api('pulls?state=closed&per_page=100&sort=updated&direction=desc')
-          closed_sorted = sorted(closed, key=lambda p: p.get('closed_at') or '', reverse=True)
-          keep = open_prs | {p['number'] for p in closed_sorted[:KEEP_CLOSED]}
-          keep.add(int(os.environ['PR']))
-          print(f"open: {len(open_prs)}, keep: {sorted(keep)}")
-          existing = subprocess.run(
-              ['git', 'ls-tree', '--name-only', 'FETCH_HEAD'],
-              capture_output=True, text=True).stdout.split()
-          for entry in existing:
-              if not entry.startswith('pr-'):
-                  continue
-              try:
-                  number = int(entry[3:])
-              except ValueError:
-                  continue
-              if number in keep and number != int(os.environ['PR']):
-                  subprocess.run(['git', 'archive', 'FETCH_HEAD', entry],
-                                 stdout=open('/tmp/keep.tar', 'wb'), check=False)
-                  subprocess.run(['tar', '-x', '-f', '/tmp/keep.tar', '-C', 'staging'], check=False)
-                  print(f"keep {entry}")
-              else:
-                  print(f"prune {entry}")
+          # El comentario va a un archivo para publicarlo con -F body=@...
+          python3 - <<'PY' > build/comment.md
+          import os
+          changed = [line for line in
+                     open('build/changed.txt').read().splitlines() if line]
+          print(f'<!-- screenshots:{os.environ["PR"]} -->')
+          print('## Capturas')
+          print()
+          if not changed:
+              print(f'Sin cambios visuales respecto a la base '
+                    f'(`{os.environ["BASE_SHA"][:7]}`): ninguna pantalla difiere.')
+          else:
+              print(f'Solo las pantallas que difieren de la base '
+                    f'(`{os.environ["BASE_SHA"][:7]}`), antes y después:')
+              print()
+              print('| Pantalla | Antes | Después |')
+              print('|---|---|---|')
+              repo = os.environ['GITHUB_REPOSITORY']
+              pr, sha = os.environ['PR'], os.environ['SHA']
+              for name in changed:
+                  def cell(side):
+                      return (f'![{side}](https://github.com/{repo}/blob/'
+                              f'ci/screenshots/pr-{pr}/{side}/{name}'
+                              f'?raw=true&v={sha})')
+                  # Sin «antes» en disco no hay imagen que enlazar.
+                  has_before = any(os.path.exists(os.path.join(d, name)) for d in
+                                   ('build/screenshots-base', 'build/icons-base'))
+                  before_cell = cell('before') if has_before else '— (nueva)'
+                  print(f'| `{name[:-4]}` | {before_cell} | {cell("after")} |')
           PY
-          fi
-
-          # Rama huérfana recreada con un único commit (sin historial).
-          cd staging
-          git init -q -b ci/screenshots
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "ci(screenshots): PR #$PR @ ${SHA:0:7}"
-          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci/screenshots
-
-      - name: Comment screenshots on PR
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.action != 'closed'
+          cat build/comment.md
+      - name: Publish changed screenshots and comment
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          manifest="staging/pr-$PR/manifest.json"
-          if [ ! -f "$manifest" ]; then
-            echo "Sin manifiesto (no se publicó nada); no se comenta."
-            exit 0
+          BRANCH=ci/screenshots
+          work=$(mktemp -d)
+          if git fetch --no-tags --depth=1 origin "$BRANCH" 2>/dev/null; then
+            git archive FETCH_HEAD | tar -x -C "$work" || true
           fi
-          base="https://github.com/${GITHUB_REPOSITORY}/blob/ci/screenshots/pr-$PR"
-          python3 - <<PY > comment.md
-          import json
-          with open('$manifest') as fh:
-              data = json.load(fh)
-          pairs = data['pairs']
-          changed = [p for p in pairs if p['changed']]
-          same = [p for p in pairs if not p['changed']]
-          lines = ['<!-- ci-screenshots -->', '## 📸 Capturas de pantalla', '']
-          lines.append(f"**{len(changed)} cambiadas** de {len(pairs)} · commit `${SHA:0:7}`")
-          lines.append('')
-          for p in changed:
-              name = p['name']
-              lines.append(f"### {name}")
-              if p['before']:
-                  lines.append(f"| Antes | Después |")
-                  lines.append(f"| --- | --- |")
-                  lines.append(f"| ![antes]($base/{p['before']}?raw=true&v=$SHA) | ![después]($base/{name}?raw=true&v=$SHA) |")
-              else:
-                  lines.append(f"![{name}]($base/{name}?raw=true&v=$SHA) *(nueva)*")
-              lines.append('')
-          if same:
-              lines.append('<details>')
-              lines.append(f"<summary>Sin cambios ({len(same)})</summary>")
-              lines.append('')
-              for p in same:
-                  lines.append(f"![{p['name']}]($base/{p['name']}?raw=true&v=$SHA)")
-                  lines.append('')
-              lines.append('</details>')
-          print('\n'.join(lines))
-          PY
-          # Comentario actualizable: se busca el anterior por el marcador
-          # y se edita; si no existe, se crea.
-          id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/$PR/comments" --paginate \
-            --jq '.[] | select(.body | startswith("<!-- ci-screenshots -->")) | .id' | head -n1)
-          if [ -n "$id" ]; then
-            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/$id" -F body=@comment.md >/dev/null
-            echo "Comentario $id actualizado."
+          # Conserva las PR abiertas y las 15 cerradas/mergeadas más
+          # recientes: borrar las cerradas al instante rompía las
+          # imágenes del comentario de una PR recién mergeada en cuanto
+          # otra PR renderizaba sus capturas.
+          keep=" $(gh pr list --state open --limit 100 --json number --jq '.[].number' | tr '\n' ' ') "
+          keep="$keep$(gh pr list --state closed --limit 15 --json number --jq '.[].number' | tr '\n' ' ') "
+          for dir in "$work"/pr-*; do
+            [ -d "$dir" ] || continue
+            n=${dir##*/pr-}
+            case "$keep" in *" $n "*) ;; *) rm -rf "$dir" ;; esac
+          done
+          rm -rf "$work/pr-$PR"
+          mkdir -p "$work/pr-$PR/before" "$work/pr-$PR/after"
+          while IFS= read -r name || [ -n "$name" ]; do
+            [ -n "$name" ] || continue
+            for d in build/screenshots build/icons; do
+              [ -f "$d/$name" ] && cp "$d/$name" "$work/pr-$PR/after/$name"
+            done
+            for d in build/screenshots-base build/icons-base; do
+              [ -f "$d/$name" ] && cp "$d/$name" "$work/pr-$PR/before/$name"
+            done
+          done < build/changed.txt
+          cd "$work"
+          git init -q -b "$BRANCH"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -qm "ci(screenshots): PR #$PR @ ${SHA::7}" --allow-empty
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$BRANCH"
+          cd "$GITHUB_WORKSPACE"
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq ".[] | select(.body | startswith(\"<!-- screenshots:$PR -->\")) | .id" | head -n1)
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -F body=@build/comment.md >/dev/null
           else
-            gh pr comment "$PR" --body-file comment.md
-            echo "Comentario creado."
+            gh pr comment "$PR" --body-file build/comment.md
           fi
