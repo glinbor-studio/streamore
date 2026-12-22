@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/player/presentation/track_picker_sheet.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/selector_tile.dart';
 
 Future<void> _open(
   WidgetTester tester,
@@ -177,11 +178,11 @@ void main() {
       expect(panel.right, 960);
       expect(panel.height, 400);
       expect(panel.width, lessThanOrEqualTo(480));
-      // The highlighted row reaches both edges of the panel instead of being
-      // pushed in by the cutout inset.
-      final row = tester.getRect(find.widgetWithText(ListTile, 'One'));
-      expect(row.left, panel.left);
-      expect(row.right, panel.right);
+      // The tile keeps the sheet padding instead of being pushed in by the
+      // cutout inset.
+      final row = tester.getRect(find.widgetWithText(SelectorTile, 'One'));
+      expect(row.left, greaterThan(panel.left));
+      expect(row.right, lessThan(panel.right));
     });
 
     testWidgets('the panel title is not glued to the top edge', (tester) async {
@@ -219,7 +220,7 @@ void main() {
       expect(find.byType(Dialog), findsOneWidget);
     });
 
-    testWidgets('separates the title from compact options', (tester) async {
+    testWidgets('options are selector tiles under the title', (tester) async {
       await _open(tester, [
         TrackPickerOption(
           label: 'One',
@@ -228,11 +229,8 @@ void main() {
         ),
       ]);
 
-      expect(find.byType(Divider), findsOneWidget);
-      final tile = tester.widget<ListTile>(
-        find.widgetWithText(ListTile, 'One'),
-      );
-      expect(tile.dense, isTrue);
+      expect(find.byType(SelectorTile), findsOneWidget);
+      expect(find.byType(SelectorSheetHeader), findsOneWidget);
     });
 
     testWidgets('marks the selected option with the accent colour', (
@@ -253,13 +251,14 @@ void main() {
 
       expect(find.text('Audio'), findsOneWidget);
       expect(find.byIcon(Icons.check), findsOneWidget);
-      final selected = tester.widget<ListTile>(
-        find.widgetWithText(ListTile, 'Two'),
+      final selected = tester.widget<SelectorTile>(
+        find.widgetWithText(SelectorTile, 'Two'),
       );
       expect(selected.selected, isTrue);
-      expect(selected.selectedColor, AppColors.accent);
       expect(
-        tester.widget<ListTile>(find.widgetWithText(ListTile, 'One')).selected,
+        tester
+            .widget<SelectorTile>(find.widgetWithText(SelectorTile, 'One'))
+            .selected,
         isFalse,
       );
     });

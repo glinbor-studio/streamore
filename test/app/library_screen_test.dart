@@ -17,6 +17,7 @@ import 'package:streamora/features/library/domain/library_sort.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
+import 'package:streamora/shared/widgets/selector_tile.dart';
 
 import 'download_fakes.dart';
 
@@ -612,7 +613,7 @@ void main() {
       await pumpLibrary(tester, folderIds: ['a', 'b']);
 
       bool enabled(String key) =>
-          tester.widget<ListTile>(find.byKey(Key(key))).enabled;
+          tester.widget<SelectorTile>(find.byKey(Key(key))).enabled;
 
       await openMenu(tester, 'a');
       expect(enabled('library-folder-left'), isFalse);

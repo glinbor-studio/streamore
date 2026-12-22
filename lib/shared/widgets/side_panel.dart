@@ -27,7 +27,12 @@ Future<void> showSidePanel(
         key: const Key('side-panel'),
         color: AppColors.surface,
         clipBehavior: Clip.antiAlias,
-        borderRadius: const BorderRadius.horizontal(left: Radius.circular(20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.horizontal(
+            left: Radius.circular(20),
+          ),
+          side: BorderSide(color: AppColors.text.withValues(alpha: 0.08)),
+        ),
         child: SizedBox(
           width: width,
           height: double.infinity,

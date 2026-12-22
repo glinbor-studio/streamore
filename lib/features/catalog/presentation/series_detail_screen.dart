@@ -263,7 +263,6 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                             child: ChoiceChip(
                               label: Text('Temporada $s'),
                               selected: s == selected,
-                              showCheckmark: false,
                               onSelected: (_) => setState(() => _season = s),
                             ),
                           ),

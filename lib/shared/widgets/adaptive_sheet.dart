@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:streamora/shared/theme/app_theme.dart';
 
 const double _dialogMaxWidth = 480;
 
@@ -21,9 +20,7 @@ Future<void> showAdaptiveSheet(
     return showDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog(
-        backgroundColor: AppColors.surface,
         clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: _dialogMaxWidth,
@@ -39,8 +36,6 @@ Future<void> showAdaptiveSheet(
   }
   return showModalBottomSheet<void>(
     context: context,
-    backgroundColor: AppColors.surface,
-    showDragHandle: true,
     isScrollControlled: true,
     constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: maxHeight),
     builder: builder,
