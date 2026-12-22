@@ -95,10 +95,7 @@ class _LiveContent extends ConsumerWidget {
 
     // Zapping walks the list the card sits in, in visible order; the
     // picked copy stands in for its group in that list.
-    void watch(
-      LiveChannel c,
-      List<CopyGroup<LiveChannel>> source,
-    ) {
+    void watch(LiveChannel c, List<CopyGroup<LiveChannel>> source) {
       markWatched(c);
       play(
         context,

@@ -22,6 +22,7 @@ PlaybackTarget liveTarget(
   List<LiveChannel> channels = const [],
   void Function(LiveChannel channel)? onPlayed,
 }) {
+  final played = onPlayed;
   PlaybackTarget build(LiveChannel c) => PlaybackTarget(
     kind: PlaybackKind.live,
     id: c.id,
@@ -32,11 +33,11 @@ PlaybackTarget liveTarget(
     channelListBuilder: channels.length < 2
         ? null
         : () => [for (final other in channels) build(other)],
-    onChannelPlayed: onPlayed == null
+    onChannelPlayed: played == null
         ? null
         : (target) {
             for (final other in channels) {
-              if (other.id == target.id) onPlayed(other);
+              if (other.id == target.id) played(other);
             }
           },
   );
