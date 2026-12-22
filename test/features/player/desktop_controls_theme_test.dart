@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -5,6 +6,7 @@ import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
 import 'package:streamora/features/player/presentation/live_badge.dart';
+import 'package:streamora/features/player/presentation/track_choices.dart';
 
 DesktopShortcutActions _actions() => DesktopShortcutActions(
   play: () {},
@@ -32,6 +34,8 @@ void main() {
   MaterialDesktopVideoControlsThemeData theme({
     Widget? download,
     bool isLive = false,
+    ValueListenable<TrackChoices>? choices,
+    VoidCallback? onChannels,
   }) => desktopControlsTheme(
     actions: _actions(),
     isLive: isLive,
@@ -41,6 +45,8 @@ void main() {
     onAudio: () => calls.add('audio'),
     onToggleFit: () => calls.add('fit'),
     download: download,
+    choices: choices,
+    onChannels: onChannels,
   );
 
   Future<void> pumpBar(WidgetTester tester, List<Widget> bar) =>
@@ -110,6 +116,48 @@ void main() {
       isEmpty,
     );
     expect(data.bottomButtonBar.whereType<LiveBadge>(), hasLength(1));
+  });
+
+  testWidgets('the channel list sits top right, apart from playback', (
+    tester,
+  ) async {
+    final data = theme(onChannels: () => calls.add('channels'));
+    await pumpBar(tester, data.topButtonBar);
+
+    expect(find.byKey(const Key('player-channels')), findsOneWidget);
+    expect(
+      data.bottomButtonBar.map((w) => w.key),
+      isNot(contains(const Key('player-channels'))),
+    );
+    await tester.tap(find.byKey(const Key('player-channels')));
+    expect(calls, ['channels']);
+  });
+
+  testWidgets('track buttons hide without a choice and show with one', (
+    tester,
+  ) async {
+    final choices = ValueNotifier<TrackChoices>((
+      audio: false,
+      subtitles: false,
+    ));
+    addTearDown(choices.dispose);
+    // Only our own buttons: media_kit's need a VideoState above them.
+    await pumpBar(tester, [
+      for (final w in theme(choices: choices).bottomButtonBar)
+        if (w is ValueListenableBuilder<TrackChoices> ||
+            w.key == const Key('player-fit'))
+          w,
+    ]);
+
+    expect(find.byKey(const Key('player-subtitles')), findsNothing);
+    expect(find.byKey(const Key('player-audio')), findsNothing);
+    expect(find.byKey(const Key('player-fit')), findsOneWidget);
+
+    choices.value = (audio: true, subtitles: true);
+    await tester.pump();
+
+    expect(find.byKey(const Key('player-subtitles')), findsOneWidget);
+    expect(find.byKey(const Key('player-audio')), findsOneWidget);
   });
 
   testWidgets('the bottom buttons call their actions', (tester) async {

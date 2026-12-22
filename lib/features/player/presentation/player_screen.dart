@@ -29,6 +29,7 @@ import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/features/player/presentation/skip_button_slot.dart';
+import 'package:streamora/features/player/presentation/track_choices.dart';
 import 'package:streamora/features/player/presentation/track_picker_sheet.dart';
 import 'package:streamora/features/player/presentation/video_controls_theme.dart';
 import 'package:streamora/shared/user_agent_client.dart';
@@ -107,6 +108,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     EpisodeLabels.of(widget.target),
   );
 
+  // The audio/subtitle buttons only show when the media offers a
+  // choice of tracks; hidden until mpv reports them.
+  final ValueNotifier<TrackChoices> _trackChoices = ValueNotifier((
+    audio: false,
+    subtitles: false,
+  ));
+
   @override
   void initState() {
     super.initState();
@@ -138,6 +146,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         }),
       )
       ..add(_player.stream.duration.listen((d) => _duration = d))
+      ..add(
+        _player.stream.tracks.listen((tracks) {
+          _trackChoices.value = trackChoices(
+            audioTracks: tracks.audio
+                .where((t) => t != AudioTrack.auto() && t != AudioTrack.no())
+                .length,
+            subtitleTracks: tracks.subtitle
+                .where(
+                  (t) => t != SubtitleTrack.auto() && t != SubtitleTrack.no(),
+                )
+                .length,
+          );
+        }),
+      )
       ..add(
         _player.stream.playing.listen((playing) {
           if (_playing == playing) return;
@@ -195,6 +217,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           // Save the outgoing episode before switching target: media_kit may
           // advance on its own when a playlist item finishes.
           unawaited(_save());
+          _trackChoices.value = (audio: false, subtitles: false);
           setState(() {
             _queueIndex = i;
             _target = _queue[i];
@@ -377,6 +400,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   void _switchChannel(PlaybackTarget channel) {
     if (channel.id == _target.id) return;
     _recovery.reset();
+    _trackChoices.value = (audio: false, subtitles: false);
     setState(() {
       _target = channel;
       _position = Duration.zero;
@@ -504,6 +528,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     unawaited(PlayerOrientation.exit());
     _labels.dispose();
     _current.dispose();
+    _trackChoices.dispose();
     if (!_isDesktop) unawaited(_restoreGestureTargets());
     super.dispose();
   }
@@ -568,8 +593,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   bool get _hasNextEpisode =>
       _target.canZap ||
-      (_target.kind == PlaybackKind.episode &&
-          _queueIndex < _queue.length - 1);
+      (_target.kind == PlaybackKind.episode && _queueIndex < _queue.length - 1);
 
   /// Windows uses mouse and keyboard instead of touch gestures.
   bool get _isDesktop => defaultTargetPlatform == TargetPlatform.windows;
@@ -607,6 +631,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         onAudio: () => unawaited(_showAudioTracks()),
         onToggleFit: () => unawaited(_toggleVideoFit()),
         download: _downloadSlot(),
+        choices: _trackChoices,
         onPreviousChannel: _target.canZap ? () => _zap(-1) : null,
         onNextChannel: _target.canZap ? () => _zap(1) : null,
         onChannels: _target.canZap ? () => unawaited(_showChannels()) : null,
@@ -658,9 +683,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         // System back while playing floats the video; if the device
         // cannot, fall back to leaving the player.
         unawaited(
-          _pip
-              .enter(aspectRatio: _pipAspect, playing: _playing)
-              .then((entered) {
+          _pip.enter(aspectRatio: _pipAspect, playing: _playing).then((
+            entered,
+          ) {
             if (!entered && mounted) _exitPlayer();
           }),
         );
@@ -709,6 +734,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                       ),
                     ),
                   ),
+                  // The channel list sits apart from the playback
+                  // buttons, top right.
+                  if (_target.canZap)
+                    Tooltip(
+                      message: 'Canales',
+                      child: MaterialCustomButton(
+                        icon: const Icon(Icons.format_list_bulleted),
+                        onPressed: () => unawaited(_showChannels()),
+                      ),
+                    ),
                 ],
                 topButtonBarMargin: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -721,18 +756,23 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     const MaterialPositionIndicator(),
                   const Spacer(),
                   ?_downloadSlot(),
-                  if (_target.canZap)
-                    MaterialCustomButton(
-                      icon: const Icon(Icons.format_list_bulleted),
-                      onPressed: () => unawaited(_showChannels()),
-                    ),
-                  MaterialCustomButton(
-                    icon: const Icon(Icons.subtitles_outlined),
-                    onPressed: () => unawaited(_showSubtitleTracks()),
+                  ValueListenableBuilder<TrackChoices>(
+                    valueListenable: _trackChoices,
+                    builder: (_, choices, _) => choices.subtitles
+                        ? MaterialCustomButton(
+                            icon: const Icon(Icons.subtitles_outlined),
+                            onPressed: () => unawaited(_showSubtitleTracks()),
+                          )
+                        : const SizedBox.shrink(),
                   ),
-                  MaterialCustomButton(
-                    icon: const Icon(Icons.audiotrack_outlined),
-                    onPressed: () => unawaited(_showAudioTracks()),
+                  ValueListenableBuilder<TrackChoices>(
+                    valueListenable: _trackChoices,
+                    builder: (_, choices, _) => choices.audio
+                        ? MaterialCustomButton(
+                            icon: const Icon(Icons.audiotrack_outlined),
+                            onPressed: () => unawaited(_showAudioTracks()),
+                          )
+                        : const SizedBox.shrink(),
                   ),
                   MaterialCustomButton(
                     icon: const Icon(Icons.aspect_ratio),
@@ -776,10 +816,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     Tooltip(
                       message: 'Canal siguiente',
                       child: MaterialCustomButton(
-                        icon: const Icon(
-                          Icons.skip_next,
-                          size: _skipIconSize,
-                        ),
+                        icon: const Icon(Icons.skip_next, size: _skipIconSize),
                         onPressed: () => _zap(1),
                       ),
                     )

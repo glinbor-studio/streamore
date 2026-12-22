@@ -7,3 +7,7 @@
 - [x] Reproductor: anterior/siguiente manuales en directo, panel
       lateral de canales, PiP y escritorio zapean igual.
 - [x] Tests de zapeo y captura del panel de canales.
+- [x] Botón de lista arriba a la derecha, separado de la barra
+      inferior, en móvil y escritorio.
+- [x] Audio/subtítulos ocultos sin elección de pista (0 o 1 pista),
+      en directo, películas y series.

@@ -7,8 +7,8 @@ Parte de #133 (1/3), cierra #134.
 En el reproductor en directo, zapear como en la tele: botones
 anterior/siguiente con la lista desde la que se entró (rejilla
 filtrada, Favoritos o Vistos hace poco), en el orden visible y con
-vuelta al final de la lista. Botón de lista en la barra inferior que
-abre un panel lateral estilo selectores de la app (azul, tarjeta con
+vuelta al final de la lista. Botón de lista arriba a la derecha, separado de los
+botones de reproducción, que abre un panel lateral estilo selectores de la app (azul, tarjeta con
 borde, check en el canal actual) con logo, nombre limpio y calidad;
 tocar un canal salta a él sin salir del reproductor. PiP y escritorio
 zapean igual que con episodios. Zapear marca el canal en «Vistos hace
@@ -29,4 +29,7 @@ canales como playlist de mpv podría auto-avanzar si un stream cae.
 - Anterior/siguiente recorren la lista de origen y dan la vuelta.
 - El panel muestra la lista de origen con check en el canal actual.
 - Zapear marca en «Vistos hace poco».
+- Los botones de audio/subtítulos solo aparecen si hay más de una
+  pista entre la que elegir (directo, películas y series); «EN
+  DIRECTO» se queda como está.
 - `flutter analyze --fatal-infos` y `flutter test` en verde.
