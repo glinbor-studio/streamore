@@ -156,13 +156,79 @@ void main() {
       expect(chipSize.height, lessThan(24));
       expect(chipSize.width, lessThan(120));
       expect(chip.dx, greaterThan(120));
-      expect(chip.dy, greaterThan(120));
+      // Bottom of the logo area, above the taller title+programme strip.
+      expect(chip.dy, greaterThan(100));
       expect(star.dx, lessThan(50));
 
       await tester.tap(find.byKey(const Key('quality-1')));
       await tester.pump();
       expect(qualityTaps, 1);
       expect(taps, 0);
+    });
+
+    testWidgets('programme line and progress sit under the title', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: SizedBox(
+              width: 200,
+              height: 200,
+              child: ChannelCard(
+                title: 'La 1',
+                programmeLabel: '20:00–21:00 · Telediario',
+                programmeProgress: 0.5,
+                onTap: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('20:00–21:00 · Telediario'), findsOneWidget);
+      final bar = tester.widget<LinearProgressIndicator>(
+        find.byKey(const Key('channel-programme-progress')),
+      );
+      expect(bar.value, 0.5);
+      final labelRect = tester.getRect(find.text('20:00–21:00 · Telediario'));
+      final titleRect = tester.getRect(find.text('La 1'));
+      expect(labelRect.top, greaterThan(titleRect.bottom));
+    });
+
+    testWidgets('programme area is reserved without a programme', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_card());
+      final without = tester.getRect(find.text('Cuatro HD'));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: SizedBox(
+              width: 200,
+              height: 200,
+              child: ChannelCard(
+                title: 'Cuatro HD',
+                programmeLabel: '20:00–21:00 · Noticias',
+                programmeProgress: 0.25,
+                onTap: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      final withProgramme = tester.getRect(find.text('Cuatro HD'));
+
+      // Same title position either way: the layout does not jump when
+      // the guide arrives.
+      expect(withProgramme.top, without.top);
+      expect(
+        find.byKey(const Key('channel-programme-progress')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('calls onTap', (tester) async {

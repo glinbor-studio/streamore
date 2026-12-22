@@ -566,6 +566,8 @@ class ChannelCard extends StatelessWidget {
     this.qualityLabel,
     this.onQualityTap,
     this.qualityKey,
+    this.programmeLabel,
+    this.programmeProgress,
     super.key,
   });
 
@@ -603,6 +605,15 @@ class ChannelCard extends StatelessWidget {
 
   /// Key of the remove button, for tests.
   final Key? removeKey;
+
+  /// Current programme line under the title, like
+  /// «20:00–21:00 · Telediario». The area is reserved even when null,
+  /// so the card never jumps when the guide arrives.
+  final String? programmeLabel;
+
+  /// Elapsed fraction of the current programme (0 to 1), shown as a
+  /// thin bar under [programmeLabel].
+  final double? programmeProgress;
 
   /// Called when tapped.
   final VoidCallback onTap;
@@ -704,8 +715,7 @@ class ChannelCard extends StatelessWidget {
                           bottom: 8,
                           child: _QualityChip(
                             label: qualityLabel!,
-                            chipKey:
-                                qualityKey ?? const Key('channel-quality'),
+                            chipKey: qualityKey ?? const Key('channel-quality'),
                             onTap: qualityTap,
                           ),
                         ),
@@ -713,12 +723,46 @@ class ChannelCard extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 3),
+                      // Reserved whether or not the guide has this
+                      // channel: same height, no layout jump.
+                      SizedBox(
+                        height: 15,
+                        child: programmeLabel == null
+                            ? null
+                            : Text(
+                                programmeLabel!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                      ),
+                      const SizedBox(height: 5),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: LinearProgressIndicator(
+                          key: const Key('channel-programme-progress'),
+                          value: programmeProgress?.clamp(0.0, 1.0) ?? 0,
+                          minHeight: 3,
+                          backgroundColor: programmeLabel == null
+                              ? Colors.transparent
+                              : AppColors.text.withValues(alpha: 0.12),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

@@ -1,6 +1,7 @@
 import 'package:streamora/features/auth/domain/credentials.dart';
 import 'package:streamora/features/catalog/data/xtream_mappers.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
+import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/shared/user_agent_client.dart';
 import 'package:xtream_code_client/xtream_code_client.dart' as x;
@@ -27,6 +28,10 @@ class XtreamCatalogRepository implements CatalogRepository {
   @override
   Future<List<LiveChannel>> liveChannels() async =>
       XtreamMappers.live(await _client.liveStreamItemsData());
+
+  @override
+  Future<EpgGuide> liveGuide() async =>
+      XtreamMappers.epgGuide(await _client.epgLiteData());
 
   @override
   Future<List<MediaCategory>> movieCategories() async =>

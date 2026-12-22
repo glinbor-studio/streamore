@@ -36,6 +36,7 @@ class LiveChannel implements CatalogEntry {
     this.logoUrl,
     this.categoryId,
     this.directUrl,
+    this.epgChannelId,
   }) : searchKey = TextNormalizer.normalize(title);
 
   /// Stream identifier.
@@ -52,6 +53,10 @@ class LiveChannel implements CatalogEntry {
 
   /// Playback URL when the source provides it directly (demo).
   final String? directUrl;
+
+  /// Guide channel identifier (`epg_channel_id`), when the provider
+  /// gives one; the EPG is indexed by it.
+  final String? epgChannelId;
 
   @override
   final String searchKey;

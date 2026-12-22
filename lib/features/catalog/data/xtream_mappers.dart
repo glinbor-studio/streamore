@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/media_labels.dart';
 import 'package:xtream_code_client/xtream_code_client.dart' as x;
@@ -26,6 +29,7 @@ abstract final class XtreamMappers {
           title: _clean(i.name) ?? 'Canal ${i.streamId}',
           logoUrl: _clean(i.streamIcon),
           categoryId: i.categoryId ?? _first(i.categoryIds),
+          epgChannelId: _clean(i.epgChannelId),
         ),
   ];
 
@@ -106,6 +110,57 @@ abstract final class XtreamMappers {
       list.sort((a, b) => a.number.compareTo(b.number));
     }
     return SeriesDetail(series: series, episodesBySeason: bySeason);
+  }
+
+  /// The guide from the XMLTV feed, indexed by channel id.
+  ///
+  /// Programmes far from [now] are dropped (the feed can carry days of
+  /// guide for thousands of channels): the recent past and the next
+  /// 48 hours stay, which covers the cards and the player guide.
+  static EpgGuide epgGuide(x.EpgLite input, {DateTime? now}) {
+    final at = now ?? DateTime.now();
+    final from = at.subtract(const Duration(hours: 6));
+    final until = at.add(const Duration(hours: 48));
+    final byChannelId = <String, List<EpgProgramme>>{};
+    for (final row in input.programmes) {
+      final channelId = _clean(row.channelId);
+      final title = _clean(row.title);
+      final start = row.start;
+      final end = row.stop;
+      if (channelId == null || title == null || start == null) continue;
+      if (end == null || !end.isAfter(start)) continue;
+      if (!end.isAfter(from) || start.isAfter(until)) continue;
+      (byChannelId[channelId] ??= []).add(
+        EpgProgramme(
+          channelId: channelId,
+          title: _maybeBase64(title),
+          start: start,
+          end: end,
+          description: _clean(row.description),
+        ),
+      );
+    }
+    return EpgGuide(byChannelId);
+  }
+
+  /// Some providers send programme titles base64-encoded. Decodes only
+  /// when the text is exactly base64 for readable UTF-8, so a plain
+  /// title that merely looks like base64 stays untouched.
+  static String _maybeBase64(String title) {
+    if (title.length < 8 || title.length % 4 != 0) return title;
+    if (!RegExp(r'^[A-Za-z0-9+/]+={0,2}$').hasMatch(title)) return title;
+    try {
+      final decoded = utf8.decode(base64Decode(title)).trim();
+      if (decoded.isEmpty || base64Encode(utf8.encode(decoded)) != title) {
+        return title;
+      }
+      final readable = decoded.runes.every(
+        (rune) => rune >= 0x20 && rune != 0x7f,
+      );
+      return readable ? decoded : title;
+    } on FormatException {
+      return title;
+    }
   }
 
   static T? _first<T>(List<T>? list) =>

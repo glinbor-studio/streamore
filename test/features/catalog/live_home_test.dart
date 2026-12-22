@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
 import 'package:streamora/features/catalog/data/prefs_channel_prefs_repository.dart';
 import 'package:streamora/features/catalog/domain/channel_prefs.dart';
+import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/catalog/domain/live_categories.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
@@ -29,15 +31,50 @@ class _Repository extends DemoCatalogRepository {
   ];
 
   @override
+  Future<EpgGuide> liveGuide() {
+    _guideCalls++;
+    if (_guideFailures > 0) {
+      _guideFailures--;
+      return Future.error(StateError('no guide yet'));
+    }
+    final gate = _guideGate;
+    if (gate != null) return gate.future;
+    final guide = _guide;
+    if (guide == null) return Future.error(StateError('no guide'));
+    return Future.syncValue(guide);
+  }
+
+  @override
   Future<List<LiveChannel>> liveChannels() async => [
     LiveChannel(id: 1, title: 'Canal 24', categoryId: 1),
-    LiveChannel(id: 2, title: 'Gol TV', categoryId: 2),
+    LiveChannel(id: 2, title: 'Gol TV', categoryId: 2, epgChannelId: 'gol.es'),
     LiveChannel(id: 3, title: 'Cine Clásico', categoryId: 3),
     ..._extra,
   ];
 }
 
 List<LiveChannel> _extra = const [];
+
+/// When set, the guide waits for it (a slow XMLTV download).
+Completer<EpgGuide>? _guideGate;
+
+/// Guide calls so far, and failures left before it succeeds.
+int _guideCalls = 0;
+int _guideFailures = 0;
+
+/// Guide the fake repository serves; null makes it fail.
+EpgGuide _defaultGuide() => EpgGuide({
+  'gol.es': [
+    EpgProgramme(
+      channelId: 'gol.es',
+      title: 'Partido en directo',
+      start: DateTime.now().subtract(const Duration(minutes: 30)),
+      end: DateTime.now().add(const Duration(minutes: 30)),
+    ),
+  ],
+});
+
+EpgGuide? _guide = _defaultGuide();
 
 Future<String?> _blob = Future.syncValue(null);
 
@@ -49,6 +86,7 @@ Future<void> _pump(WidgetTester tester, {String? stored}) async {
   addTearDown(tester.view.reset);
   _blob = Future.syncValue(stored);
   _written = null;
+  _guideCalls = 0;
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -289,6 +327,69 @@ void main() {
       ['Canal 24', 'Gol TV'],
     );
     expect(_written, '{"favorites":[],"recent":[1,2]}');
+  });
+
+  testWidgets('cards show the current programme from the guide', (
+    tester,
+  ) async {
+    await _pump(tester);
+
+    expect(find.textContaining('Partido en directo'), findsOneWidget);
+    expect(find.byKey(const Key('channel-programme-progress')), findsWidgets);
+  });
+
+  testWidgets('a failing guide leaves the grid working without lines', (
+    tester,
+  ) async {
+    _guide = null;
+    addTearDown(() => _guide = _defaultGuide());
+    await _pump(tester);
+
+    expect(find.byType(ChannelCard), findsWidgets);
+    expect(find.textContaining('Partido en directo'), findsNothing);
+  });
+
+  testWidgets('a slow guide does not block the grid', (tester) async {
+    _guideCalls = 0;
+    _guideGate = Completer<EpgGuide>();
+    addTearDown(() => _guideGate = null);
+    tester.view.physicalSize = const Size(411, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          catalogRepositoryProvider.overrideWithValue(_Repository()),
+          channelPrefsRepositoryProvider.overrideWithValue(
+            PrefsChannelPrefsRepository(
+              reader: () => Future.syncValue(null),
+              writer: (_) async {},
+            ),
+          ),
+        ],
+        child: const MaterialApp(home: Scaffold(body: LiveScreen())),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Channels are up while the guide is still downloading.
+    expect(find.byType(ChannelCard), findsWidgets);
+    expect(find.textContaining('Partido en directo'), findsNothing);
+    expect(_guideCalls, 1);
+  });
+
+  testWidgets('a failed guide is retried and then shows', (tester) async {
+    _guideFailures = 1;
+    addTearDown(() => _guideFailures = 0);
+    await _pump(tester);
+    expect(find.textContaining('Partido en directo'), findsNothing);
+
+    await tester.pump(const Duration(minutes: 5));
+    await tester.pump();
+
+    expect(_guideCalls, 2);
+    expect(find.textContaining('Partido en directo'), findsOneWidget);
   });
 
   test('removing a recent channel keeps favourites and the rest', () {
