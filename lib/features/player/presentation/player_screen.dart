@@ -111,9 +111,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (_pipAvailable) {
-      _pip.setModeChangedHandler((inPip) {
-        if (mounted) setState(() => _inPip = inPip);
-      });
+      _pip.setHandlers(
+        onModeChanged: (inPip) {
+          if (mounted) setState(() => _inPip = inPip);
+        },
+        // The buttons in the floating window.
+        onPlayPause: () => unawaited(_player.playOrPause()),
+        onPrevious: () => unawaited(_player.previous()),
+        onNext: () => unawaited(_player.next()),
+      );
     }
     unawaited(PlayerOrientation.enter());
     if (!_isDesktop) unawaited(_loadGestureStart());
@@ -138,19 +144,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           // Rebuild so the system back button floats a playing video
           // and leaves the player when paused.
           if (mounted) setState(() {});
-          _syncPipAutoEnter();
+          _syncPip();
         }),
       )
       ..add(
         _player.stream.width.listen((w) {
           _videoWidth = w;
-          _syncPipAutoEnter();
+          _syncPip();
         }),
       )
       ..add(
         _player.stream.height.listen((h) {
           _videoHeight = h;
-          _syncPipAutoEnter();
+          _syncPip();
         }),
       )
       ..add(
@@ -195,6 +201,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             _duration = Duration.zero;
           });
           _refreshLabels();
+          _syncPip();
         }),
       );
     _saveTimer = Timer.periodic(
@@ -436,7 +443,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   @override
   void dispose() {
     if (_pipAvailable) {
-      _pip.setModeChangedHandler(null);
+      _pip.setHandlers();
       unawaited(_pip.setAutoEnter(enabled: false, aspectRatio: _pipAspect));
     }
     WidgetsBinding.instance.removeObserver(this);
@@ -460,15 +467,30 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   double get _pipAspect =>
       pipAspectRatio(width: _videoWidth, height: _videoHeight);
 
-  void _syncPipAutoEnter() {
+  void _syncPip() {
     if (!_pipAvailable) return;
     unawaited(
       _pip.setAutoEnter(enabled: _playing && !_failed, aspectRatio: _pipAspect),
     );
+    // The pause/play button follows the playback state; series also
+    // get previous/next episode buttons, like YouTube.
+    unawaited(
+      _pip.setPlaying(
+        playing: _playing,
+        aspectRatio: _pipAspect,
+        hasPrevious: _hasPreviousEpisode,
+        hasNext: _hasNextEpisode,
+      ),
+    );
   }
 
   Future<void> _enterPip() async {
-    final entered = await _pip.enter(aspectRatio: _pipAspect);
+    final entered = await _pip.enter(
+      aspectRatio: _pipAspect,
+      playing: _playing,
+      hasPrevious: _hasPreviousEpisode,
+      hasNext: _hasNextEpisode,
+    );
     if (!entered && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -490,6 +512,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   bool get _isLive => _target.kind == PlaybackKind.live;
+
+  bool get _hasPreviousEpisode =>
+      _target.kind == PlaybackKind.episode && _queueIndex > 0;
+
+  bool get _hasNextEpisode =>
+      _target.kind == PlaybackKind.episode &&
+      _queueIndex < _queue.length - 1;
 
   /// Windows uses mouse and keyboard instead of touch gestures.
   bool get _isDesktop => defaultTargetPlatform == TargetPlatform.windows;
@@ -575,7 +604,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         // System back while playing floats the video; if the device
         // cannot, fall back to leaving the player.
         unawaited(
-          _pip.enter(aspectRatio: _pipAspect).then((entered) {
+          _pip
+              .enter(aspectRatio: _pipAspect, playing: _playing)
+              .then((entered) {
             if (!entered && mounted) _exitPlayer();
           }),
         );
