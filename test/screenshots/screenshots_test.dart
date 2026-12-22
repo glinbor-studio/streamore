@@ -35,7 +35,6 @@ import 'package:streamora/features/library/data/prefs_library_repository.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/data/prefs_watched_repository.dart';
 import 'package:streamora/features/player/domain/playback.dart';
-import 'package:streamora/features/player/presentation/channel_list_panel.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
@@ -1125,59 +1124,6 @@ void _pipPlayerControlsSuite() {
   });
 }
 
-/// The channel panel docked right over the fake video, as zapping
-/// shows it on a landscape phone.
-void _channelListSuite() {
-  testWidgets('android channel list screenshot', (tester) async {
-    await _loadFonts(tester);
-    tester.view
-      ..physicalSize = const Size(892, 412) * 2.625
-      ..devicePixelRatio = 2.625;
-    addTearDown(tester.view.reset);
-    PlaybackTarget channel(int id, String title, String quality) =>
-        PlaybackTarget(
-          kind: PlaybackKind.live,
-          id: id,
-          title: title,
-          subtitle: quality,
-          url: 'https://example.invalid/$id',
-        );
-    await tester.pumpWidget(
-      _fakeVideo(
-        Align(
-          alignment: Alignment.centerRight,
-          child: Material(
-            color: AppColors.surface,
-            borderRadius: const BorderRadius.horizontal(
-              left: Radius.circular(20),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: SizedBox(
-              width: 420,
-              height: double.infinity,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 20),
-                child: ChannelListPanel(
-                  channels: [
-                    channel(1, 'Nova Deportes 1', 'Full HD'),
-                    channel(2, 'Nova Deportes 2', 'HD'),
-                    channel(3, 'Fútbol Arena', 'Full HD'),
-                    channel(4, 'Cine Clásico', 'Estándar'),
-                    channel(5, 'Series 24h', 'HD'),
-                  ],
-                  currentId: 3,
-                  onPick: (_) {},
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await _shot(tester, 'android-19-channel-list', 2.625);
-  });
-}
-
 void main() {
   if (_outDir == null) {
     test('screenshots skipped (SCREENSHOTS_DIR not set)', () {}, skip: true);
@@ -1192,7 +1138,6 @@ void main() {
   _playerErrorSuite('android', const Size(412, 892), 2.625);
   _playerControlsSuite();
   _pipPlayerControlsSuite();
-  _channelListSuite();
   _episodeSuite('windows', const Size(720, 300), 1);
   _episodeSuite('android', const Size(412, 420), 2.625);
   _suite('windows', const Size(1280, 800), 1);
