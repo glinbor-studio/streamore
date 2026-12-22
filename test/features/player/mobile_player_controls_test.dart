@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
+import 'package:streamora/features/player/presentation/live_badge.dart';
 import 'package:streamora/features/player/presentation/mobile_player_controls.dart';
 import 'package:streamora/features/player/presentation/track_choices.dart';
 
@@ -17,6 +19,16 @@ void main() {
     ));
     addTearDown(labels.dispose);
     addTearDown(choices.dispose);
+    final guide = ValueNotifier<LiveGuideState?>((
+      current: EpgProgramme(
+        channelId: 'nova.es',
+        title: 'Partido en directo',
+        start: DateTime(2026, 12, 22, 20),
+        end: DateTime(2026, 12, 22, 21),
+      ),
+      now: DateTime(2026, 12, 22, 20, 30),
+    ));
+    addTearDown(guide.dispose);
     final calls = <String>[];
 
     await tester.pumpWidget(
@@ -28,6 +40,8 @@ void main() {
           choices: choices,
           onBack: () => calls.add('back'),
           onChannels: () => calls.add('channels'),
+          guide: guide,
+          onGuide: () => calls.add('guide'),
           onPreviousChannel: () => calls.add('previous'),
           onNextChannel: () => calls.add('next'),
           onSubtitles: () => calls.add('subtitles'),
@@ -51,13 +65,25 @@ void main() {
     );
 
     expect(find.byTooltip('Canales'), findsOneWidget);
+    expect(find.byTooltip('Guía'), findsOneWidget);
+    expect(
+      find.text('Ahora: Partido en directo · hasta 21:00'),
+      findsOneWidget,
+    );
     expect(find.text('Nova Deportes 1'), findsOneWidget);
     expect(find.text('EN DIRECTO'), findsOneWidget);
     expect(find.byIcon(Icons.subtitles_outlined), findsNothing);
     expect(find.byIcon(Icons.audiotrack_outlined), findsNothing);
 
+    await tester.tap(find.byTooltip('Guía'));
     await tester.tap(find.byTooltip('Canales'));
-    expect(calls, ['channels']);
+    expect(calls, ['guide', 'channels']);
+
+    // Zapping swaps the line through the notifier, like the title.
+    guide.value = null;
+    await tester.pump();
+    expect(find.textContaining('Ahora:'), findsNothing);
+    expect(find.text('EN DIRECTO'), findsOneWidget);
 
     choices.value = (audio: true, subtitles: true);
     await tester.pump();

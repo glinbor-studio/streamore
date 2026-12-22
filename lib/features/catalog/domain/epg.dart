@@ -38,8 +38,14 @@ class EpgProgramme {
     return (now.difference(start).inSeconds / total).clamp(0.0, 1.0);
   }
 
+  /// Time range in local time, like «20:00–21:00».
+  String get rangeLine => '${_clock(start)}–${_clock(end)}';
+
   /// Card line in local time, like «20:00–21:00 · Telediario».
-  String get cardLine => '${_clock(start)}–${_clock(end)} · $title';
+  String get cardLine => '$rangeLine · $title';
+
+  /// Player line in local time, like «Ahora: Telediario · hasta 21:00».
+  String get nowLine => 'Ahora: $title · hasta ${_clock(end)}';
 
   static String _clock(DateTime instant) {
     final local = instant.toLocal();
@@ -99,4 +105,59 @@ class EpgGuide {
     }
     return null;
   }
+
+  /// Now, next and upcoming for a copy group at [now], in start order.
+  ///
+  /// The first copy with a programme running wins, so a best copy
+  /// whose guide already ended does not hide the running programme of
+  /// another copy. With nothing running anywhere, the first copy with
+  /// upcoming programmes wins. Past programmes are dropped.
+  List<EpgProgramme> scheduleFor(
+    Iterable<String?> epgChannelIds,
+    DateTime now,
+  ) {
+    List<EpgProgramme>? upcoming;
+    for (final id in epgChannelIds) {
+      final programmes = _byChannelId[_key(id)];
+      if (programmes == null) continue;
+      final schedule = upcomingSchedule(programmes, now);
+      if (schedule.isEmpty) continue;
+      if (schedule.first.isOnAt(now)) return schedule;
+      upcoming ??= schedule;
+    }
+    return upcoming ?? const [];
+  }
+}
+
+/// [programmes] from the one running at [now] onwards, in start order;
+/// with nothing running, from the next one onwards.
+List<EpgProgramme> upcomingSchedule(
+  List<EpgProgramme> programmes,
+  DateTime now,
+) {
+  final sorted = [...programmes]..sort((a, b) => a.start.compareTo(b.start));
+  return [
+    for (final programme in sorted)
+      if (programme.end.isAfter(now)) programme,
+  ];
+}
+
+/// The schedule the player shows for a channel at [now].
+///
+/// The XMLTV [guide] wins when it has a programme running for one of
+/// [epgChannelIds] (every copy, best quality first). When it does not
+/// match — no programme running, even if upcoming ones exist — the
+/// channel's [shortEpg] (`get_short_epg`) fills in. With nothing
+/// running anywhere, whichever source has upcoming programmes shows.
+List<EpgProgramme> resolveEpgSchedule({
+  required EpgGuide guide,
+  required Iterable<String?> epgChannelIds,
+  required List<EpgProgramme> shortEpg,
+  required DateTime now,
+}) {
+  final fromGuide = guide.scheduleFor(epgChannelIds, now);
+  if (fromGuide.isNotEmpty && fromGuide.first.isOnAt(now)) return fromGuide;
+  final fromShort = upcomingSchedule(shortEpg, now);
+  if (fromShort.isNotEmpty && fromShort.first.isOnAt(now)) return fromShort;
+  return fromGuide.isNotEmpty ? fromGuide : fromShort;
 }

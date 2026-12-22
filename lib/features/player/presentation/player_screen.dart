@@ -8,6 +8,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:streamora/app/watched.dart';
+import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/player/domain/media_sources.dart';
 import 'package:streamora/features/player/domain/picture_in_picture.dart';
 import 'package:streamora/features/player/domain/playback.dart';
@@ -21,7 +22,9 @@ import 'package:streamora/features/player/domain/watched_repository.dart';
 import 'package:streamora/features/player/presentation/channel_list_panel.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
+import 'package:streamora/features/player/presentation/epg_guide_panel.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
+import 'package:streamora/features/player/presentation/live_badge.dart';
 import 'package:streamora/features/player/presentation/mobile_player_controls.dart';
 import 'package:streamora/features/player/presentation/picture_in_picture.dart';
 import 'package:streamora/features/player/presentation/playback_error_banner.dart';
@@ -109,6 +112,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     audio: false,
     subtitles: false,
   ));
+
+  // Programme guide of the watched channel. Playback never waits for
+  // it: the line next to EN DIRECTO appears when the guide arrives
+  // and stays away when it fails.
+  EpgGuide _epgGuide = EpgGuide.empty;
+  bool _epgGuideSettled = false;
+  List<EpgProgramme> _epgSchedule = const [];
+  final Map<int, ({List<EpgProgramme> programmes, DateTime fetchedAt})>
+  _shortEpg = {};
+  final Set<int> _shortEpgLoading = {};
+  Timer? _epgTick;
+  Timer? _epgRefresh;
+  Timer? _epgRetry;
+  final ValueNotifier<LiveGuideState?> _liveGuide = ValueNotifier(null);
 
   @override
   void initState() {
@@ -227,6 +244,24 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       const Duration(seconds: 5),
       (_) => unawaited(_save()),
     );
+    if (_isLive) {
+      // The guide downloaded in Live paints the line at once; without
+      // it, one download runs alongside playback, never before it.
+      _epgGuide = widget.target.initialEpgGuide ?? EpgGuide.empty;
+      _epgGuideSettled = !_epgGuide.isEmpty;
+      _refreshEpg();
+      if (!_epgGuideSettled) unawaited(_loadEpgGuide());
+      // Progress repaints every minute; the guide refreshes every 45,
+      // like the channel cards.
+      _epgTick = Timer.periodic(
+        const Duration(minutes: 1),
+        (_) => _refreshEpg(),
+      );
+      _epgRefresh = Timer.periodic(
+        const Duration(minutes: 45),
+        (_) => unawaited(_loadEpgGuide()),
+      );
+    }
     unawaited(_open());
   }
 
@@ -403,17 +438,131 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _failed = false;
     });
     _refreshLabels();
+    _refreshEpg();
     _syncPip();
     channel.onChannelPlayed?.call(channel);
     unawaited(_open());
   }
 
-  Future<void> _showChannels() => showChannelList(
-    context,
-    channels: _target.channelList,
-    currentId: _target.id,
-    onPick: _switchChannel,
-  );
+  Future<void> _showChannels() {
+    final now = DateTime.now();
+    final channels = _target.channelList;
+    return showChannelList(
+      context,
+      channels: channels,
+      currentId: _target.id,
+      onPick: _switchChannel,
+      programmes: {
+        for (final channel in channels)
+          channel.id: ?_currentProgrammeOf(channel, now),
+      },
+    );
+  }
+
+  /// Programme running on [channel] from the guide in memory; the
+  /// watched channel may also come from its short EPG fallback.
+  EpgProgramme? _currentProgrammeOf(PlaybackTarget channel, DateTime now) {
+    final fromGuide = _epgGuide.currentFor(channel.epgChannelIds, now);
+    if (fromGuide != null || channel.id != _target.id) return fromGuide;
+    final first = _epgSchedule.firstOrNull;
+    return first != null && first.isOnAt(now) ? first : null;
+  }
+
+  Future<void> _showGuide() {
+    _refreshEpg();
+    return showEpgGuide(
+      context,
+      channelTitle: _target.title,
+      schedule: _epgSchedule,
+      now: DateTime.now(),
+    );
+  }
+
+  /// Downloads the whole guide without touching playback. A failure
+  /// keeps whatever guide is on screen and retries in five minutes;
+  /// the short EPG fallback covers the watched channel meanwhile.
+  Future<void> _loadEpgGuide() async {
+    final loader = _target.epgGuideLoader;
+    if (loader == null) {
+      _epgGuideSettled = true;
+      _refreshEpg();
+      return;
+    }
+    try {
+      final guide = await loader();
+      if (!mounted) return;
+      if (!guide.isEmpty || !_epgGuideSettled) _epgGuide = guide;
+      _epgGuideSettled = true;
+    } on Object {
+      if (!mounted) return;
+      _epgGuideSettled = true;
+      _epgRetry?.cancel();
+      _epgRetry = Timer(
+        const Duration(minutes: 5),
+        () => unawaited(_loadEpgGuide()),
+      );
+    }
+    _refreshEpg();
+  }
+
+  /// Repaints the programme line and the panel schedule for the
+  /// watched channel from the guide in memory, zapping included, and
+  /// asks for the short EPG when the XMLTV guide does not match.
+  void _refreshEpg() {
+    if (!_isLive || !mounted) return;
+    final now = DateTime.now();
+    _epgSchedule = resolveEpgSchedule(
+      guide: _epgGuide,
+      epgChannelIds: _target.epgChannelIds,
+      shortEpg: _shortEpg[_target.id]?.programmes ?? const [],
+      now: now,
+    );
+    final first = _epgSchedule.firstOrNull;
+    _liveGuide.value = first != null && first.isOnAt(now)
+        ? (current: first, now: now)
+        : null;
+    if (_liveGuide.value == null && _epgGuideSettled) {
+      _maybeLoadShortEpg(now);
+    }
+  }
+
+  /// `get_short_epg` for the watched channel only, once per channel
+  /// until it runs out; a failure retries after five minutes.
+  void _maybeLoadShortEpg(DateTime now) {
+    final target = _target;
+    final loader = target.shortEpgLoader;
+    if (loader == null || _shortEpgLoading.contains(target.id)) return;
+    final cached = _shortEpg[target.id];
+    if (cached != null) {
+      final upcoming = upcomingSchedule(cached.programmes, now);
+      // Upcoming programmes already cover the next start; an empty or
+      // exhausted answer is retried, but not every minute.
+      if (upcoming.isNotEmpty ||
+          now.difference(cached.fetchedAt) < const Duration(minutes: 5)) {
+        return;
+      }
+    }
+    _shortEpgLoading.add(target.id);
+    unawaited(() async {
+      try {
+        final programmes = await loader();
+        _shortEpg[target.id] = (
+          programmes: programmes,
+          fetchedAt: DateTime.now(),
+        );
+      } on Object {
+        _shortEpg[target.id] = (
+          programmes: const [],
+          fetchedAt: DateTime.now(),
+        );
+      } finally {
+        _shortEpgLoading.remove(target.id);
+      }
+      // Zapping may have moved on while this was in flight; the
+      // answer stays cached for when the user zaps back.
+      if (mounted && _target.id == target.id) _refreshEpg();
+    }());
+  }
 
   Future<void> _toggleVideoFit() async {
     final repo = ref.read(videoFitRepositoryProvider);
@@ -515,6 +664,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
     WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
+    _epgTick?.cancel();
+    _epgRefresh?.cancel();
+    _epgRetry?.cancel();
     for (final s in _subs) {
       unawaited(s.cancel());
     }
@@ -524,6 +676,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _labels.dispose();
     _current.dispose();
     _trackChoices.dispose();
+    _liveGuide.dispose();
     if (!_isDesktop) unawaited(_restoreGestureTargets());
     super.dispose();
   }
@@ -630,6 +783,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         onPreviousChannel: _target.canZap ? () => _zap(-1) : null,
         onNextChannel: _target.canZap ? () => _zap(1) : null,
         onChannels: _target.canZap ? () => unawaited(_showChannels()) : null,
+        guide: _isLive ? _liveGuide : null,
+        onGuide: _isLive ? () => unawaited(_showGuide()) : null,
       ),
     );
   }
@@ -693,6 +848,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 choices: _trackChoices,
                 onBack: _exitPlayer,
                 onChannels: () => unawaited(_showChannels()),
+                guide: _isLive ? _liveGuide : null,
+                onGuide: _isLive ? () => unawaited(_showGuide()) : null,
                 onPreviousChannel: () => _zap(-1),
                 onNextChannel: () => _zap(1),
                 onSubtitles: () => unawaited(_showSubtitleTracks()),

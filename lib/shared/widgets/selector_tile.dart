@@ -17,6 +17,8 @@ class SelectorTile extends StatelessWidget {
     this.selected = false,
     this.enabled = true,
     this.destructive = false,
+    this.subtitleMaxLines = 1,
+    this.footer,
     super.key,
   });
 
@@ -40,6 +42,14 @@ class SelectorTile extends StatelessWidget {
 
   /// Runs when the tile is tapped; ignored while [enabled] is false.
   final VoidCallback onTap;
+
+  /// Lines the subtitle may take before it ellipsizes; the guide rows
+  /// give their description more room than a picker option needs.
+  final int subtitleMaxLines;
+
+  /// Extra content under the subtitle, like the progress bar of the
+  /// programme running now in the guide panel.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -79,20 +89,22 @@ class SelectorTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: foreground,
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                       ),
                     ),
                     if (subtitle != null)
                       Text(
                         subtitle!,
-                        maxLines: 1,
+                        maxLines: subtitleMaxLines,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: AppColors.textMuted,
                           fontSize: 12,
                         ),
                       ),
+                    if (footer != null) ...[const SizedBox(height: 8), footer!],
                   ],
                 ),
               ),
@@ -125,9 +137,8 @@ class SelectorSheetHeader extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
         ),
         IconButton(

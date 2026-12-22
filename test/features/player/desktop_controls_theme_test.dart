@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
@@ -36,6 +37,8 @@ void main() {
     bool isLive = false,
     ValueListenable<TrackChoices>? choices,
     VoidCallback? onChannels,
+    ValueListenable<LiveGuideState?>? guide,
+    VoidCallback? onGuide,
   }) => desktopControlsTheme(
     actions: _actions(),
     isLive: isLive,
@@ -47,6 +50,8 @@ void main() {
     download: download,
     choices: choices,
     onChannels: onChannels,
+    guide: guide,
+    onGuide: onGuide,
   );
 
   Future<void> pumpBar(WidgetTester tester, List<Widget> bar) =>
@@ -175,5 +180,43 @@ void main() {
       await tester.tap(find.byKey(Key(key)));
     }
     expect(calls, ['subtitles', 'audio', 'fit']);
+  });
+
+  testWidgets('live desktop controls carry the guide button and now line', (
+    tester,
+  ) async {
+    final guide = ValueNotifier<LiveGuideState?>((
+      current: EpgProgramme(
+        channelId: 'nova.es',
+        title: 'Partido en directo',
+        start: DateTime(2026, 12, 22, 20),
+        end: DateTime(2026, 12, 22, 21),
+      ),
+      now: DateTime(2026, 12, 22, 20, 30),
+    ));
+    addTearDown(guide.dispose);
+    final data = theme(
+      isLive: true,
+      onChannels: () => calls.add('channels'),
+      guide: guide,
+      onGuide: () => calls.add('guide'),
+    );
+
+    await pumpBar(tester, data.topButtonBar);
+    expect(find.byKey(const Key('player-guide')), findsOneWidget);
+    expect(find.byKey(const Key('player-channels')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('player-guide')));
+    expect(calls, ['guide']);
+
+    // Only our own bottom widgets: media_kit's need a VideoState.
+    await pumpBar(tester, [
+      for (final w in data.bottomButtonBar)
+        if (w is LiveBadge || w is Flexible || w is Spacer) w,
+    ]);
+    expect(find.text('EN DIRECTO'), findsOneWidget);
+    expect(
+      find.text('Ahora: Partido en directo · hasta 21:00'),
+      findsOneWidget,
+    );
   });
 }

@@ -46,6 +46,18 @@ void main() {
     }
   });
 
+  test('the demo channel guide has now, next and a description', () async {
+    final channel = (await repo.liveChannels()).first;
+    final programmes = await repo.channelGuide(channel);
+    final now = DateTime.now();
+
+    expect(programmes.length, greaterThanOrEqualTo(3));
+    expect(programmes.first.isOnAt(now), isTrue);
+    expect(programmes.first.description, isNotNull);
+    // Now, next and upcoming are different programmes, like a real guide.
+    expect(programmes.map((p) => p.title).toSet(), hasLength(4));
+  });
+
   test('movies expose a playback url', () async {
     final movie = (await repo.movies()).first;
     expect(repo.movieUrl(movie), startsWith('https://'));

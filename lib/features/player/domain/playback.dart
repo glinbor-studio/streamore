@@ -1,4 +1,10 @@
 import 'package:meta/meta.dart';
+import 'package:streamora/features/catalog/domain/epg.dart';
+
+// The queue parameters of PlaybackTarget keep their public names
+// while private fields back the getters, so initializing formals
+// cannot be used for them.
+// ignore_for_file: prefer_initializing_formals
 
 /// What kind of content is being played.
 enum PlaybackKind {
@@ -33,13 +39,12 @@ class PlaybackTarget {
     this.previousBuilder,
     this.channelListBuilder,
     this.onChannelPlayed,
-  })  :
-        // Public parameter name stays; the private field backs the getter.
-        // ignore: prefer_initializing_formals
-        _upNext = upNext,
-        // Public parameter name stays; the private field backs the getter.
-        // ignore: prefer_initializing_formals
-        _previous = previous;
+    this.epgChannelIds = const [],
+    this.initialEpgGuide,
+    this.epgGuideLoader,
+    this.shortEpgLoader,
+  }) : _upNext = upNext,
+       _previous = previous;
 
   /// Kind of content.
   final PlaybackKind kind;
@@ -96,6 +101,22 @@ class PlaybackTarget {
   /// the catalog can mark it in recents.
   final void Function(PlaybackTarget target)? onChannelPlayed;
 
+  /// Guide channel ids of every copy of this channel, best quality
+  /// first; empty outside live TV. The guide is indexed by these.
+  final List<String> epgChannelIds;
+
+  /// Guide already downloaded before entering the player, when there
+  /// is one, so the programme line paints without waiting.
+  final EpgGuide? initialEpgGuide;
+
+  /// Downloads the whole guide again, for the player refresh. Never
+  /// blocks playback: the line appears when it arrives.
+  final Future<EpgGuide> Function()? epgGuideLoader;
+
+  /// This channel's short EPG (`get_short_epg`), the fallback when
+  /// the XMLTV guide has no programme running for the channel.
+  final Future<List<EpgProgramme>> Function()? shortEpgLoader;
+
   /// Key under which progress is stored; null for live TV.
   String? get progressKey =>
       kind == PlaybackKind.live ? null : '${kind.name}:$id';
@@ -118,6 +139,10 @@ class PlaybackTarget {
     upNext: next,
     channelListBuilder: channelListBuilder,
     onChannelPlayed: onChannelPlayed,
+    epgChannelIds: epgChannelIds,
+    initialEpgGuide: initialEpgGuide,
+    epgGuideLoader: epgGuideLoader,
+    shortEpgLoader: shortEpgLoader,
   );
 
   /// Copy with explicit neighbours in the episode queue.
@@ -138,6 +163,10 @@ class PlaybackTarget {
     upNextBuilder: upNextBuilder,
     channelListBuilder: channelListBuilder,
     onChannelPlayed: onChannelPlayed,
+    epgChannelIds: epgChannelIds,
+    initialEpgGuide: initialEpgGuide,
+    epgGuideLoader: epgGuideLoader,
+    shortEpgLoader: shortEpgLoader,
   );
 }
 

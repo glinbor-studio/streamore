@@ -34,6 +34,14 @@ class XtreamCatalogRepository implements CatalogRepository {
       XtreamMappers.epgGuide(await _client.epgLiteData());
 
   @override
+  Future<List<EpgProgramme>> channelGuide(LiveChannel channel) async =>
+      XtreamMappers.shortEpg(
+        // Enough for now, next and the upcoming rows of the panel.
+        await _client.channelEpgViaStreamIdData(channel.id, 12),
+        channelId: channel.epgChannelId ?? '${channel.id}',
+      );
+
+  @override
   Future<List<MediaCategory>> movieCategories() async =>
       XtreamMappers.categories(await _client.vodCategoriesData());
 

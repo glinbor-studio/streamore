@@ -47,6 +47,12 @@ class CachedCatalogRepository implements CatalogRepository {
   @override
   Future<EpgGuide> liveGuide() => _inner.liveGuide();
 
+  // Not memoized either: the player asks again when the short EPG it
+  // holds runs out, and a memoized copy would never move on.
+  @override
+  Future<List<EpgProgramme>> channelGuide(LiveChannel channel) =>
+      _inner.channelGuide(channel);
+
   @override
   Future<List<MediaCategory>> movieCategories() =>
       _once('movieCategories', _inner.movieCategories);

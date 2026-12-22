@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
+import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 
@@ -9,20 +10,45 @@ import 'package:streamora/features/player/domain/playback.dart';
 void play(BuildContext context, PlaybackTarget target) =>
     context.push('/player', extra: target);
 
-/// Target for a live [channel], zapping through [channels].
+/// Target for a live [channel], zapping through [groups].
 ///
-/// [channels] is the list the user entered from, in visible order and
-/// including [channel]; without it there is nowhere to zap to.
+/// [groups] is the list the user entered from, in visible order and
+/// including [channel]'s group; without it there is nowhere to zap
+/// to. The picked copy stands in for its group in that list, while
+/// the guide still tries the `epg_channel_id` of every copy, best
+/// quality first. [guide] is the guide already downloaded in Live,
+/// when there is one, so the player line paints without waiting.
 /// [onPlayed] hears about every channel zapping starts, so recents
 /// follow the zap. Titles are the clean card names, the quality rides
 /// in the subtitle and the logo in the image, for the channel panel.
 PlaybackTarget liveTarget(
   CatalogRepository repo,
   LiveChannel channel, {
-  List<LiveChannel> channels = const [],
+  List<CopyGroup<LiveChannel>> groups = const [],
+  EpgGuide? guide,
   void Function(LiveChannel channel)? onPlayed,
 }) {
   final played = onPlayed;
+  // The representative of each group: the picked copy for its own
+  // group, the best copy for the rest.
+  final representatives = <LiveChannel>[];
+  for (final group in groups) {
+    representatives.add(
+      group.copies.any((copy) => copy.id == channel.id) ? channel : group.best,
+    );
+  }
+  List<String> guideIdsOf(LiveChannel c) {
+    for (final group in groups) {
+      if (group.copies.any((copy) => copy.id == c.id)) {
+        return [
+          for (final copy in group.copies)
+            if (copy.epgChannelId case final id? when id.isNotEmpty) id,
+        ];
+      }
+    }
+    return [if (c.epgChannelId case final id? when id.isNotEmpty) id];
+  }
+
   PlaybackTarget build(LiveChannel c) => PlaybackTarget(
     kind: PlaybackKind.live,
     id: c.id,
@@ -30,16 +56,20 @@ PlaybackTarget liveTarget(
     subtitle: qualityOfTitle(c.title)?.label ?? 'Estándar',
     imageUrl: c.logoUrl,
     url: repo.liveUrl(c),
-    channelListBuilder: channels.length < 2
+    channelListBuilder: representatives.length < 2
         ? null
-        : () => [for (final other in channels) build(other)],
+        : () => [for (final other in representatives) build(other)],
     onChannelPlayed: played == null
         ? null
         : (target) {
-            for (final other in channels) {
+            for (final other in representatives) {
               if (other.id == target.id) played(other);
             }
           },
+    epgChannelIds: guideIdsOf(c),
+    initialEpgGuide: guide,
+    epgGuideLoader: repo.liveGuide,
+    shortEpgLoader: () => repo.channelGuide(c),
   );
   return build(channel);
 }

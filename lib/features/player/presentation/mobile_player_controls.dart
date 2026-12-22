@@ -12,10 +12,11 @@ const double _skipIconSize = 36;
 
 /// Mobile player controls over [child] (the video).
 ///
-/// Back arrow, title and — in live TV — the channel list on top, apart
-/// from the playback buttons; previous/play/next in the middle, zapping
-/// channels in live TV and skipping episodes otherwise; below, the
-/// EN DIRECTO badge or the position, download, subtitles and audio
+/// Back arrow, title and — in live TV — the guide and the channel list
+/// on top, apart from the playback buttons; previous/play/next in the
+/// middle, zapping channels in live TV and skipping episodes
+/// otherwise; below, the EN DIRECTO badge with the programme running
+/// now or the position, download, subtitles and audio
 /// (only when the media offers a choice of tracks), image fit and, on
 /// Android, picture-in-picture.
 ///
@@ -42,6 +43,8 @@ class MobilePlayerControls extends StatelessWidget {
     this.onVolumeChanged,
     this.onBrightnessChanged,
     this.onPictureInPicture,
+    this.guide,
+    this.onGuide,
     super.key,
   });
 
@@ -99,6 +102,14 @@ class MobilePlayerControls extends StatelessWidget {
   /// Enters picture-in-picture; null when unavailable.
   final VoidCallback? onPictureInPicture;
 
+  /// Programme running now, next to EN DIRECTO; null without guide
+  /// data or outside live TV. A notifier because media_kit does not
+  /// rebuild its controls when the theme changes, like [labels].
+  final ValueListenable<LiveGuideState?>? guide;
+
+  /// Opens the guide panel; null hides the info button.
+  final VoidCallback? onGuide;
+
   Widget _neighbourLabel(String? Function(EpisodeLabels) pick) =>
       ValueListenableBuilder<EpisodeLabels>(
         valueListenable: labels,
@@ -154,8 +165,16 @@ class MobilePlayerControls extends StatelessWidget {
             ),
           ),
         ),
-        // The channel list sits apart from the playback buttons, top
-        // right.
+        // Guide and channel list sit apart from the playback buttons,
+        // top right, channels last as always.
+        if (onGuide != null)
+          Tooltip(
+            message: 'Guía',
+            child: MaterialCustomButton(
+              icon: const Icon(Icons.info_outline),
+              onPressed: onGuide!,
+            ),
+          ),
         if (canZap)
           Tooltip(
             message: 'Canales',
@@ -171,7 +190,17 @@ class MobilePlayerControls extends StatelessWidget {
       ),
       bottomButtonBar: [
         if (isLive) const LiveBadge() else const MaterialPositionIndicator(),
-        const Spacer(),
+        if (isLive && guide != null)
+          Expanded(
+            child: ValueListenableBuilder<LiveGuideState?>(
+              valueListenable: guide!,
+              builder: (_, value, _) => value == null
+                  ? const SizedBox.shrink()
+                  : LiveNowLine(programme: value.current, now: value.now),
+            ),
+          )
+        else
+          const Spacer(),
         ?download,
         _trackButton(
           show: (c) => c.subtitles,

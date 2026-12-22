@@ -245,6 +245,10 @@ class _StoreCatalog implements CatalogRepository {
   }
 
   @override
+  Future<List<EpgProgramme>> channelGuide(LiveChannel channel) async =>
+      (await liveGuide()).programmesFor([channel.epgChannelId]);
+
+  @override
   Future<List<MediaCategory>> movieCategories() async => const [
     MediaCategory(id: 1, name: 'Acción'),
     MediaCategory(id: 2, name: 'Ciencia ficción'),
