@@ -109,7 +109,7 @@ jobs:
                   before_cell = cell('before') if name in before else '— (nueva)'
                   print(f'| `{name[:-4]}` | {before_cell} | {cell("after")} |')
           with open('build/changed.txt', 'w') as f:
-              f.write('\n'.join(changed))
+              f.write('\n'.join(changed) + ('\n' if changed else ''))
           PY
           # El comentario va a un archivo para publicarlo con -F body=@...
           python3 - <<'PY' > build/comment.md
@@ -166,7 +166,7 @@ jobs:
           done
           rm -rf "$work/pr-$PR"
           mkdir -p "$work/pr-$PR/before" "$work/pr-$PR/after"
-          while IFS= read -r name; do
+          while IFS= read -r name || [ -n "$name" ]; do
             [ -n "$name" ] || continue
             for d in build/screenshots build/icons; do
               [ -f "$d/$name" ] && cp "$d/$name" "$work/pr-$PR/after/$name"
