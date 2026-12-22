@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
+import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 
 /// Memoizes every request of an inner repository in memory.
@@ -40,6 +41,11 @@ class CachedCatalogRepository implements CatalogRepository {
   @override
   Future<List<LiveChannel>> liveChannels() =>
       _once('liveChannels', _inner.liveChannels);
+
+  // Not memoized: the guide refreshes on its own schedule (the EPG
+  // provider), so caching it here would serve a stale guide forever.
+  @override
+  Future<EpgGuide> liveGuide() => _inner.liveGuide();
 
   @override
   Future<List<MediaCategory>> movieCategories() =>

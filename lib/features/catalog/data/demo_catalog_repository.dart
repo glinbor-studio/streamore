@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
+import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 
 /// Loads the raw demo catalog JSON.
@@ -49,8 +50,47 @@ class DemoCatalogRepository implements CatalogRepository {
           title: i['name'] as String,
           categoryId: i['category'] as int?,
           directUrl: i['url'] as String?,
+          epgChannelId: 'demo-${i['id']}',
         ),
     ];
+  }
+
+  /// A synthetic guide around now, so Demo Mode (and the CI
+  /// screenshots) show the programme line without a provider.
+  @override
+  Future<EpgGuide> liveGuide() async {
+    final channels = await liveChannels();
+    final now = DateTime.now();
+    // Programmes run on the half hour for an hour, so the progress bar
+    // sits mid-way whenever the demo is opened.
+    final start = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      now.hour,
+      now.minute < 30 ? 0 : 30,
+    );
+    const titles = {
+      1: 'Boletín en directo',
+      2: 'Partido en directo',
+      3: 'Cine en directo',
+      4: 'Dibujos en directo',
+      5: 'Sesión en directo',
+      6: 'Documental en directo',
+    };
+    return EpgGuide({
+      for (final channel in channels)
+        if (channel.epgChannelId != null)
+          channel.epgChannelId!: [
+            for (var slot = 0; slot < 3; slot++)
+              EpgProgramme(
+                channelId: channel.epgChannelId!,
+                title: titles[channel.categoryId] ?? 'En directo',
+                start: start.add(Duration(hours: slot)),
+                end: start.add(Duration(hours: slot + 1)),
+              ),
+          ],
+    });
   }
 
   @override

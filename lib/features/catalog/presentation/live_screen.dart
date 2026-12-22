@@ -24,6 +24,9 @@ class LiveScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Start the guide download alongside the channels; the grid never
+    // waits for it.
+    ref.watch(epgGuideProvider);
     final all = ref.watch(liveChannelsProvider);
     return all.when(
       loading: () => Skeletonizer(
@@ -64,6 +67,9 @@ class _LiveContent extends ConsumerWidget {
     final filtered = ref.watch(filteredLiveGroupsProvider).value ?? const [];
     final all = ref.watch(liveChannelsProvider).value ?? const [];
     final prefs = ref.watch(channelPrefsProvider).value ?? const ChannelPrefs();
+    final epg = ref.watch(epgGuideProvider).value;
+    final guide = epg?.guide;
+    final now = epg?.now ?? DateTime.now();
     final prefsNotifier = ref.read(channelPrefsProvider.notifier);
     // Favourites and recent channels are groups, not copies: one card
     // per channel even when several qualities were starred or watched.
@@ -135,6 +141,9 @@ class _LiveContent extends ConsumerWidget {
     }) {
       final c = group.best;
       final copies = group.copies;
+      final programme = guide?.currentFor([
+        for (final copy in copies) copy.epgChannelId,
+      ], now);
       final ids = [for (final copy in copies) copy.id];
       void pick() => unawaited(
         _pickQuality(context, copies, (picked) => watch(picked, source)),
@@ -152,6 +161,8 @@ class _LiveContent extends ConsumerWidget {
         qualityLabel: qualityOfTitle(c.title)?.label ?? 'Estándar',
         qualityKey: Key('quality-${c.id}'),
         onQualityTap: copies.length < 2 ? null : pick,
+        programmeLabel: programme?.cardLine,
+        programmeProgress: programme?.progressAt(now),
         onTap: () => watch(c, source),
         onLongPress: copies.length < 2 ? null : pick,
       );

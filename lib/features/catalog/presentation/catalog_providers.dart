@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
+import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/trending.dart';
 import 'package:streamora/shared/widgets/layout.dart' show categoryLabelsOf;
@@ -19,6 +22,78 @@ final liveCategoriesProvider = FutureProvider<List<MediaCategory>>(
 /// All live channels, in the order provided by the source.
 final liveChannelsProvider = FutureProvider<List<LiveChannel>>(
   (ref) => ref.watch(catalogRepositoryProvider).liveChannels(),
+);
+
+/// Guide plus the instant the cards should paint against, so the
+/// progress bar moves without refetching the guide.
+typedef EpgState = ({EpgGuide guide, DateTime now});
+
+/// Loads the programme guide when Live is entered, alongside the
+/// channels and without blocking the grid: cards paint with an empty
+/// programme area until it arrives, and stay that way if it fails.
+class EpgGuideNotifier extends AsyncNotifier<EpgState> {
+  Timer? _tick;
+  Timer? _refresh;
+
+  /// Bumped on every build (a new session), so a reload still in
+  /// flight for the old session cannot overwrite the new guide.
+  int _generation = 0;
+
+  @override
+  Future<EpgState> build() async {
+    final repository = ref.watch(catalogRepositoryProvider);
+    final generation = ++_generation;
+    _tick?.cancel();
+    _refresh?.cancel();
+    ref.onDispose(() {
+      _tick?.cancel();
+      _refresh?.cancel();
+    });
+    // Repaint progress every minute; refetch the guide every 45.
+    _tick = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (generation != _generation || !ref.mounted) return;
+      final current = state.value;
+      if (current != null) {
+        state = AsyncData((guide: current.guide, now: DateTime.now()));
+      }
+    });
+    try {
+      final guide = await repository.liveGuide();
+      _scheduleRefresh(repository, generation, const Duration(minutes: 45));
+      return (guide: guide, now: DateTime.now());
+    } on Object {
+      // No guide is not an error state for the grid; retry sooner.
+      _scheduleRefresh(repository, generation, const Duration(minutes: 5));
+      return (guide: EpgGuide.empty, now: DateTime.now());
+    }
+  }
+
+  void _scheduleRefresh(
+    CatalogRepository repository,
+    int generation,
+    Duration delay,
+  ) {
+    _refresh?.cancel();
+    _refresh = Timer(delay, () => unawaited(_reload(repository, generation)));
+  }
+
+  Future<void> _reload(CatalogRepository repository, int generation) async {
+    try {
+      final guide = await repository.liveGuide();
+      if (generation != _generation || !ref.mounted) return;
+      state = AsyncData((guide: guide, now: DateTime.now()));
+      _scheduleRefresh(repository, generation, const Duration(minutes: 45));
+    } on Object {
+      if (generation != _generation || !ref.mounted) return;
+      // Keep whatever guide is on screen and try again later.
+      _scheduleRefresh(repository, generation, const Duration(minutes: 5));
+    }
+  }
+}
+
+/// The programme guide of the current session.
+final epgGuideProvider = AsyncNotifierProvider<EpgGuideNotifier, EpgState>(
+  EpgGuideNotifier.new,
 );
 
 /// Movie categories.

@@ -1,3 +1,4 @@
+import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 
 /// Read access to the catalog of the current session.
@@ -7,6 +8,10 @@ abstract interface class CatalogRepository {
 
   /// All live channels.
   Future<List<LiveChannel>> liveChannels();
+
+  /// The programme guide for live channels, in one download. Empty
+  /// when the source has no guide.
+  Future<EpgGuide> liveGuide();
 
   /// Movie categories.
   Future<List<MediaCategory>> movieCategories();

@@ -32,6 +32,20 @@ void main() {
     expect(repo.episodeUrl(episodes.first), startsWith('https://'));
   });
 
+  test('the demo guide has a current programme per channel', () async {
+    final channels = await repo.liveChannels();
+    final guide = await repo.liveGuide();
+    final now = DateTime.now();
+
+    for (final channel in channels) {
+      expect(
+        guide.currentFor([channel.epgChannelId], now),
+        isNotNull,
+        reason: channel.title,
+      );
+    }
+  });
+
   test('movies expose a playback url', () async {
     final movie = (await repo.movies()).first;
     expect(repo.movieUrl(movie), startsWith('https://'));
