@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 
@@ -8,14 +9,40 @@ import 'package:streamora/features/player/domain/playback.dart';
 void play(BuildContext context, PlaybackTarget target) =>
     context.push('/player', extra: target);
 
-/// Target for a live channel.
-PlaybackTarget liveTarget(CatalogRepository repo, LiveChannel channel) =>
-    PlaybackTarget(
-      kind: PlaybackKind.live,
-      id: channel.id,
-      title: channel.title,
-      url: repo.liveUrl(channel),
-    );
+/// Target for a live [channel], zapping through [channels].
+///
+/// [channels] is the list the user entered from, in visible order and
+/// including [channel]; without it there is nowhere to zap to.
+/// [onPlayed] hears about every channel zapping starts, so recents
+/// follow the zap. Titles are the clean card names, the quality rides
+/// in the subtitle and the logo in the image, for the channel panel.
+PlaybackTarget liveTarget(
+  CatalogRepository repo,
+  LiveChannel channel, {
+  List<LiveChannel> channels = const [],
+  void Function(LiveChannel channel)? onPlayed,
+}) {
+  final played = onPlayed;
+  PlaybackTarget build(LiveChannel c) => PlaybackTarget(
+    kind: PlaybackKind.live,
+    id: c.id,
+    title: cleanTitle(c.title),
+    subtitle: qualityOfTitle(c.title)?.label ?? 'Estándar',
+    imageUrl: c.logoUrl,
+    url: repo.liveUrl(c),
+    channelListBuilder: channels.length < 2
+        ? null
+        : () => [for (final other in channels) build(other)],
+    onChannelPlayed: played == null
+        ? null
+        : (target) {
+            for (final other in channels) {
+              if (other.id == target.id) played(other);
+            }
+          },
+  );
+  return build(channel);
+}
 
 /// Target for a movie.
 PlaybackTarget movieTarget(CatalogRepository repo, Movie movie) =>

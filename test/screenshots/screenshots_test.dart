@@ -5,11 +5,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,7 +36,6 @@ import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
-import 'package:streamora/features/player/presentation/live_badge.dart';
 import 'package:streamora/features/player/presentation/playback_error_banner.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/features/player/presentation/video_controls_theme.dart';
@@ -49,46 +46,7 @@ import 'package:streamora/shared/widgets/layout.dart';
 
 import '../app/download_fakes.dart';
 import '../features/auth/fakes.dart';
-
-final String? _outDir = Platform.environment['SCREENSHOTS_DIR'];
-final GlobalKey _boundary = GlobalKey();
-
-Directory _fontsDir() {
-  // .../flutter/bin/cache/dart-sdk/bin/dart -> .../flutter
-  var dir = File(Platform.resolvedExecutable).parent;
-  for (var i = 0; i < 6; i++) {
-    final candidate = Directory('${dir.path}/cache/artifacts/material_fonts');
-    if (candidate.existsSync()) return candidate;
-    dir = dir.parent;
-  }
-  final root = Platform.environment['FLUTTER_ROOT'];
-  return Directory('$root/bin/cache/artifacts/material_fonts');
-}
-
-Future<void> _loadFonts(WidgetTester tester) async {
-  final files = _fontsDir().listSync().whereType<File>().toList();
-  File find(String name) =>
-      files.firstWhere((f) => f.uri.pathSegments.last.toLowerCase() == name);
-
-  Future<void> load(String family, List<String> names) async {
-    final loader = FontLoader(family);
-    for (final n in names) {
-      final bytes = find(n).readAsBytesSync();
-      loader.addFont(Future.syncValue(ByteData.sublistView(bytes)));
-    }
-    await loader.load();
-  }
-
-  await tester.runAsync(() async {
-    await load('Roboto', [
-      'roboto-regular.ttf',
-      'roboto-medium.ttf',
-      'roboto-bold.ttf',
-      'roboto-black.ttf',
-    ]);
-    await load('MaterialIcons', ['materialicons-regular.otf']);
-  });
-}
+import 'screenshot_harness.dart';
 
 String _seededProgress() => jsonEncode([
   {
@@ -288,7 +246,10 @@ Future<void> _pump(
         ),
         catalogRepositoryProvider.overrideWithValue(catalog ?? _demoCatalog()),
       ],
-      child: RepaintBoundary(key: _boundary, child: const StreamoraApp()),
+      child: RepaintBoundary(
+        key: screenshotBoundary,
+        child: const StreamoraApp(),
+      ),
     ),
   );
   if (settle) {
@@ -299,23 +260,6 @@ Future<void> _pump(
   }
 }
 
-Future<void> _capture(WidgetTester tester, String name, double dpr) async {
-  await tester.runAsync(() async {
-    final boundary =
-        _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: dpr);
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    File('$_outDir/$name.png')
-      ..createSync(recursive: true)
-      ..writeAsBytesSync(data!.buffer.asUint8List());
-  });
-}
-
-Future<void> _shot(WidgetTester tester, String name, double dpr) async {
-  await tester.pumpAndSettle();
-  await _capture(tester, name, dpr);
-}
-
 /// For loading states whose shimmer never settles.
 Future<void> _shotUnsettled(
   WidgetTester tester,
@@ -323,7 +267,7 @@ Future<void> _shotUnsettled(
   double dpr,
 ) async {
   await tester.pump(const Duration(milliseconds: 300));
-  await _capture(tester, name, dpr);
+  await captureScreenshot(tester, name, dpr);
 }
 
 Future<void> _scrollDown(WidgetTester tester, double dy) async {
@@ -341,12 +285,12 @@ Future<void> _enterDemo(WidgetTester tester) async {
 
 void _suite(String platform, Size size, double dpr) {
   testWidgets('$platform screenshots', (tester) async {
-    await _loadFonts(tester);
+    await loadScreenshotFonts(tester);
     await _pump(tester, size, dpr);
-    await _shot(tester, '$platform-1-login', dpr);
+    await shotScreenshot(tester, '$platform-1-login', dpr);
 
     await _enterDemo(tester);
-    await _shot(tester, '$platform-2-movies', dpr);
+    await shotScreenshot(tester, '$platform-2-movies', dpr);
 
     // The section opens straight on its rows, with no banner on top.
     expect(find.byType(HeroBanner), findsNothing);
@@ -360,16 +304,16 @@ void _suite(String platform, Size size, double dpr) {
     await tester.pumpAndSettle();
     await tester.tap(sintel.first);
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-3-movie-detail', dpr);
+    await shotScreenshot(tester, '$platform-3-movie-detail', dpr);
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();
 
     await _scrollDown(tester, size.height * 0.8);
-    await _shot(tester, '$platform-4-movies-grid', dpr);
+    await shotScreenshot(tester, '$platform-4-movies-grid', dpr);
 
     await tester.tap(find.byKey(const Key('nav-series')));
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-5-series', dpr);
+    await shotScreenshot(tester, '$platform-5-series', dpr);
 
     // Series detail: two episodes watched, the third in progress.
     await tester.enterText(
@@ -379,44 +323,44 @@ void _suite(String platform, Size size, double dpr) {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(PosterCard).hitTestable().first);
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-5-series-detail', dpr);
+    await shotScreenshot(tester, '$platform-5-series-detail', dpr);
     await tester.tap(find.byKey(const Key('detail-back')));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('nav-live')));
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-6-live', dpr);
+    await shotScreenshot(tester, '$platform-6-live', dpr);
   });
 }
 
 /// Search with results, without results, and the category picker.
 void _searchSuite(String platform, Size size, double dpr) {
   testWidgets('$platform search screenshots', (tester) async {
-    await _loadFonts(tester);
+    await loadScreenshotFonts(tester);
     await _pump(tester, size, dpr);
     await _enterDemo(tester);
 
     await tester.enterText(find.byType(TextFormField).hitTestable(), 'sintel');
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-14-search-results', dpr);
+    await shotScreenshot(tester, '$platform-14-search-results', dpr);
 
     await tester.enterText(
       find.byType(TextFormField).hitTestable(),
       'zzzz-no-existe',
     );
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-14-search-empty', dpr);
+    await shotScreenshot(tester, '$platform-14-search-empty', dpr);
 
     await tester.tap(find.byTooltip('Borrar búsqueda'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('category-picker')).hitTestable());
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-14-category-sheet', dpr);
+    await shotScreenshot(tester, '$platform-14-category-sheet', dpr);
     await tester.ensureVisible(find.byKey(const Key('category-1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('category-1')));
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-14-category-grid', dpr);
+    await shotScreenshot(tester, '$platform-14-category-grid', dpr);
 
     await tester.tap(find.byKey(const Key('nav-live')));
     await tester.pumpAndSettle();
@@ -425,7 +369,7 @@ void _searchSuite(String platform, Size size, double dpr) {
       'nova deportes',
     );
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-14-live-search', dpr);
+    await shotScreenshot(tester, '$platform-14-live-search', dpr);
   });
 }
 
@@ -437,7 +381,7 @@ void _catalogStatesSuite(String platform, Size size, double dpr) {
       testWidgets('$platform catalog $section $mode screenshot', (
         tester,
       ) async {
-        await _loadFonts(tester);
+        await loadScreenshotFonts(tester);
         await _pump(
           tester,
           size,
@@ -470,14 +414,14 @@ void _catalogStatesSuite(String platform, Size size, double dpr) {
           await tester.pumpWidget(const SizedBox());
           await tester.pump(const Duration(seconds: 1));
         } else {
-          await _shot(tester, '$platform-15-$section-$mode', dpr);
+          await shotScreenshot(tester, '$platform-15-$section-$mode', dpr);
         }
       });
     }
   }
 
   testWidgets('$platform trending skeleton screenshot', (tester) async {
-    await _loadFonts(tester);
+    await loadScreenshotFonts(tester);
     await _pump(
       tester,
       size,
@@ -496,7 +440,7 @@ void _catalogStatesSuite(String platform, Size size, double dpr) {
 /// Login error, sign-out dialog and the undo snackbar.
 void _sessionSuite(String platform, Size size, double dpr) {
   testWidgets('$platform login error screenshot', (tester) async {
-    await _loadFonts(tester);
+    await loadScreenshotFonts(tester);
     await _pump(
       tester,
       size,
@@ -509,11 +453,11 @@ void _sessionSuite(String platform, Size size, double dpr) {
     await tester.enterText(find.byKey(const Key('password')), 'pass');
     await tester.tap(find.byKey(const Key('login')));
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-16-login-error', dpr);
+    await shotScreenshot(tester, '$platform-16-login-error', dpr);
   });
 
   testWidgets('$platform sign out and undo screenshots', (tester) async {
-    await _loadFonts(tester);
+    await loadScreenshotFonts(tester);
     await _pump(tester, size, dpr);
     await _enterDemo(tester);
 
@@ -522,7 +466,7 @@ void _sessionSuite(String platform, Size size, double dpr) {
     await tester.pumpAndSettle();
     await tester.tap(remove.first);
     await tester.pump(const Duration(milliseconds: 400));
-    await _shot(tester, '$platform-16-undo-snackbar', dpr);
+    await shotScreenshot(tester, '$platform-16-undo-snackbar', dpr);
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
 
@@ -533,7 +477,7 @@ void _sessionSuite(String platform, Size size, double dpr) {
     }
     await tester.tap(find.byKey(const Key('logout')));
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-16-sign-out-dialog', dpr);
+    await shotScreenshot(tester, '$platform-16-sign-out-dialog', dpr);
   });
 }
 
@@ -548,7 +492,7 @@ void _downloadsSuite(String platform, Size size, double dpr) {
       ProviderScope(
         overrides: [downloadManagerProvider.overrideWithValue(fake.manager)],
         child: RepaintBoundary(
-          key: _boundary,
+          key: screenshotBoundary,
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: AppTheme.dark(),
@@ -569,7 +513,7 @@ void _downloadsSuite(String platform, Size size, double dpr) {
   );
 
   testWidgets('$platform downloads screenshots', (tester) async {
-    await _loadFonts(tester);
+    await loadScreenshotFonts(tester);
     final fake = FakeDownloads();
     await fake.manager.init();
     await pumpDownloads(tester, fake);
@@ -583,15 +527,15 @@ void _downloadsSuite(String platform, Size size, double dpr) {
     await tester.pump();
     await fake.manager.enqueue(item(3, 'Elephants Dream'));
     await tester.pump();
-    await _shot(tester, '$platform-17-downloads', dpr);
+    await shotScreenshot(tester, '$platform-17-downloads', dpr);
   });
 
   testWidgets('$platform downloads empty screenshot', (tester) async {
-    await _loadFonts(tester);
+    await loadScreenshotFonts(tester);
     final fake = FakeDownloads();
     await fake.manager.init();
     await pumpDownloads(tester, fake);
-    await _shot(tester, '$platform-17-downloads-empty', dpr);
+    await shotScreenshot(tester, '$platform-17-downloads-empty', dpr);
   });
 }
 
@@ -631,14 +575,14 @@ Future<void> _tabShots(
     await tester.pumpAndSettle();
     final kind = _focusedKind();
     if (kind != null && kinds.contains(kind) && seen.add(kind)) {
-      await _shot(tester, '$prefix-$kind', 1);
+      await shotScreenshot(tester, '$prefix-$kind', 1);
     }
   }
 }
 
 void _focusSuite() {
   testWidgets('windows focus screenshots', (tester) async {
-    await _loadFonts(tester);
+    await loadScreenshotFonts(tester);
     await _pump(tester, const Size(1280, 800), 1);
     await _enterDemo(tester);
     await _tabShots(tester, 'windows-7-focus', {'nav', 'chip', 'poster'});
@@ -654,46 +598,17 @@ void _focusSuite() {
   });
 }
 
-/// Stand-in for the playing video, with the back button the player keeps in
-/// the top-left corner, under [overlay].
-Widget _fakeVideo(Widget overlay) => RepaintBoundary(
-  key: _boundary,
-  child: MaterialApp(
-    debugShowCheckedModeBanner: false,
-    theme: AppTheme.dark(),
-    home: Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF2A6F8F), Color(0xFF14204A)],
-              ),
-            ),
-          ),
-          const Center(
-            child: Icon(Icons.play_arrow, size: 96, color: Colors.white54),
-          ),
-          overlay,
-        ],
-      ),
-    ),
-  ),
-);
-
 Widget _barIcon(IconData icon) =>
     IconButton(icon: Icon(icon), color: Colors.white, onPressed: () {});
 
-/// Player control bars over the fake video. media_kit's own buttons need
-/// a live player, so the desktop bar reuses the real theme bars' custom
-/// buttons with static substitutes, and the mobile bar replicates the
-/// inline layout with plain widgets.
+/// Desktop player control bars over the fake video. media_kit's own
+/// buttons need a live player, so the bar reuses the real theme bars'
+/// custom buttons with static substitutes. The mobile live controls
+/// and the channel panel live in player_screenshots_test.dart, which
+/// renders the real widgets with demo data.
 void _playerControlsSuite() {
   testWidgets('windows player controls screenshot', (tester) async {
-    await _loadFonts(tester);
+    await loadScreenshotFonts(tester);
     tester.view
       ..physicalSize = const Size(1280, 800)
       ..devicePixelRatio = 1;
@@ -723,7 +638,7 @@ void _playerControlsSuite() {
         .where((w) => w.key.toString().contains('player-'))
         .toList();
     await tester.pumpWidget(
-      _fakeVideo(
+      fakeVideo(
         Column(
           children: [
             SafeArea(child: Row(children: theme.topButtonBar)),
@@ -751,76 +666,14 @@ void _playerControlsSuite() {
         ),
       ),
     );
-    await _shot(tester, 'windows-18-player-controls', 1);
-  });
-
-  testWidgets('android player controls screenshot', (tester) async {
-    await _loadFonts(tester);
-    tester.view
-      ..physicalSize = const Size(412, 892) * 2.625
-      ..devicePixelRatio = 2.625;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      _fakeVideo(
-        const ColoredBox(
-          color: Color(0x99000000),
-          child: Column(
-            children: [
-              SafeArea(
-                child: Row(
-                  children: [
-                    Icon(Icons.arrow_back, color: Colors.white),
-                    SizedBox(width: 8),
-                    Text(
-                      'Nova Deportes 1',
-                      style: TextStyle(color: Colors.white, fontSize: 14),
-                    ),
-                  ],
-                ),
-              ),
-              Spacer(),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.skip_previous, color: Colors.white, size: 40),
-                  SizedBox(width: 24),
-                  Icon(Icons.pause, color: Colors.white, size: 56),
-                  SizedBox(width: 24),
-                  Icon(Icons.skip_next, color: Colors.white, size: 40),
-                ],
-              ),
-              Spacer(),
-              Padding(
-                padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Row(
-                  children: [
-                    LiveBadge(),
-                    Spacer(),
-                    Icon(Icons.subtitles_outlined, color: Colors.white),
-                    SizedBox(width: 16),
-                    Icon(Icons.audiotrack_outlined, color: Colors.white),
-                    SizedBox(width: 16),
-                    Icon(Icons.aspect_ratio, color: Colors.white),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(16, 0, 16, 24),
-                child: LinearProgressIndicator(value: 0.4),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    await _shot(tester, 'android-18-player-controls', 2.625);
+    await shotScreenshot(tester, 'windows-18-player-controls', 1);
   });
 }
 
 /// The error overlay before the banner (a black screen) and after it.
 void _playerErrorSuite(String platform, Size size, double dpr) {
   testWidgets('$platform player error screenshots', (tester) async {
-    await _loadFonts(tester);
+    await loadScreenshotFonts(tester);
     tester.view
       ..physicalSize = size * dpr
       ..devicePixelRatio = dpr;
@@ -828,7 +681,7 @@ void _playerErrorSuite(String platform, Size size, double dpr) {
 
     Future<void> show(String name, Widget overlay) async {
       await tester.pumpWidget(
-        _fakeVideo(
+        fakeVideo(
           Stack(
             fit: StackFit.expand,
             children: [
@@ -846,7 +699,7 @@ void _playerErrorSuite(String platform, Size size, double dpr) {
           ),
         ),
       );
-      await _shot(tester, '$platform-9-player-error-$name', dpr);
+      await shotScreenshot(tester, '$platform-9-player-error-$name', dpr);
     }
 
     await show(
@@ -873,14 +726,14 @@ void _playerErrorSuite(String platform, Size size, double dpr) {
 /// An unwatched episode card, hidden and (when it can be) revealed.
 void _episodeSuite(String platform, Size size, double dpr) {
   testWidgets('$platform episode synopsis screenshots', (tester) async {
-    await _loadFonts(tester);
+    await loadScreenshotFonts(tester);
     tester.view
       ..physicalSize = size * dpr
       ..devicePixelRatio = dpr;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       RepaintBoundary(
-        key: _boundary,
+        key: screenshotBoundary,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: AppTheme.dark(),
@@ -907,11 +760,11 @@ void _episodeSuite(String platform, Size size, double dpr) {
         ),
       ),
     );
-    await _shot(tester, '$platform-10-episode-hidden', dpr);
+    await shotScreenshot(tester, '$platform-10-episode-hidden', dpr);
     final reveal = find.byKey(const Key('episode-reveal-3'));
     if (reveal.evaluate().isNotEmpty) {
       await tester.tap(reveal);
-      await _shot(tester, '$platform-10-episode-revealed', dpr);
+      await shotScreenshot(tester, '$platform-10-episode-revealed', dpr);
     }
   });
 }
@@ -920,10 +773,10 @@ void _episodeSuite(String platform, Size size, double dpr) {
 void _railSuite() {
   for (final size in const [Size(1280, 800), Size(700, 800)]) {
     testWidgets('rail screenshots at ${size.width.toInt()} px', (tester) async {
-      await _loadFonts(tester);
+      await loadScreenshotFonts(tester);
       await _pump(tester, size, 1);
       await _enterDemo(tester);
-      await _shot(tester, 'windows-11-rail-${size.width.toInt()}', 1);
+      await shotScreenshot(tester, 'windows-11-rail-${size.width.toInt()}', 1);
     });
   }
 }
@@ -931,11 +784,11 @@ void _railSuite() {
 /// The movie grid on a wide monitor, and a poster under the mouse.
 void _gridSuite() {
   testWidgets('wide grid and hover screenshots', (tester) async {
-    await _loadFonts(tester);
+    await loadScreenshotFonts(tester);
     await _pump(tester, const Size(1920, 1080), 1);
     await _enterDemo(tester);
     await _scrollDown(tester, 500);
-    await _shot(tester, 'windows-12-grid-1920', 1);
+    await shotScreenshot(tester, 'windows-12-grid-1920', 1);
 
     final poster = find.byType(PosterCard).hitTestable().at(2);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -943,7 +796,7 @@ void _gridSuite() {
     addTearDown(mouse.removePointer);
     await mouse.moveTo(tester.getCenter(poster));
     await tester.pump(const Duration(milliseconds: 300));
-    await _shot(tester, 'windows-12-hover', 1);
+    await shotScreenshot(tester, 'windows-12-hover', 1);
   });
 }
 
@@ -989,7 +842,7 @@ void _librarySuite(String platform, Size size, double dpr) {
     WidgetTester tester, {
     required bool withItems,
   }) async {
-    await _loadFonts(tester);
+    await loadScreenshotFonts(tester);
     await _pump(
       tester,
       size,
@@ -1006,21 +859,21 @@ void _librarySuite(String platform, Size size, double dpr) {
 
   testWidgets('$platform library screenshots', (tester) async {
     await openLibrary(tester, withItems: true);
-    await _shot(tester, '$platform-13-library', dpr);
+    await shotScreenshot(tester, '$platform-13-library', dpr);
 
     await tester.tap(find.byKey(const Key('library-folder-menu-custom-1')));
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-13-library-menu', dpr);
+    await shotScreenshot(tester, '$platform-13-library-menu', dpr);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('library-folder-custom-1')));
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-13-library-folder', dpr);
+    await shotScreenshot(tester, '$platform-13-library-folder', dpr);
 
     await tester.tap(find.byKey(const Key('library-sort')));
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-13-library-sort', dpr);
+    await shotScreenshot(tester, '$platform-13-library-sort', dpr);
   });
 
   testWidgets('$platform library dialog screenshots', (tester) async {
@@ -1033,7 +886,7 @@ void _librarySuite(String platform, Size size, double dpr) {
       'películas',
     );
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-13-library-name-dialog', dpr);
+    await shotScreenshot(tester, '$platform-13-library-name-dialog', dpr);
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
 
@@ -1041,12 +894,12 @@ void _librarySuite(String platform, Size size, double dpr) {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('library-folder-delete')));
     await tester.pumpAndSettle();
-    await _shot(tester, '$platform-13-library-delete-dialog', dpr);
+    await shotScreenshot(tester, '$platform-13-library-delete-dialog', dpr);
   });
 
   testWidgets('$platform library empty screenshot', (tester) async {
     await openLibrary(tester, withItems: false);
-    await _shot(tester, '$platform-13-library-empty', dpr);
+    await shotScreenshot(tester, '$platform-13-library-empty', dpr);
   });
 }
 
@@ -1057,7 +910,7 @@ void _librarySuite(String platform, Size size, double dpr) {
 /// here, only checked on a device.
 void _pipPlayerControlsSuite() {
   testWidgets('android player controls screenshot', (tester) async {
-    await _loadFonts(tester);
+    await loadScreenshotFonts(tester);
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     tester.view
@@ -1066,7 +919,7 @@ void _pipPlayerControlsSuite() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      _fakeVideo(
+      fakeVideo(
         mobileVideoControlsTheme(
           Builder(
             builder: (context) {
@@ -1120,12 +973,12 @@ void _pipPlayerControlsSuite() {
         ),
       ),
     );
-    await _shot(tester, 'android-14-player-controls', 2.625);
+    await shotScreenshot(tester, 'android-14-player-controls', 2.625);
   });
 }
 
 void main() {
-  if (_outDir == null) {
+  if (screenshotsDir == null) {
     test('screenshots skipped (SCREENSHOTS_DIR not set)', () {}, skip: true);
     return;
   }

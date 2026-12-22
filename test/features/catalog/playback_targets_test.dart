@@ -86,4 +86,40 @@ void main() {
     final channel = (await repo.liveChannels()).first;
     expect(liveTarget(repo, channel).progressKey, isNull);
   });
+
+  test('zapping walks the source list and wraps around', () async {
+    final channels = await repo.liveChannels();
+    expect(channels.length, greaterThanOrEqualTo(3));
+    final first = liveTarget(repo, channels.first, channels: channels);
+    expect(first.canZap, isTrue);
+    expect(first.channelList.map((c) => c.id), channels.map((c) => c.id));
+    expect(zapTarget(first, 1)?.id, channels[1].id);
+    // Backwards from the first wraps to the last, and forwards again.
+    final last = zapTarget(first, -1)!;
+    expect(last.id, channels.last.id);
+    expect(zapTarget(last, 1)?.id, channels.first.id);
+    // The queue stays a single stream: no playlist of channels.
+    expect(playbackQueue(first), [first]);
+  });
+
+  test('no source list, nowhere to zap', () async {
+    final channel = (await repo.liveChannels()).first;
+    final target = liveTarget(repo, channel);
+    expect(target.canZap, isFalse);
+    expect(zapTarget(target, 1), isNull);
+  });
+
+  test('zapping reports the channel it starts', () async {
+    final channels = await repo.liveChannels();
+    final played = <int>[];
+    final target = liveTarget(
+      repo,
+      channels.first,
+      channels: channels,
+      onPlayed: (c) => played.add(c.id),
+    );
+    final next = zapTarget(target, 1)!;
+    next.onChannelPlayed?.call(next);
+    expect(played, [channels[1].id]);
+  });
 }

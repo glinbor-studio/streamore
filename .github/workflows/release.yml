@@ -158,3 +158,24 @@ jobs:
           tag_name: ${{ env.TAG }}
           generate_release_notes: true
           files: dist/*
+
+  # Regenerate the Store assets from the release tag and upload them as an
+  # artifact (docs/screenshots/store/README.md); nothing is committed back.
+  store-assets:
+    name: Store assets
+    needs: [release]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5dbb6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: ./tool/generate_store_assets.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: store-assets
+          path: docs/screenshots/store/

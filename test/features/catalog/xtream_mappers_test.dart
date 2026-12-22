@@ -15,12 +15,18 @@ void main() {
 
   test('live channels are mapped and nameless ones get a fallback', () {
     final result = XtreamMappers.live(const [
-      x.LiveStreamItem(streamId: 5, name: 'One', streamIcon: 'http://a/b.png'),
+      x.LiveStreamItem(
+        streamId: 5,
+        name: 'One',
+        streamIcon: 'http://a/b.png',
+        epgChannelId: ' one.es ',
+      ),
       x.LiveStreamItem(streamId: 6),
       x.LiveStreamItem(name: 'No id'),
     ]);
     expect(result.map((c) => c.title), ['One', 'Canal 6']);
     expect(result.first.logoUrl, 'http://a/b.png');
+    expect(result.first.epgChannelId, 'one.es');
   });
 
   test('movies use container extension and category fallback', () {
@@ -75,5 +81,66 @@ void main() {
     );
     expect(detail.seasons, [1, 2]);
     expect(detail.episodesBySeason[1]!.map((e) => e.title), ['A', 'B']);
+  });
+
+  test('xmltv guide is indexed, pruned, sorted and base64 titles decoded', () {
+    final now = DateTime.utc(2026, 12, 22, 20, 30);
+    x.EpgLiteProgramme row(
+      String channel,
+      String title,
+      DateTime start,
+      DateTime end,
+    ) => x.EpgLiteProgramme(
+      channelId: channel,
+      title: title,
+      start: start,
+      stop: end,
+    );
+    final guide = XtreamMappers.epgGuide(
+      x.EpgLite(
+        channels: const [],
+        programmes: [
+          row(
+            'la1.es',
+            'Después',
+            DateTime.utc(2026, 12, 22, 21),
+            DateTime.utc(2026, 12, 22, 22),
+          ),
+          // "Telediario" in base64, as some providers send it.
+          row(
+            'la1.es',
+            'VGVsZWRpYXJpbw==',
+            DateTime.utc(2026, 12, 22, 20),
+            DateTime.utc(2026, 12, 22, 21),
+          ),
+          row(
+            'la1.es',
+            'Viejo',
+            DateTime.utc(2026, 12, 20, 20),
+            DateTime.utc(2026, 12, 20, 21),
+          ),
+          row(
+            'la1.es',
+            'Lejano',
+            DateTime.utc(2026, 12, 30, 20),
+            DateTime.utc(2026, 12, 30, 21),
+          ),
+          row(
+            '',
+            'Sin canal',
+            DateTime.utc(2026, 12, 22, 20),
+            DateTime.utc(2026, 12, 22, 21),
+          ),
+          const x.EpgLiteProgramme(channelId: 'la1.es', title: 'Sin fechas'),
+        ],
+      ),
+      now: now,
+    );
+
+    expect(guide.currentFor(['la1.es'], now)?.title, 'Telediario');
+    expect(guide.programmesFor(['la1.es']).map((p) => p.title), [
+      'Telediario',
+      'Después',
+    ]);
   });
 }
