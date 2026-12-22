@@ -31,6 +31,8 @@ class PlaybackTarget {
     PlaybackTarget? previous,
     this.upNextBuilder,
     this.previousBuilder,
+    this.channelListBuilder,
+    this.onChannelPlayed,
   })  :
         // Public parameter name stays; the private field backs the getter.
         // ignore: prefer_initializing_formals
@@ -77,6 +79,23 @@ class PlaybackTarget {
   /// Builds the previous episode on demand, keeping the whole queue linked.
   final PlaybackTarget? Function()? previousBuilder;
 
+  /// Builds the source channel list on demand, for live zapping.
+  ///
+  /// The list the user entered from (filtered grid, favourites or
+  /// recents), in visible order, this channel included.
+  final List<PlaybackTarget> Function()? channelListBuilder;
+
+  /// Source channels for zapping; empty outside live TV.
+  List<PlaybackTarget> get channelList =>
+      channelListBuilder?.call() ?? const [];
+
+  /// Whether previous/next channel buttons make sense.
+  bool get canZap => kind == PlaybackKind.live && channelList.length > 1;
+
+  /// Told when zapping or the channel panel starts this channel, so
+  /// the catalog can mark it in recents.
+  final void Function(PlaybackTarget target)? onChannelPlayed;
+
   /// Key under which progress is stored; null for live TV.
   String? get progressKey =>
       kind == PlaybackKind.live ? null : '${kind.name}:$id';
@@ -97,6 +116,8 @@ class PlaybackTarget {
     previousBuilder: previousBuilder,
     previous: _previous,
     upNext: next,
+    channelListBuilder: channelListBuilder,
+    onChannelPlayed: onChannelPlayed,
   );
 
   /// Copy with explicit neighbours in the episode queue.
@@ -110,10 +131,13 @@ class PlaybackTarget {
     url: url,
     subtitle: subtitle,
     seriesId: seriesId,
+    imageUrl: imageUrl,
     previous: previous ?? _previous,
     previousBuilder: previousBuilder,
     upNext: upNext ?? _upNext,
     upNextBuilder: upNextBuilder,
+    channelListBuilder: channelListBuilder,
+    onChannelPlayed: onChannelPlayed,
   );
 }
 
@@ -132,6 +156,20 @@ List<PlaybackTarget> playbackQueue(PlaybackTarget target) {
     current = current.previous;
   }
   return [...before, target, ...target.upNext];
+}
+
+/// Channel [delta] steps from [target] in its source list, wrapping
+/// around both ends like a TV. Null when there is nowhere to zap to.
+///
+/// Zapping opens one stream at a time on purpose: handing mpv a
+/// playlist of hundreds of channels could auto-advance when a stream
+/// drops.
+PlaybackTarget? zapTarget(PlaybackTarget target, int delta) {
+  final channels = target.channelList;
+  if (channels.length < 2) return null;
+  final index = channels.indexWhere((c) => c.id == target.id);
+  if (index < 0) return null;
+  return channels[(index + delta) % channels.length];
 }
 
 /// Saved watching position of a movie or episode.

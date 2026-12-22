@@ -4,6 +4,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
 import 'package:streamora/features/player/presentation/live_badge.dart';
+import 'package:streamora/features/player/presentation/track_choices.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 
 const double _iconSize = 28;
@@ -45,11 +46,27 @@ Widget _skip({
   },
 );
 
+/// A track button that only shows when the media offers a choice;
+/// without [choices] there is no known choice, so it stays hidden.
+Widget _trackButton({
+  required ValueListenable<TrackChoices>? choices,
+  required bool Function(TrackChoices) show,
+  required Widget button,
+}) {
+  if (choices == null) return const SizedBox.shrink();
+  return ValueListenableBuilder<TrackChoices>(
+    valueListenable: choices,
+    builder: (_, value, _) => show(value) ? button : const SizedBox.shrink(),
+  );
+}
+
 /// Theme of the Windows player controls.
 ///
-/// Same layout as the Android controls: back arrow and title on top; below,
+/// Same layout as the Android controls: back arrow, title and the
+/// channel list (live) on top; below,
 /// play, the neighbour episodes, volume and position on the left, and
-/// download (when [download] is given), subtitles, audio, image fit and full
+/// download (when [download] is given), subtitles and audio (only when
+/// the media offers a choice of tracks), image fit and full
 /// screen on the right. media_kit's own
 /// buttons are reused, so the hover to reveal, the clickable seek bar and the
 /// scroll-to-change-volume keep working.
@@ -62,6 +79,10 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
   required VoidCallback onAudio,
   required VoidCallback onToggleFit,
   Widget? download,
+  ValueListenable<TrackChoices>? choices,
+  VoidCallback? onPreviousChannel,
+  VoidCallback? onNextChannel,
+  VoidCallback? onChannels,
 }) {
   return MaterialDesktopVideoControlsThemeData(
     // Live streams have no timeline: no seek bar, no elapsed time.
@@ -97,21 +118,47 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
           ),
         ),
       ),
+      // The channel list sits apart from the playback buttons.
+      if (onChannels != null)
+        _barButton(
+          key: 'player-channels',
+          tooltip: 'Canales',
+          icon: Icons.format_list_bulleted,
+          onPressed: onChannels,
+        ),
     ],
     bottomButtonBar: [
-      _skip(
-        labels: labels,
-        pick: (l) => l.previous,
-        labelFirst: true,
-        button: const MaterialDesktopSkipPreviousButton(),
-      ),
+      // Live zapping is manual (one stream at a time), so its buttons
+      // are ours; episodes keep media_kit's playlist buttons.
+      if (onPreviousChannel != null)
+        _barButton(
+          key: 'player-previous-channel',
+          tooltip: 'Canal anterior',
+          icon: Icons.skip_previous,
+          onPressed: onPreviousChannel,
+        )
+      else
+        _skip(
+          labels: labels,
+          pick: (l) => l.previous,
+          labelFirst: true,
+          button: const MaterialDesktopSkipPreviousButton(),
+        ),
       const MaterialDesktopPlayOrPauseButton(),
-      _skip(
-        labels: labels,
-        pick: (l) => l.next,
-        labelFirst: false,
-        button: const MaterialDesktopSkipNextButton(),
-      ),
+      if (onNextChannel != null)
+        _barButton(
+          key: 'player-next-channel',
+          tooltip: 'Canal siguiente',
+          icon: Icons.skip_next,
+          onPressed: onNextChannel,
+        )
+      else
+        _skip(
+          labels: labels,
+          pick: (l) => l.next,
+          labelFirst: false,
+          button: const MaterialDesktopSkipNextButton(),
+        ),
       const MaterialDesktopVolumeButton(),
       if (isLive)
         const LiveBadge()
@@ -120,17 +167,25 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
       const Spacer(),
       if (download != null)
         KeyedSubtree(key: const Key('player-download'), child: download),
-      _barButton(
-        key: 'player-subtitles',
-        tooltip: 'Subtítulos',
-        icon: Icons.subtitles_outlined,
-        onPressed: onSubtitles,
+      _trackButton(
+        choices: choices,
+        show: (c) => c.subtitles,
+        button: _barButton(
+          key: 'player-subtitles',
+          tooltip: 'Subtítulos',
+          icon: Icons.subtitles_outlined,
+          onPressed: onSubtitles,
+        ),
       ),
-      _barButton(
-        key: 'player-audio',
-        tooltip: 'Audio',
-        icon: Icons.audiotrack_outlined,
-        onPressed: onAudio,
+      _trackButton(
+        choices: choices,
+        show: (c) => c.audio,
+        button: _barButton(
+          key: 'player-audio',
+          tooltip: 'Audio',
+          icon: Icons.audiotrack_outlined,
+          onPressed: onAudio,
+        ),
       ),
       _barButton(
         key: 'player-fit',
