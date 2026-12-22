@@ -104,7 +104,10 @@ class _LiveContent extends ConsumerWidget {
           c,
           channels: [
             for (final group in source)
-              group.copies.any((copy) => copy.id == c.id) ? c : group.best,
+              if (group.copies.any((copy) => copy.id == c.id))
+                c
+              else
+                group.best,
           ],
           onPlayed: markWatched,
         ),

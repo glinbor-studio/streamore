@@ -65,9 +65,7 @@ class _ChannelListPanelState extends State<ChannelListPanel> {
   );
 
   double get _initialOffset {
-    final index = widget.channels.indexWhere(
-      (c) => c.id == widget.currentId,
-    );
+    final index = widget.channels.indexWhere((c) => c.id == widget.currentId);
     if (index < 3) return 0;
     return (index - 2) * _rowExtent;
   }
@@ -87,9 +85,8 @@ class _ChannelListPanelState extends State<ChannelListPanel> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           child: Text(
             'Canales',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
         ),
         Flexible(
@@ -118,7 +115,6 @@ class _ChannelRow extends StatelessWidget {
     required this.channel,
     required this.selected,
     required this.onTap,
-    super.key,
   });
 
   final PlaybackTarget channel;
