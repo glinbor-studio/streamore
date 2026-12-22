@@ -33,3 +33,5 @@ canales como playlist de mpv podría auto-avanzar si un stream cae.
   pista entre la que elegir (directo, películas y series); «EN
   DIRECTO» se queda como está.
 - `flutter analyze --fatal-infos` y `flutter test` en verde.
+- La acción de capturas renderiza los controles reales en directo y
+  el panel con datos demo, sin vídeo, y los publica antes/después.

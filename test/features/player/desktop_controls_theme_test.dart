@@ -78,11 +78,11 @@ void main() {
     expect(find.text('Ep. 2: Piloto'), findsNothing);
   });
 
-  test('the bottom bar carries subtitles, audio and image fit', () {
+  test('without track choices the bottom bar only carries image fit', () {
     final keys = theme().bottomButtonBar.map((w) => w.key).toList();
 
-    expect(keys, contains(const Key('player-subtitles')));
-    expect(keys, contains(const Key('player-audio')));
+    expect(keys, isNot(contains(const Key('player-subtitles'))));
+    expect(keys, isNot(contains(const Key('player-audio'))));
     expect(keys, contains(const Key('player-fit')));
   });
 
@@ -161,9 +161,13 @@ void main() {
   });
 
   testWidgets('the bottom buttons call their actions', (tester) async {
+    final choices = ValueNotifier<TrackChoices>((audio: true, subtitles: true));
+    addTearDown(choices.dispose);
     final bar = [
-      for (final w in theme().bottomButtonBar)
-        if (w.key case final Key k when k.toString().contains('player-')) w,
+      for (final w in theme(choices: choices).bottomButtonBar)
+        if (w is ValueListenableBuilder<TrackChoices> ||
+            w.key == const Key('player-fit'))
+          w,
     ];
     await pumpBar(tester, bar);
 

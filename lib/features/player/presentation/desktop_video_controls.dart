@@ -47,13 +47,13 @@ Widget _skip({
 );
 
 /// A track button that only shows when the media offers a choice;
-/// without [choices] it always shows.
+/// without [choices] there is no known choice, so it stays hidden.
 Widget _trackButton({
   required ValueListenable<TrackChoices>? choices,
   required bool Function(TrackChoices) show,
   required Widget button,
 }) {
-  if (choices == null) return button;
+  if (choices == null) return const SizedBox.shrink();
   return ValueListenableBuilder<TrackChoices>(
     valueListenable: choices,
     builder: (_, value, _) => show(value) ? button : const SizedBox.shrink(),

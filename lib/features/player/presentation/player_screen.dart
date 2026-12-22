@@ -22,21 +22,16 @@ import 'package:streamora/features/player/presentation/channel_list_panel.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
-import 'package:streamora/features/player/presentation/live_badge.dart';
+import 'package:streamora/features/player/presentation/mobile_player_controls.dart';
 import 'package:streamora/features/player/presentation/picture_in_picture.dart';
 import 'package:streamora/features/player/presentation/playback_error_banner.dart';
 import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
-import 'package:streamora/features/player/presentation/skip_button_slot.dart';
 import 'package:streamora/features/player/presentation/track_choices.dart';
 import 'package:streamora/features/player/presentation/track_picker_sheet.dart';
-import 'package:streamora/features/player/presentation/video_controls_theme.dart';
 import 'package:streamora/shared/user_agent_client.dart';
 import 'package:volume_controller/volume_controller.dart';
-
-/// Icon size of the previous/next episode buttons of the mobile controls.
-const double _skipIconSize = 36;
 
 /// Full-screen video player for live TV, movies and episodes.
 class PlayerScreen extends ConsumerStatefulWidget {
@@ -650,20 +645,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
-  Widget _neighbourLabel(String? Function(EpisodeLabels) pick) =>
-      ValueListenableBuilder<EpisodeLabels>(
-        valueListenable: _labels,
-        builder: (_, labels, _) {
-          final number = pick(labels);
-          return number == null
-              ? const SizedBox.shrink()
-              : Text(
-                  'Ep. $number',
-                  style: const TextStyle(color: Colors.white70, fontSize: 11),
-                );
-        },
-      );
-
   @override
   Widget build(BuildContext context) {
     final videoFit = ref.watch(videoFitProvider).value ?? VideoFitMode.fill;
@@ -705,131 +686,28 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 controls: _desktopControls,
               )
             else if (_gestureStart case final start?)
-              mobileVideoControlsTheme(
-                Video(controller: _controller, fit: fit),
-                displaySeekBar: !_isLive,
+              MobilePlayerControls(
+                labels: _labels,
+                isLive: _isLive,
+                canZap: _target.canZap,
+                choices: _trackChoices,
+                onBack: _exitPlayer,
+                onChannels: () => unawaited(_showChannels()),
+                onPreviousChannel: () => _zap(-1),
+                onNextChannel: () => _zap(1),
+                onSubtitles: () => unawaited(_showSubtitleTracks()),
+                onAudio: () => unawaited(_showAudioTracks()),
+                onToggleFit: () => unawaited(_toggleVideoFit()),
+                download: _downloadSlot(),
                 initialVolume: start.volume,
                 initialBrightness: start.brightness,
                 onVolumeChanged: (value) => unawaited(_setVolume(value)),
                 onBrightnessChanged: (value) =>
                     unawaited(_setBrightness(value)),
-                topButtonBar: [
-                  MaterialCustomButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: _exitPlayer,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ValueListenableBuilder<EpisodeLabels>(
-                      valueListenable: _labels,
-                      builder: (_, labels, _) => Text(
-                        labels.current ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ),
-                  // The channel list sits apart from the playback
-                  // buttons, top right.
-                  if (_target.canZap)
-                    Tooltip(
-                      message: 'Canales',
-                      child: MaterialCustomButton(
-                        icon: const Icon(Icons.format_list_bulleted),
-                        onPressed: () => unawaited(_showChannels()),
-                      ),
-                    ),
-                ],
-                topButtonBarMargin: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                bottomButtonBar: [
-                  if (_isLive)
-                    const LiveBadge()
-                  else
-                    const MaterialPositionIndicator(),
-                  const Spacer(),
-                  ?_downloadSlot(),
-                  ValueListenableBuilder<TrackChoices>(
-                    valueListenable: _trackChoices,
-                    builder: (_, choices, _) => choices.subtitles
-                        ? MaterialCustomButton(
-                            icon: const Icon(Icons.subtitles_outlined),
-                            onPressed: () => unawaited(_showSubtitleTracks()),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                  ValueListenableBuilder<TrackChoices>(
-                    valueListenable: _trackChoices,
-                    builder: (_, choices, _) => choices.audio
-                        ? MaterialCustomButton(
-                            icon: const Icon(Icons.audiotrack_outlined),
-                            onPressed: () => unawaited(_showAudioTracks()),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                  MaterialCustomButton(
-                    icon: const Icon(Icons.aspect_ratio),
-                    onPressed: () => unawaited(_toggleVideoFit()),
-                  ),
-                  // The PiP button itself is appended by
-                  // mobileVideoControlsTheme on Android.
-                ],
                 onPictureInPicture: _pipAvailable
                     ? () => unawaited(_enterPip())
                     : null,
-                primaryButtonBar: [
-                  const Spacer(flex: 2),
-                  // Live zapping is manual (one stream at a time), so
-                  // its buttons are ours; episodes keep media_kit's.
-                  if (_target.canZap)
-                    Tooltip(
-                      message: 'Canal anterior',
-                      child: MaterialCustomButton(
-                        icon: const Icon(
-                          Icons.skip_previous,
-                          size: _skipIconSize,
-                        ),
-                        onPressed: () => _zap(-1),
-                      ),
-                    )
-                  else
-                    SkipButtonSlot(
-                      label: _neighbourLabel((labels) => labels.previous),
-                      button: const Tooltip(
-                        message: 'Episodio anterior',
-                        child: MaterialSkipPreviousButton(
-                          iconSize: _skipIconSize,
-                        ),
-                      ),
-                    ),
-                  const Spacer(),
-                  const MaterialPlayOrPauseButton(iconSize: 56),
-                  const Spacer(),
-                  if (_target.canZap)
-                    Tooltip(
-                      message: 'Canal siguiente',
-                      child: MaterialCustomButton(
-                        icon: const Icon(Icons.skip_next, size: _skipIconSize),
-                        onPressed: () => _zap(1),
-                      ),
-                    )
-                  else
-                    SkipButtonSlot(
-                      label: _neighbourLabel((labels) => labels.next),
-                      button: const Tooltip(
-                        message: 'Episodio siguiente',
-                        child: MaterialSkipNextButton(iconSize: _skipIconSize),
-                      ),
-                    ),
-                  const Spacer(flex: 2),
-                ],
+                child: Video(controller: _controller, fit: fit),
               ),
             if (_failed)
               PlaybackErrorBanner(
