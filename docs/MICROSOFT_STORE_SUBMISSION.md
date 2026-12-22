@@ -135,18 +135,23 @@ Regla de keywords: `IPTV` suelto es un término técnico legítimo porque la app
 
 **Copyright:** `© 2026 Guillermo Linares Borrego`. **Desarrollado por:** `Glinbor10` (o el nombre legal).
 
-#### Capturas de pantalla
+#### Capturas de pantalla y tráiler
 
-Partner Center exige **PNG de 1366 × 768 o mayor**. El test del repo genera 1280 × 800, que no sirve. Se generó una copia local con el tamaño correcto:
+Partner Center exige **PNG de 1366 × 768 o mayor**. Las capturas y
+el tráiler viven en el repo, en `docs/screenshots/store/`
+(1920 × 1080, UI real con catálogo ficticio), con orden de subida,
+subtítulos ES/EN y características en su README. Regenerarlos desde
+el código de la release antes de cada envío:
 
-```powershell
-cp test/screenshots/screenshots_test.dart test/manual/store_screenshots_test.dart
-# cambiar _suite('windows', const Size(1280, 800), 1) por Size(1366, 768)
-$env:SCREENSHOTS_DIR = "C:/Users/guill/AppData/Local/Temp/streamora-store-screens-v0.7.3"
-flutter test test/manual/store_screenshots_test.dart
+```bash
+./tool/generate_store_assets.sh
 ```
 
-Las capturas `v0.7.3` ya están generadas en `C:\Users\guill\AppData\Local\Temp\streamora-store-screens-v0.7.3\`. Subir solo `windows-2-movies.png`, `windows-3-movie-detail.png`, `windows-5-series.png` y `windows-6-live.png` (1366 × 768). **No subir las `android-*.png`** en el listing de Windows.
+Revisarlos visualmente y subirlos en ese orden. En la ficha,
+destacar los diferenciadores: **Windows y Android** y la **ventana
+flotante PiP en Android** (texto y tráiler; las capturas de Windows
+solo enseñan UI real de Windows). **No subir capturas de Android**
+en el listing de Windows.
 
 #### Logotipos de Store
 
