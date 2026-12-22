@@ -13,6 +13,11 @@ abstract interface class CatalogRepository {
   /// when the source has no guide.
   Future<EpgGuide> liveGuide();
 
+  /// Now, next and upcoming programmes of one [channel] from its short
+  /// EPG (`get_short_epg`), the player fallback when the XMLTV guide
+  /// does not match the channel. Empty when the source has none.
+  Future<List<EpgProgramme>> channelGuide(LiveChannel channel);
+
   /// Movie categories.
   Future<List<MediaCategory>> movieCategories();
 

@@ -109,13 +109,10 @@ class _LiveContent extends ConsumerWidget {
         liveTarget(
           ref.read(catalogRepositoryProvider),
           c,
-          channels: [
-            for (final group in source)
-              if (group.copies.any((copy) => copy.id == c.id))
-                c
-              else
-                group.best,
-          ],
+          groups: source,
+          // The guide already downloaded for the cards, so the
+          // player line paints without waiting for another download.
+          guide: guide,
           onPlayed: markWatched,
         ),
       );

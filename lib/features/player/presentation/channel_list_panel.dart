@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/adaptive_sheet.dart';
@@ -7,23 +8,27 @@ import 'package:streamora/shared/widgets/artwork.dart';
 import 'package:streamora/shared/widgets/side_panel.dart';
 
 /// Height of one channel row, for scrolling the current one into view.
-const double _rowExtent = 68;
+/// The programme line is always reserved, guide or not, so rows do
+/// not jump when the guide arrives.
+const double _rowExtent = 86;
 
 /// Opens the channel list the user zaps through, current one checked.
 ///
 /// Same panel as the track picker: docked right on phones, centred
 /// dialog on Windows. Rows follow the selector style of the app:
 /// bordered card, accent fill and a check on the chosen one, with
-/// room under the name for the EPG line that comes next.
+/// the current programme of each channel under its name.
 Future<void> showChannelList(
   BuildContext context, {
   required List<PlaybackTarget> channels,
   required int currentId,
   required void Function(PlaybackTarget channel) onPick,
+  Map<int, EpgProgramme> programmes = const {},
 }) {
   Widget content(BuildContext panelContext) => ChannelListPanel(
     channels: channels,
     currentId: currentId,
+    programmes: programmes,
     onPick: (channel) {
       Navigator.pop(panelContext);
       onPick(channel);
@@ -42,6 +47,7 @@ class ChannelListPanel extends StatefulWidget {
     required this.channels,
     required this.currentId,
     required this.onPick,
+    this.programmes = const {},
     super.key,
   });
 
@@ -53,6 +59,9 @@ class ChannelListPanel extends StatefulWidget {
 
   /// Starts the picked channel.
   final void Function(PlaybackTarget channel) onPick;
+
+  /// Programme running now per channel id, when the guide has one.
+  final Map<int, EpgProgramme> programmes;
 
   @override
   State<ChannelListPanel> createState() => _ChannelListPanelState();
@@ -99,6 +108,7 @@ class _ChannelListPanelState extends State<ChannelListPanel> {
               final channel = widget.channels[i];
               return _ChannelRow(
                 channel: channel,
+                programme: widget.programmes[channel.id],
                 selected: channel.id == widget.currentId,
                 onTap: () => widget.onPick(channel),
               );
@@ -113,11 +123,13 @@ class _ChannelListPanelState extends State<ChannelListPanel> {
 class _ChannelRow extends StatelessWidget {
   const new({
     required this.channel,
+    required this.programme,
     required this.selected,
     required this.onTap,
   });
 
   final PlaybackTarget channel;
+  final EpgProgramme? programme;
   final bool selected;
   final VoidCallback onTap;
 
@@ -176,7 +188,22 @@ class _ChannelRow extends StatelessWidget {
                               : FontWeight.w500,
                         ),
                       ),
-                      // Quality today; the EPG line joins it next.
+                      // The programme line keeps its height even
+                      // without guide data, like the channel cards.
+                      SizedBox(
+                        height: 16,
+                        child: programme == null
+                            ? null
+                            : Text(
+                                programme!.cardLine,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                      ),
                       if (channel.subtitle case final quality?)
                         Text(
                           quality,

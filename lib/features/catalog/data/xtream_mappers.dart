@@ -136,11 +136,45 @@ abstract final class XtreamMappers {
           title: _maybeBase64(title),
           start: start,
           end: end,
-          description: _clean(row.description),
+          description: switch (_clean(row.description)) {
+            final description? => _maybeBase64(description),
+            null => null,
+          },
         ),
       );
     }
     return EpgGuide(byChannelId);
+  }
+
+  /// One channel's short EPG (`get_short_epg`), in start order.
+  ///
+  /// Titles and descriptions usually arrive base64-encoded there, and
+  /// the instants may come as `start`/`end` or as timestamps; both
+  /// spellings are read. Broken rows are dropped.
+  static List<EpgProgramme> shortEpg(
+    x.ChannelEpg input, {
+    required String channelId,
+  }) {
+    final programmes = <EpgProgramme>[];
+    for (final row in input.epgListings ?? const <x.EpgListing>[]) {
+      final title = _clean(row.title);
+      final start = row.start ?? row.startTimestamp;
+      final end = row.end ?? row.stop ?? row.stopTimestamp;
+      if (title == null || start == null || end == null) continue;
+      if (!end.isAfter(start)) continue;
+      final description = _clean(row.description);
+      programmes.add(
+        EpgProgramme(
+          channelId: _clean(row.channelId) ?? channelId,
+          title: _maybeBase64(title),
+          start: start,
+          end: end,
+          description: description == null ? null : _maybeBase64(description),
+        ),
+      );
+    }
+    programmes.sort((a, b) => a.start.compareTo(b.start));
+    return programmes;
   }
 
   /// Some providers send programme titles base64-encoded. Decodes only

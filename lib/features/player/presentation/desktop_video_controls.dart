@@ -63,8 +63,9 @@ Widget _trackButton({
 /// Theme of the Windows player controls.
 ///
 /// Same layout as the Android controls: back arrow, title and the
-/// channel list (live) on top; below,
-/// play, the neighbour episodes, volume and position on the left, and
+/// guide and channel list (live) on top; below,
+/// play, the neighbour episodes, volume, position (or EN DIRECTO with
+/// the programme running now) on the left, and
 /// download (when [download] is given), subtitles and audio (only when
 /// the media offers a choice of tracks), image fit and full
 /// screen on the right. media_kit's own
@@ -83,6 +84,8 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
   VoidCallback? onPreviousChannel,
   VoidCallback? onNextChannel,
   VoidCallback? onChannels,
+  ValueListenable<LiveGuideState?>? guide,
+  VoidCallback? onGuide,
 }) {
   return MaterialDesktopVideoControlsThemeData(
     // Live streams have no timeline: no seek bar, no elapsed time.
@@ -118,7 +121,15 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
           ),
         ),
       ),
-      // The channel list sits apart from the playback buttons.
+      // Guide and channel list sit apart from the playback buttons,
+      // channels last as always.
+      if (onGuide != null)
+        _barButton(
+          key: 'player-guide',
+          tooltip: 'Guía',
+          icon: Icons.info_outline,
+          onPressed: onGuide,
+        ),
       if (onChannels != null)
         _barButton(
           key: 'player-channels',
@@ -164,6 +175,18 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
         const LiveBadge()
       else
         const MaterialDesktopPositionIndicator(),
+      if (isLive && guide != null)
+        Flexible(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: ValueListenableBuilder<LiveGuideState?>(
+              valueListenable: guide,
+              builder: (_, value, _) => value == null
+                  ? const SizedBox.shrink()
+                  : LiveNowLine(programme: value.current, now: value.now),
+            ),
+          ),
+        ),
       const Spacer(),
       if (download != null)
         KeyedSubtree(key: const Key('player-download'), child: download),

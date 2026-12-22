@@ -143,4 +143,36 @@ void main() {
       'Después',
     ]);
   });
+
+  test('the short EPG is sorted, decoded and drops broken rows', () {
+    final programmes = XtreamMappers.shortEpg(
+      x.ChannelEpg(
+        epgListings: [
+          x.EpgListing(
+            // "Después" in base64, as get_short_epg usually sends it.
+            title: 'RGVzcHXDqXM=',
+            start: DateTime.utc(2026, 12, 22, 21),
+            end: DateTime.utc(2026, 12, 22, 22),
+          ),
+          x.EpgListing(
+            title: 'VGVsZWRpYXJpbw==',
+            description: 'Tm90aWNpYXM=',
+            startTimestamp: DateTime.utc(2026, 12, 22, 20),
+            stopTimestamp: DateTime.utc(2026, 12, 22, 21),
+          ),
+          const x.EpgListing(title: 'Sin fechas'),
+          x.EpgListing(
+            title: 'Al revés',
+            start: DateTime.utc(2026, 12, 22, 22),
+            end: DateTime.utc(2026, 12, 22, 21),
+          ),
+        ],
+      ),
+      channelId: 'la1.es',
+    );
+
+    expect(programmes.map((p) => p.title), ['Telediario', 'Después']);
+    expect(programmes.first.description, 'Noticias');
+    expect(programmes.first.channelId, 'la1.es');
+  });
 }

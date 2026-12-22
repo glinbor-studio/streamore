@@ -70,28 +70,65 @@ class DemoCatalogRepository implements CatalogRepository {
       now.hour,
       now.minute < 30 ? 0 : 30,
     );
-    const titles = {
-      1: 'Boletín en directo',
-      2: 'Partido en directo',
-      3: 'Cine en directo',
-      4: 'Dibujos en directo',
-      5: 'Sesión en directo',
-      6: 'Documental en directo',
+    // Now, next and upcoming per category, with a synopsis, so the
+    // player guide panel shows the same shape as a real guide. The
+    // first title is the one the channel cards have always shown.
+    const slots = {
+      1: [
+        'Boletín en directo',
+        'El tiempo',
+        'Reportajes',
+        'Boletín de la noche',
+      ],
+      2: [
+        'Partido en directo',
+        'Resumen del partido',
+        'Rueda de prensa',
+        'Previa del próximo partido',
+      ],
+      3: [
+        'Cine en directo',
+        'Cine de sobremesa',
+        'Clásicos del cine',
+        'Cine de madrugada',
+      ],
+      4: [
+        'Dibujos en directo',
+        'Aventuras animadas',
+        'Cuentos para dormir',
+        'Dibujos de la mañana',
+      ],
+      5: [
+        'Sesión en directo',
+        'Grandes éxitos',
+        'Concierto acústico',
+        'Sesión de madrugada',
+      ],
+      6: ['Documental en directo', 'Planeta salvaje', 'Océanos', 'El universo'],
     };
+    const fallback = ['En directo', 'A continuación', 'Más tarde', 'De noche'];
     return EpgGuide({
       for (final channel in channels)
         if (channel.epgChannelId != null)
           channel.epgChannelId!: [
-            for (var slot = 0; slot < 3; slot++)
+            for (final (slot, title)
+                in (slots[channel.categoryId] ?? fallback).indexed)
               EpgProgramme(
                 channelId: channel.epgChannelId!,
-                title: titles[channel.categoryId] ?? 'En directo',
+                title: title,
                 start: start.add(Duration(hours: slot)),
                 end: start.add(Duration(hours: slot + 1)),
+                description:
+                    'Programa de demostración de ${channel.title}, '
+                    'generado por el modo demo.',
               ),
           ],
     });
   }
+
+  @override
+  Future<List<EpgProgramme>> channelGuide(LiveChannel channel) async =>
+      (await liveGuide()).programmesFor([channel.epgChannelId]);
 
   @override
   Future<List<MediaCategory>> movieCategories() async =>

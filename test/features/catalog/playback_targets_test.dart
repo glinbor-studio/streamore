@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
+import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 
@@ -90,7 +92,13 @@ void main() {
   test('zapping walks the source list and wraps around', () async {
     final channels = await repo.liveChannels();
     expect(channels.length, greaterThanOrEqualTo(3));
-    final first = liveTarget(repo, channels.first, channels: channels);
+    final first = liveTarget(
+      repo,
+      channels.first,
+      groups: [
+        for (final c in channels) CopyGroup([c]),
+      ],
+    );
     expect(first.canZap, isTrue);
     expect(first.channelList.map((c) => c.id), channels.map((c) => c.id));
     expect(zapTarget(first, 1)?.id, channels[1].id);
@@ -115,11 +123,61 @@ void main() {
     final target = liveTarget(
       repo,
       channels.first,
-      channels: channels,
+      groups: [
+        for (final c in channels) CopyGroup([c]),
+      ],
       onPlayed: (c) => played.add(c.id),
     );
     final next = zapTarget(target, 1)!;
     next.onChannelPlayed?.call(next);
     expect(played, [channels[1].id]);
+  });
+
+  test('live targets carry every copy guide id and guide loaders', () {
+    final best = LiveChannel(
+      id: 1,
+      title: 'Nova 1 4K',
+      directUrl: 'demo',
+      epgChannelId: 'nova-4k.es',
+    );
+    final copy = LiveChannel(
+      id: 2,
+      title: 'Nova 1 HD',
+      directUrl: 'demo',
+      epgChannelId: 'nova.es',
+    );
+    final other = LiveChannel(
+      id: 3,
+      title: 'Aurora HD',
+      directUrl: 'demo',
+      epgChannelId: 'aurora.es',
+    );
+    // The picked copy stands in for its group in the zapping list,
+    // but the guide still tries every copy, best quality first.
+    final target = liveTarget(
+      repo,
+      copy,
+      groups: [
+        CopyGroup([best, copy]),
+        CopyGroup([other]),
+      ],
+    );
+
+    expect(target.id, copy.id);
+    expect(target.epgChannelIds, ['nova-4k.es', 'nova.es']);
+    expect(target.channelList.map((c) => c.id), [copy.id, other.id]);
+    expect(target.channelList.last.epgChannelIds, ['aurora.es']);
+    expect(target.epgGuideLoader, isNotNull);
+    expect(target.shortEpgLoader, isNotNull);
+  });
+
+  test('a lone live channel still carries its guide', () async {
+    final channel = (await repo.liveChannels()).first;
+    final target = liveTarget(repo, channel);
+
+    expect(target.epgChannelIds, [channel.epgChannelId]);
+    expect(target.shortEpgLoader, isNotNull);
+    final programmes = await target.shortEpgLoader!();
+    expect(programmes, isNotEmpty);
   });
 }
