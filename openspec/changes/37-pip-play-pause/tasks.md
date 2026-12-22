@@ -8,3 +8,7 @@
 - [x] Reproductor sincroniza el estado y responde al toque con
       `playOrPause`.
 - [x] Tests del canal.
+- [x] Anterior/siguiente en series: RemoteActions con iconos del
+      sistema, canal con `hasPrevious`/`hasNext` y avisos
+      `previous`/`next`, reproductor sincroniza al cambiar de
+      episodio.

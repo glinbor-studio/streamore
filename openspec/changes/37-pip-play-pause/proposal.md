@@ -21,3 +21,10 @@ había que volver al reproductor entero.
 - Tocarla pausa/continúa la reproducción sin salir del PiP.
 - Los controles del sistema quedan donde están.
 - `flutter analyze --fatal-infos` y `flutter test` en verde.
+
+## Ampliación: anterior/siguiente en series
+
+En episodios, la fila inferior lleva episodio anterior, pausa/play
+y episodio siguiente, como YouTube; en directo y películas solo
+pausa/play. Anterior/siguiente solo aparecen si hay episodio en esa
+dirección y se actualizan al cambiar de episodio.

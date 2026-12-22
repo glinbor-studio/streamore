@@ -20,11 +20,15 @@ class PictureInPictureChannel {
   Future<bool> enter({
     required double aspectRatio,
     required bool playing,
+    bool hasPrevious = false,
+    bool hasNext = false,
   }) async {
     try {
       return await _channel.invokeMethod<bool>('enter', {
             'aspectRatio': aspectRatio,
             'playing': playing,
+            'hasPrevious': hasPrevious,
+            'hasNext': hasNext,
           }) ??
           false;
     } on Object {
@@ -48,16 +52,21 @@ class PictureInPictureChannel {
     }
   }
 
-  /// Keeps the centred button in the floating window in step with
-  /// playback: pause while playing, play while paused.
+  /// Keeps the buttons in the floating window in step with
+  /// playback: pause while playing, play while paused, and the
+  /// previous/next episode buttons for series.
   Future<void> setPlaying({
     required bool playing,
     required double aspectRatio,
+    bool hasPrevious = false,
+    bool hasNext = false,
   }) async {
     try {
       await _channel.invokeMethod<void>('setPlaying', {
         'playing': playing,
         'aspectRatio': aspectRatio,
+        'hasPrevious': hasPrevious,
+        'hasNext': hasNext,
       });
     } on Object {
       // No PiP on this device: nothing to keep in step.
@@ -66,13 +75,18 @@ class PictureInPictureChannel {
 
   /// Reports entering (`true`) and leaving (`false`) the floating
   /// window, so the player can hide and restore its controls, and
-  /// taps on the centred pause/play button inside it. Pass no
-  /// handlers to stop listening.
+  /// taps on the pause/play and previous/next episode buttons
+  /// inside it. Pass no handlers to stop listening.
   void setHandlers({
     void Function(bool inPictureInPicture)? onModeChanged,
     void Function()? onPlayPause,
+    void Function()? onPrevious,
+    void Function()? onNext,
   }) {
-    if (onModeChanged == null && onPlayPause == null) {
+    if (onModeChanged == null &&
+        onPlayPause == null &&
+        onPrevious == null &&
+        onNext == null) {
       _channel.setMethodCallHandler(null);
       return;
     }
@@ -82,6 +96,10 @@ class PictureInPictureChannel {
           onModeChanged?.call(call.arguments == true);
         case 'playPause':
           onPlayPause?.call();
+        case 'previous':
+          onPrevious?.call();
+        case 'next':
+          onNext?.call();
       }
     });
   }

@@ -115,8 +115,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         onModeChanged: (inPip) {
           if (mounted) setState(() => _inPip = inPip);
         },
-        // The centred button in the floating window.
+        // The buttons in the floating window.
         onPlayPause: () => unawaited(_player.playOrPause()),
+        onPrevious: () => unawaited(_player.previous()),
+        onNext: () => unawaited(_player.next()),
       );
     }
     unawaited(PlayerOrientation.enter());
@@ -199,6 +201,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             _duration = Duration.zero;
           });
           _refreshLabels();
+          _syncPip();
         }),
       );
     _saveTimer = Timer.periodic(
@@ -469,14 +472,24 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     unawaited(
       _pip.setAutoEnter(enabled: _playing && !_failed, aspectRatio: _pipAspect),
     );
-    // The centred pause/play button follows the playback state.
-    unawaited(_pip.setPlaying(playing: _playing, aspectRatio: _pipAspect));
+    // The pause/play button follows the playback state; series also
+    // get previous/next episode buttons, like YouTube.
+    unawaited(
+      _pip.setPlaying(
+        playing: _playing,
+        aspectRatio: _pipAspect,
+        hasPrevious: _hasPreviousEpisode,
+        hasNext: _hasNextEpisode,
+      ),
+    );
   }
 
   Future<void> _enterPip() async {
     final entered = await _pip.enter(
       aspectRatio: _pipAspect,
       playing: _playing,
+      hasPrevious: _hasPreviousEpisode,
+      hasNext: _hasNextEpisode,
     );
     if (!entered && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -499,6 +512,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   bool get _isLive => _target.kind == PlaybackKind.live;
+
+  bool get _hasPreviousEpisode =>
+      _target.kind == PlaybackKind.episode && _queueIndex > 0;
+
+  bool get _hasNextEpisode =>
+      _target.kind == PlaybackKind.episode &&
+      _queueIndex < _queue.length - 1;
 
   /// Windows uses mouse and keyboard instead of touch gestures.
   bool get _isDesktop => defaultTargetPlatform == TargetPlatform.windows;

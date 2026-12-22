@@ -22,8 +22,8 @@ import io.flutter.plugin.common.MethodChannel
  * system floating window, so media_kit keeps playing untouched.
  *
  * Tapping the window shows the system controls (settings top-left,
- * close top-right, expand bottom-right) plus one centred action of
- * ours: pause while playing, play while paused.
+ * close top-right, expand centred) plus our actions in the bottom
+ * row: pause/play, flanked by previous/next episode for series.
  */
 class MainActivity : FlutterActivity() {
     private var pipChannel: MethodChannel? = null
@@ -31,24 +31,35 @@ class MainActivity : FlutterActivity() {
     // Armed by Dart while a video plays: leaving the app floats it.
     private var pipAutoEnter = false
     private var pipPlaying = false
+    private var pipHasPrevious = false
+    private var pipHasNext = false
     private var pipAspectRatio = 16.0 / 9.0
 
     private val pipSupported: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
-    // The centred pause/play button in the floating window.
+    // The pause/play and previous/next buttons in the floating window.
     private val pipActionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == ACTION_PIP_PLAY_PAUSE) {
-                pipChannel?.invokeMethod("playPause", null)
+            when (intent.action) {
+                ACTION_PIP_PLAY_PAUSE ->
+                    pipChannel?.invokeMethod("playPause", null)
+                ACTION_PIP_PREVIOUS ->
+                    pipChannel?.invokeMethod("previous", null)
+                ACTION_PIP_NEXT ->
+                    pipChannel?.invokeMethod("next", null)
             }
         }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        val filter = IntentFilter(ACTION_PIP_PLAY_PAUSE)
+        val filter = IntentFilter().apply {
+            addAction(ACTION_PIP_PLAY_PAUSE)
+            addAction(ACTION_PIP_PREVIOUS)
+            addAction(ACTION_PIP_NEXT)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(pipActionReceiver, filter, RECEIVER_NOT_EXPORTED)
         } else {
@@ -63,6 +74,10 @@ class MainActivity : FlutterActivity() {
                     "enter" -> {
                         pipAspectRatio = call.argument<Double>("aspectRatio") ?: pipAspectRatio
                         pipPlaying = call.argument<Boolean>("playing") ?: pipPlaying
+                        pipHasPrevious =
+                            call.argument<Boolean>("hasPrevious") ?: pipHasPrevious
+                        pipHasNext =
+                            call.argument<Boolean>("hasNext") ?: pipHasNext
                         result.success(enterPictureInPicture())
                     }
                     "setAutoEnter" -> {
@@ -77,8 +92,13 @@ class MainActivity : FlutterActivity() {
                     }
                     "setPlaying" -> {
                         pipPlaying = call.argument<Boolean>("playing") ?: pipPlaying
+                        pipHasPrevious =
+                            call.argument<Boolean>("hasPrevious") ?: pipHasPrevious
+                        pipHasNext =
+                            call.argument<Boolean>("hasNext") ?: pipHasNext
                         pipAspectRatio = call.argument<Double>("aspectRatio") ?: pipAspectRatio
-                        // Swap the centred icon between pause and play,
+                        // Swap the icon between pause and play and add or
+                        // drop the previous/next episode buttons,
                         // also while the window is already floating.
                         if (pipSupported) {
                             try {
@@ -99,7 +119,7 @@ class MainActivity : FlutterActivity() {
     private fun pipParams(): PictureInPictureParams {
         val builder = PictureInPictureParams.Builder()
             .setAspectRatio(Rational((pipAspectRatio * 1000).toInt(), 1000))
-            .setActions(listOf(pipPlayPauseAction()))
+            .setActions(pipActions())
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setAutoEnterEnabled(pipAutoEnter)
             builder.setSeamlessResizeEnabled(true)
@@ -107,23 +127,53 @@ class MainActivity : FlutterActivity() {
         return builder.build()
     }
 
-    private fun pipPlayPauseAction(): RemoteAction {
-        val intent = Intent(ACTION_PIP_PLAY_PAUSE).setPackage(packageName)
-        val pendingIntent = PendingIntent.getBroadcast(
-            this,
+    // Bottom row, like YouTube: previous, pause/play, next. Live TV
+    // and movies only get pause/play.
+    private fun pipActions(): List<RemoteAction> {
+        val actions = mutableListOf<RemoteAction>()
+        if (pipHasPrevious) {
+            actions += pipAction(
+                ACTION_PIP_PREVIOUS,
+                1,
+                android.R.drawable.ic_media_previous,
+                "Episodio anterior",
+            )
+        }
+        actions += pipAction(
+            ACTION_PIP_PLAY_PAUSE,
             0,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val icon = Icon.createWithResource(
-            this,
             if (pipPlaying) {
                 android.R.drawable.ic_media_pause
             } else {
                 android.R.drawable.ic_media_play
             },
+            if (pipPlaying) "Pausar" else "Reproducir",
         )
-        val title = if (pipPlaying) "Pausar" else "Reproducir"
+        if (pipHasNext) {
+            actions += pipAction(
+                ACTION_PIP_NEXT,
+                2,
+                android.R.drawable.ic_media_next,
+                "Episodio siguiente",
+            )
+        }
+        return actions
+    }
+
+    private fun pipAction(
+        action: String,
+        requestCode: Int,
+        iconRes: Int,
+        title: String,
+    ): RemoteAction {
+        val intent = Intent(action).setPackage(packageName)
+        val pendingIntent = PendingIntent.getBroadcast(
+            this,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val icon = Icon.createWithResource(this, iconRes)
         return RemoteAction(icon, title, title, pendingIntent)
     }
 
@@ -165,5 +215,9 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val ACTION_PIP_PLAY_PAUSE =
             "dev.streamora.streamora.PIP_PLAY_PAUSE"
+        const val ACTION_PIP_PREVIOUS =
+            "dev.streamora.streamora.PIP_PREVIOUS"
+        const val ACTION_PIP_NEXT =
+            "dev.streamora.streamora.PIP_NEXT"
     }
 }
