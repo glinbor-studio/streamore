@@ -118,11 +118,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         },
         // The buttons in the floating window.
         onPlayPause: () => unawaited(_player.playOrPause()),
-        onPrevious: () => _target.canZap
-            ? _zap(-1)
-            : unawaited(_player.previous()),
-        onNext: () =>
-            _target.canZap ? _zap(1) : unawaited(_player.next()),
+        onPrevious: _previous,
+        onNext: _next,
       );
     }
     unawaited(PlayerOrientation.enter());
@@ -352,6 +349,24 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   Future<void> _seekBy(Duration delta) =>
       _player.seek(seekBy(_position, delta, _duration));
 
+  /// Previous episode, or previous channel when zapping.
+  void _previous() {
+    if (_target.canZap) {
+      _zap(-1);
+    } else {
+      unawaited(_player.previous());
+    }
+  }
+
+  /// Next episode, or next channel when zapping.
+  void _next() {
+    if (_target.canZap) {
+      _zap(1);
+    } else {
+      unawaited(_player.next());
+    }
+  }
+
   /// Zaps [delta] channels through the source list, wrapping around.
   void _zap(int delta) {
     final next = zapTarget(_target, delta);
@@ -577,10 +592,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       isFullscreen: state.isFullscreen,
       close: () => popPlayer(context),
       // media_kit no-ops at the ends of the playlist; live zaps wrap.
-      previousEpisode: () =>
-          _target.canZap ? _zap(-1) : unawaited(player.previous()),
-      nextEpisode: () =>
-          _target.canZap ? _zap(1) : unawaited(player.next()),
+      previousEpisode: _previous,
+      nextEpisode: _next,
     );
 
     return desktopVideoControls(
