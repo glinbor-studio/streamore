@@ -53,19 +53,21 @@ Future<void> loadScreenshotFonts(WidgetTester tester) async {
   });
 }
 
-/// Writes the boundary to `<screenshotsDir>/<name>.png`.
+/// Writes the boundary to `<dir>/<name>.png` (the CI screenshots dir
+/// by default; the Store suite passes its own).
 Future<void> captureScreenshot(
   WidgetTester tester,
   String name,
-  double dpr,
-) async {
+  double dpr, {
+  String? dir,
+}) async {
   await tester.runAsync(() async {
     final boundary =
         screenshotBoundary.currentContext!.findRenderObject()!
             as RenderRepaintBoundary;
     final image = await boundary.toImage(pixelRatio: dpr);
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    File('$screenshotsDir/$name.png')
+    File('${dir ?? screenshotsDir}/$name.png')
       ..createSync(recursive: true)
       ..writeAsBytesSync(data!.buffer.asUint8List());
   });
@@ -75,10 +77,11 @@ Future<void> captureScreenshot(
 Future<void> shotScreenshot(
   WidgetTester tester,
   String name,
-  double dpr,
-) async {
+  double dpr, {
+  String? dir,
+}) async {
   await tester.pumpAndSettle();
-  await captureScreenshot(tester, name, dpr);
+  await captureScreenshot(tester, name, dpr, dir: dir);
 }
 
 /// Stand-in for the playing video, under [overlay].
