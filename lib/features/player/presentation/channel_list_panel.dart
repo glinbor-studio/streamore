@@ -118,6 +118,7 @@ class _ChannelRow extends StatelessWidget {
     required this.channel,
     required this.selected,
     required this.onTap,
+    super.key,
   });
 
   final PlaybackTarget channel;
