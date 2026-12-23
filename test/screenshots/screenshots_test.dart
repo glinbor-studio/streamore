@@ -21,6 +21,7 @@ import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/domain/auth_failure.dart';
 import 'package:streamora/features/auth/domain/credentials.dart';
+import 'package:streamora/features/auth/domain/m3u_source.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
 import 'package:streamora/features/catalog/data/prefs_channel_prefs_repository.dart';
@@ -195,6 +196,7 @@ Future<void> pumpScreenshotApp(
   CatalogRepository? catalog,
   TrendingSource? trending = const _FakeTrending(),
   Future<void> Function(Credentials)? checker,
+  M3uPlaylistValidator? validateM3u,
   List<Override> extraOverrides = const [],
   bool settle = true,
 }) async {
@@ -245,6 +247,7 @@ Future<void> pumpScreenshotApp(
           XtreamAuthRepository(
             store: FakeCredentialStore(),
             checker: checker ?? (_) async {},
+            validateM3u: validateM3u,
           ),
         ),
         catalogRepositoryProvider.overrideWithValue(catalog ?? _demoCatalog()),
