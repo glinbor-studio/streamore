@@ -12,6 +12,12 @@ on:
 permissions:
   contents: read
 
+# Serializa las ejecuciones: dos PR renderizando a la vez se pisarían al
+# recrear la rama huérfana con force-push y una perdería su carpeta.
+concurrency:
+  group: ci-screenshots
+  cancel-in-progress: false
+
 # Las capturas se publican como un comentario actualizable de la PR
 # (issue comment), no como artefactos: sin retención, sin caducidad y
 # visibles sin descargar. Las imágenes van en la rama huérfana
@@ -21,9 +27,10 @@ permissions:
 # vista previa de la PR enseñe siempre la última versión.
 #
 # Limpieza: cada ejecución recrea la rama huérfana con un único commit
-# que contiene solo las carpetas de las PR abiertas (consulta la API de
-# GitHub). Así la rama nunca acumula historial ni carpetas de PR cerradas
-# o mergeadas, y su tamaño queda acotado a las PR en curso. El force-push
+# que contiene las carpetas de las PR abiertas y las de las 15 PR
+# cerradas o mergeadas más recientes (consulta la API de GitHub). Así
+# las capturas de una PR recién mergeada no desaparecen de su comentario
+# en cuanto otra PR renderiza, y el tamaño queda acotado. El force-push
 # es intencionado y seguro: la rama es solo un almacén de imágenes.
 #
 # Forks: en PR desde forks el GITHUB_TOKEN es de solo lectura, así que
@@ -157,12 +164,16 @@ jobs:
           if git fetch --no-tags --depth=1 origin "$BRANCH" 2>/dev/null; then
             git archive FETCH_HEAD | tar -x -C "$work" || true
           fi
-          # Fuera las carpetas de PR ya cerradas o mergeadas.
-          open=" $(gh pr list --state open --json number --jq '.[].number' | tr '\n' ' ') "
+          # Conserva las PR abiertas y las 15 cerradas/mergeadas más
+          # recientes: borrar las cerradas al instante rompía las
+          # imágenes del comentario de una PR recién mergeada en cuanto
+          # otra PR renderizaba sus capturas.
+          keep=" $(gh pr list --state open --limit 100 --json number --jq '.[].number' | tr '\n' ' ') "
+          keep="$keep$(gh pr list --state closed --limit 15 --json number --jq '.[].number' | tr '\n' ' ') "
           for dir in "$work"/pr-*; do
             [ -d "$dir" ] || continue
             n=${dir##*/pr-}
-            case "$open" in *" $n "*) ;; *) rm -rf "$dir" ;; esac
+            case "$keep" in *" $n "*) ;; *) rm -rf "$dir" ;; esac
           done
           rm -rf "$work/pr-$PR"
           mkdir -p "$work/pr-$PR/before" "$work/pr-$PR/after"
