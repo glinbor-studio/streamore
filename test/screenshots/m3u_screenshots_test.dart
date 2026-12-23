@@ -11,9 +11,9 @@
 // See .github/workflows/screenshots.yml.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/catalog/data/m3u_catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
-import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/catalog/domain/m3u_playlist.dart';
 
 import '../features/auth/fakes.dart';
