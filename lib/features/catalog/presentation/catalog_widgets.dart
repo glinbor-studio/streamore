@@ -49,6 +49,32 @@ class _SearchFieldState extends State<SearchField> {
     text: widget.initialText,
   );
 
+  /// A remote must be able to leave the field: down always exits to
+  /// the content below, and left/right exit at the text edges, while
+  /// arrows inside the text keep moving the cursor as usual.
+  late final FocusNode _focusNode = FocusNode(onKeyEvent: _onKey);
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final selection = _controller.selection;
+    final direction = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowDown => TraversalDirection.down,
+      LogicalKeyboardKey.arrowUp => TraversalDirection.up,
+      LogicalKeyboardKey.arrowRight
+          when selection.isCollapsed &&
+              selection.baseOffset >= _controller.text.length =>
+        TraversalDirection.right,
+      LogicalKeyboardKey.arrowLeft
+          when selection.isCollapsed && selection.baseOffset <= 0 =>
+        TraversalDirection.left,
+      _ => null,
+    };
+    if (direction == null) return KeyEventResult.ignored;
+    return node.focusInDirection(direction)
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
+  }
+
   @override
   void didUpdateWidget(SearchField oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -59,6 +85,7 @@ class _SearchFieldState extends State<SearchField> {
 
   @override
   void dispose() {
+    _focusNode.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -102,6 +129,7 @@ class _SearchFieldState extends State<SearchField> {
       valueListenable: _controller,
       builder: (context, value, _) => TextFormField(
         controller: _controller,
+        focusNode: _focusNode,
         onChanged: widget.onChanged,
         decoration: InputDecoration(
           hintText: widget.hint,

@@ -820,6 +820,9 @@ class _QualityChip extends StatelessWidget {
           : InkWell(onTap: onTap, onLongPress: onTap, child: content),
     );
     if (onTap == null) return chip;
-    return Tooltip(message: 'Elegir calidad', child: chip);
+    return Tooltip(
+      message: 'Elegir calidad',
+      child: FocusRing(borderRadius: 10, child: chip),
+    );
   }
 }

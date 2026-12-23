@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 
-/// Draws a 2 px ring around [child] while it, or a descendant, has keyboard
+/// Draws a 3 px ring around [child] while it, or a descendant, has keyboard
 /// focus.
 ///
 /// The ring is skipped for pointer and touch focus, so tapping a card does not
@@ -47,7 +47,7 @@ class _FocusRingState extends State<FocusRing> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(widget.borderRadius),
           border: _focused && _keyboard
-              ? Border.all(color: widget.color, width: 2)
+              ? Border.all(color: widget.color, width: 3)
               : null,
         ),
         child: widget.child,

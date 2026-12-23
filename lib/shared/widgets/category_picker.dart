@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/text_normalizer.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/focus_ring.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 import 'package:streamora/shared/widgets/selector_tile.dart';
 
@@ -52,75 +53,78 @@ class CategoryPicker extends StatelessWidget {
     final active = index >= 0 || showingAll;
     final radius = BorderRadius.circular(14);
 
-    return Material(
-      color: active
-          ? AppColors.accent.withValues(alpha: 0.18)
-          : AppColors.text.withValues(alpha: 0.07),
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(
-          color: active
-              ? AppColors.accent
-              : AppColors.text.withValues(alpha: 0.12),
+    return FocusRing(
+      borderRadius: 14,
+      child: Material(
+        color: active
+            ? AppColors.accent.withValues(alpha: 0.18)
+            : AppColors.text.withValues(alpha: 0.07),
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: active
+                ? AppColors.accent
+                : AppColors.text.withValues(alpha: 0.12),
+          ),
         ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        height: 48,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            InkWell(
-              key: const Key('category-picker'),
-              onTap: () => unawaited(_open(context, labels)),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(14, 0, active ? 6 : 10, 0),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 140),
-                      child: Text(
-                        index >= 0
-                            ? labels[index]
-                            : showingAll
-                            ? 'Todas'
-                            : 'Categorías',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppColors.text,
-                          fontWeight: active
-                              ? FontWeight.w700
-                              : FontWeight.w600,
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          height: 48,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              InkWell(
+                key: const Key('category-picker'),
+                onTap: () => unawaited(_open(context, labels)),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(14, 0, active ? 6 : 10, 0),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 140),
+                        child: Text(
+                          index >= 0
+                              ? labels[index]
+                              : showingAll
+                              ? 'Todas'
+                              : 'Categorías',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontWeight: active
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(Icons.expand_more, size: 20),
-                  ],
+                      const SizedBox(width: 4),
+                      const Icon(Icons.expand_more, size: 20),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            if (active) ...[
-              Container(
-                width: 1,
-                height: 28,
-                color: AppColors.accent.withValues(alpha: 0.4),
-              ),
-              SizedBox(
-                width: 44,
-                height: 48,
-                child: IconButton(
-                  key: const Key('category-clear'),
-                  tooltip: 'Quitar categoría',
-                  iconSize: 18,
-                  icon: const Icon(Icons.close),
-                  onPressed: () => onSelected(null),
+              if (active) ...[
+                Container(
+                  width: 1,
+                  height: 28,
+                  color: AppColors.accent.withValues(alpha: 0.4),
                 ),
-              ),
+                SizedBox(
+                  width: 44,
+                  height: 48,
+                  child: IconButton(
+                    key: const Key('category-clear'),
+                    tooltip: 'Quitar categoría',
+                    iconSize: 18,
+                    icon: const Icon(Icons.close),
+                    onPressed: () => onSelected(null),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

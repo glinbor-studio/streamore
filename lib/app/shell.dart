@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/continue_watching.dart';
@@ -11,6 +12,7 @@ import 'package:streamora/features/catalog/presentation/series_screen.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 import 'package:streamora/shared/widgets/logo.dart';
 import 'package:streamora/shared/widgets/nav.dart';
@@ -28,6 +30,138 @@ class AdaptiveShell extends ConsumerStatefulWidget {
 class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
   int _index = 1;
   final Set<int> _visited = {1};
+
+  /// Focus zones of the wide layout: the rail and the content beside
+  /// it. Each scope remembers its last focused child, so a remote
+  /// returns to the card or section it left instead of starting over.
+  final FocusScopeNode _railScope = FocusScopeNode(debugLabel: 'rail');
+  final FocusScopeNode _bodyScope = FocusScopeNode(debugLabel: 'body');
+  bool _focusInBody = false;
+
+  @override
+  void dispose() {
+    _railScope.dispose();
+    _bodyScope.dispose();
+    super.dispose();
+  }
+
+  /// Right from the rail enters the content where it was left, or on
+  /// its first channel card: landing in the search box would open the
+  /// on-screen keyboard before the user asked to type.
+  KeyEventResult _railKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.arrowRight) {
+      return KeyEventResult.ignored;
+    }
+    final remembered = _bodyScope.focusedChild;
+    if (remembered != null && remembered.context != null) {
+      remembered.requestFocus();
+      return KeyEventResult.handled;
+    }
+    // First channel card on screen, topmost then leftmost: the
+    // traversal order alone lands in the grid below the rows.
+    FocusNode? first;
+    Offset? firstAt;
+    for (final candidate in _bodyScope.traversalDescendants) {
+      final context = candidate.context;
+      if (context == null || !candidate.canRequestFocus) continue;
+      var inCard = false;
+      context.visitAncestorElements((element) {
+        if (element.widget is ChannelCard) inCard = true;
+        return !inCard;
+      });
+      final box = context.findRenderObject();
+      if (!inCard || box is! RenderBox || !box.hasSize) continue;
+      // The card body is the large tappable; the star and the
+      // quality chip inside it are small.
+      if (box.size.width < 120) continue;
+      final at = box.localToGlobal(Offset.zero);
+      if (firstAt == null ||
+          at.dy < firstAt.dy - 1 ||
+          (at.dy - firstAt.dy).abs() <= 1 && at.dx < firstAt.dx) {
+        first = candidate;
+        firstAt = at;
+      }
+    }
+    if (first != null) {
+      first.requestFocus();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  /// Arrows move card to card in Live: the default directional
+  /// traversal stops on the star and quality chip inside each card,
+  /// which makes a remote walk feel broken. Tab still reaches those
+  /// buttons, and quality also opens on long press.
+  KeyEventResult _bodyKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final direction = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowLeft => TraversalDirection.left,
+      LogicalKeyboardKey.arrowRight => TraversalDirection.right,
+      LogicalKeyboardKey.arrowUp => TraversalDirection.up,
+      LogicalKeyboardKey.arrowDown => TraversalDirection.down,
+      _ => null,
+    };
+    final current = FocusManager.instance.primaryFocus;
+    final currentContext = current?.context;
+    if (direction == null || current == null || currentContext == null) {
+      return KeyEventResult.ignored;
+    }
+    bool isCardBody(BuildContext context) {
+      var inCard = false;
+      context.visitAncestorElements((element) {
+        if (element.widget is ChannelCard) inCard = true;
+        return !inCard;
+      });
+      final box = context.findRenderObject();
+      return inCard && box is RenderBox && box.hasSize && box.size.width >= 120;
+    }
+
+    if (!isCardBody(currentContext)) return KeyEventResult.ignored;
+    final currentBox = currentContext.findRenderObject()! as RenderBox;
+    final from = currentBox.localToGlobal(currentBox.size.center(Offset.zero));
+    FocusNode? best;
+    var bestScore = double.infinity;
+    for (final candidate in _bodyScope.traversalDescendants) {
+      final context = candidate.context;
+      if (context == null ||
+          candidate == current ||
+          !candidate.canRequestFocus ||
+          !isCardBody(context)) {
+        continue;
+      }
+      final box = context.findRenderObject()! as RenderBox;
+      final to = box.localToGlobal(box.size.center(Offset.zero));
+      final dx = to.dx - from.dx;
+      final dy = to.dy - from.dy;
+      final primary = switch (direction) {
+        TraversalDirection.left => -dx,
+        TraversalDirection.right => dx,
+        TraversalDirection.up => -dy,
+        TraversalDirection.down => dy,
+      };
+      if (primary <= 1) continue;
+      final secondary =
+          direction == TraversalDirection.left ||
+              direction == TraversalDirection.right
+          ? dy.abs()
+          : dx.abs();
+      // Same row/column first, then nearest.
+      final score = secondary * 4 + primary;
+      if (score < bestScore) {
+        bestScore = score;
+        best = candidate;
+      }
+    }
+    if (best == null) return KeyEventResult.ignored;
+    best.requestFocus();
+    return KeyEventResult.handled;
+  }
+
+  void _bodyFocusChanged(bool focused) {
+    if (_focusInBody != focused) setState(() => _focusInBody = focused);
+  }
 
   static const List<NavItem> _items = [
     NavItem(
@@ -80,24 +214,59 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       index: _index,
       children: [
         for (var i = 0; i < screens.length; i++)
-          if (_visited.contains(i)) screens[i] else const SizedBox.shrink(),
+          if (_visited.contains(i))
+            // Hidden sections keep their state but stay out of the
+            // remote's path: without this the D-pad wanders into
+            // screens that are not on display.
+            ExcludeFocus(excluding: i != _index, child: screens[i])
+          else
+            const SizedBox.shrink(),
       ],
     );
 
     if (isWide) {
-      return Scaffold(
-        body: Row(
-          children: [
-            IconRail(
-              items: _items,
-              extended:
-                  MediaQuery.sizeOf(context).width >= railExtendedBreakpoint,
-              selectedIndex: _index,
-              onSelected: _select,
-              onLogout: () => unawaited(_confirmSignOut(context)),
-            ),
-            Expanded(child: body),
-          ],
+      // Back is predictable with a remote: panels and dialogs above
+      // this route close first, then back returns from the content
+      // to the rail, and only on the rail does it leave the app.
+      return PopScope(
+        canPop: !_focusInBody,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _railScope.requestFocus();
+        },
+        child: Scaffold(
+          body: Row(
+            children: [
+              FocusScope(
+                node: _railScope,
+                child: Focus(
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                  onKeyEvent: _railKey,
+                  child: IconRail(
+                    items: _items,
+                    extended:
+                        MediaQuery.sizeOf(context).width >=
+                        railExtendedBreakpoint,
+                    selectedIndex: _index,
+                    onSelected: _select,
+                    onLogout: () => unawaited(_confirmSignOut(context)),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: FocusScope(
+                  node: _bodyScope,
+                  onFocusChange: _bodyFocusChanged,
+                  child: Focus(
+                    canRequestFocus: false,
+                    skipTraversal: true,
+                    onKeyEvent: _bodyKey,
+                    child: body,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
