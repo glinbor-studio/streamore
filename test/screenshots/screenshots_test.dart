@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -23,7 +24,6 @@ import 'package:streamora/features/auth/domain/credentials.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
 import 'package:streamora/features/catalog/data/prefs_channel_prefs_repository.dart';
-import 'package:streamora/features/catalog/data/prefs_hidden_live_categories_repository.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/trending.dart';
@@ -187,7 +187,7 @@ class _CopiesCatalog extends DemoCatalogRepository {
 
 DemoCatalogRepository _demoCatalog() => _CopiesCatalog();
 
-Future<void> _pump(
+Future<void> pumpScreenshotApp(
   WidgetTester tester,
   Size size,
   double dpr, {
@@ -195,7 +195,7 @@ Future<void> _pump(
   CatalogRepository? catalog,
   TrendingSource? trending = const _FakeTrending(),
   Future<void> Function(Credentials)? checker,
-  String? hiddenLiveCategories,
+  List<Override> extraOverrides = const [],
   bool settle = true,
 }) async {
   tester.view
@@ -238,12 +238,7 @@ Future<void> _pump(
             writer: (_) => Future.value(),
           ),
         ),
-        hiddenLiveCategoriesRepositoryProvider.overrideWithValue(
-          PrefsHiddenLiveCategoriesRepository(
-            reader: () => Future.syncValue(hiddenLiveCategories),
-            writer: (_) => Future.value(),
-          ),
-        ),
+        ...extraOverrides,
         trendingSourceProvider.overrideWithValue(trending),
         downloadManagerProvider.overrideWithValue(downloads.manager),
         authRepositoryProvider.overrideWithValue(
@@ -286,7 +281,7 @@ Future<void> _scrollDown(WidgetTester tester, double dy) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _enterDemo(WidgetTester tester) async {
+Future<void> enterDemoScreenshot(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('demo')));
   await tester.pumpAndSettle();
 }
@@ -294,10 +289,10 @@ Future<void> _enterDemo(WidgetTester tester) async {
 void _suite(String platform, Size size, double dpr) {
   testWidgets('$platform screenshots', (tester) async {
     await loadScreenshotFonts(tester);
-    await _pump(tester, size, dpr);
+    await pumpScreenshotApp(tester, size, dpr);
     await shotScreenshot(tester, '$platform-1-login', dpr);
 
-    await _enterDemo(tester);
+    await enterDemoScreenshot(tester);
     await shotScreenshot(tester, '$platform-2-movies', dpr);
 
     // The section opens straight on its rows, with no banner on top.
@@ -345,8 +340,8 @@ void _suite(String platform, Size size, double dpr) {
 void _searchSuite(String platform, Size size, double dpr) {
   testWidgets('$platform search screenshots', (tester) async {
     await loadScreenshotFonts(tester);
-    await _pump(tester, size, dpr);
-    await _enterDemo(tester);
+    await pumpScreenshotApp(tester, size, dpr);
+    await enterDemoScreenshot(tester);
 
     await tester.enterText(find.byType(TextFormField).hitTestable(), 'sintel');
     await tester.pumpAndSettle();
@@ -381,28 +376,6 @@ void _searchSuite(String platform, Size size, double dpr) {
   });
 }
 
-/// Live with Música and Documentales hidden: the note next to the
-/// picker and the «Ocultar categorías» panel with their switches off.
-void _hideCategoriesSuite(String platform, Size size, double dpr) {
-  testWidgets('$platform hide categories screenshots', (tester) async {
-    await loadScreenshotFonts(tester);
-    await _pump(tester, size, dpr, hiddenLiveCategories: '{"demo":[5,6]}');
-    await _enterDemo(tester);
-
-    await tester.tap(find.byKey(const Key('nav-live')));
-    await tester.pumpAndSettle();
-    await shotScreenshot(tester, '$platform-18-live-hidden-note', dpr);
-
-    await tester.tap(find.byKey(const Key('category-picker')).hitTestable());
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('category-hide')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('category-hide')));
-    await tester.pumpAndSettle();
-    await shotScreenshot(tester, '$platform-18-live-hide-categories', dpr);
-  });
-}
-
 /// Catalog loading, error and empty for each section, plus the
 /// trending skeleton while its source is still answering.
 void _catalogStatesSuite(String platform, Size size, double dpr) {
@@ -412,7 +385,7 @@ void _catalogStatesSuite(String platform, Size size, double dpr) {
         tester,
       ) async {
         await loadScreenshotFonts(tester);
-        await _pump(
+        await pumpScreenshotApp(
           tester,
           size,
           dpr,
@@ -452,7 +425,7 @@ void _catalogStatesSuite(String platform, Size size, double dpr) {
 
   testWidgets('$platform trending skeleton screenshot', (tester) async {
     await loadScreenshotFonts(tester);
-    await _pump(
+    await pumpScreenshotApp(
       tester,
       size,
       dpr,
@@ -471,7 +444,7 @@ void _catalogStatesSuite(String platform, Size size, double dpr) {
 void _sessionSuite(String platform, Size size, double dpr) {
   testWidgets('$platform login error screenshot', (tester) async {
     await loadScreenshotFonts(tester);
-    await _pump(
+    await pumpScreenshotApp(
       tester,
       size,
       dpr,
@@ -488,8 +461,8 @@ void _sessionSuite(String platform, Size size, double dpr) {
 
   testWidgets('$platform sign out and undo screenshots', (tester) async {
     await loadScreenshotFonts(tester);
-    await _pump(tester, size, dpr);
-    await _enterDemo(tester);
+    await pumpScreenshotApp(tester, size, dpr);
+    await enterDemoScreenshot(tester);
 
     final remove = find.byKey(const Key('continue-remove')).hitTestable();
     await tester.ensureVisible(remove.first);
@@ -613,8 +586,8 @@ Future<void> _tabShots(
 void _focusSuite() {
   testWidgets('windows focus screenshots', (tester) async {
     await loadScreenshotFonts(tester);
-    await _pump(tester, const Size(1280, 800), 1);
-    await _enterDemo(tester);
+    await pumpScreenshotApp(tester, const Size(1280, 800), 1);
+    await enterDemoScreenshot(tester);
     await _tabShots(tester, 'windows-7-focus', {'nav', 'chip', 'poster'});
 
     await tester.tap(
@@ -804,8 +777,8 @@ void _railSuite() {
   for (final size in const [Size(1280, 800), Size(700, 800)]) {
     testWidgets('rail screenshots at ${size.width.toInt()} px', (tester) async {
       await loadScreenshotFonts(tester);
-      await _pump(tester, size, 1);
-      await _enterDemo(tester);
+      await pumpScreenshotApp(tester, size, 1);
+      await enterDemoScreenshot(tester);
       await shotScreenshot(tester, 'windows-11-rail-${size.width.toInt()}', 1);
     });
   }
@@ -815,8 +788,8 @@ void _railSuite() {
 void _gridSuite() {
   testWidgets('wide grid and hover screenshots', (tester) async {
     await loadScreenshotFonts(tester);
-    await _pump(tester, const Size(1920, 1080), 1);
-    await _enterDemo(tester);
+    await pumpScreenshotApp(tester, const Size(1920, 1080), 1);
+    await enterDemoScreenshot(tester);
     await _scrollDown(tester, 500);
     await shotScreenshot(tester, 'windows-12-grid-1920', 1);
 
@@ -873,7 +846,7 @@ void _librarySuite(String platform, Size size, double dpr) {
     required bool withItems,
   }) async {
     await loadScreenshotFonts(tester);
-    await _pump(
+    await pumpScreenshotApp(
       tester,
       size,
       dpr,
@@ -882,7 +855,7 @@ void _librarySuite(String platform, Size size, double dpr) {
         writer: (_) => Future.value(),
       ),
     );
-    await _enterDemo(tester);
+    await enterDemoScreenshot(tester);
     await tester.tap(find.byKey(const Key('nav-library')));
     await tester.pumpAndSettle();
   }
@@ -1027,8 +1000,6 @@ void main() {
   _suite('android', const Size(412, 892), 2.625);
   _searchSuite('windows', const Size(1280, 800), 1);
   _searchSuite('android', const Size(412, 892), 2.625);
-  _hideCategoriesSuite('windows', const Size(1280, 800), 1);
-  _hideCategoriesSuite('android', const Size(412, 892), 2.625);
   _catalogStatesSuite('windows', const Size(1280, 800), 1);
   _catalogStatesSuite('android', const Size(412, 892), 2.625);
   _sessionSuite('windows', const Size(1280, 800), 1);
