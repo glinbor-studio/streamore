@@ -22,7 +22,7 @@ Windows QA: see `docs/WINDOWS_QA.md`. Smart App Control blocks unsigned local bu
 - Behaviour changes start as an OpenSpec change in `openspec/changes/<NN-name>/`.
 
 ## Conventions
-- Code, comments and commit messages in English; user-facing text in Spanish.
+- Languages: everything the user sees is in Spanish (app text, issues and release notes); everything technical is in English (code, comments, commit messages and pull requests). The Microsoft Store listing is in Spanish and English.
 - Lints come from `very_good_analysis`; keep `flutter analyze --fatal-infos` at zero issues.
 - Import `package:material_ui/material_ui.dart`, never `package:flutter/material.dart`.
 - Constructors use the new-style `const new(...)` form; keep that style.
