@@ -20,6 +20,7 @@ import 'package:streamora/app/library.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/domain/auth_failure.dart';
+import 'package:streamora/features/auth/domain/auth_repository.dart';
 import 'package:streamora/features/auth/domain/credentials.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
@@ -195,6 +196,7 @@ Future<void> pumpScreenshotApp(
   CatalogRepository? catalog,
   TrendingSource? trending = const _FakeTrending(),
   Future<void> Function(Credentials)? checker,
+  AuthRepository? authRepository,
   List<Override> extraOverrides = const [],
   bool settle = true,
 }) async {
@@ -242,10 +244,11 @@ Future<void> pumpScreenshotApp(
         trendingSourceProvider.overrideWithValue(trending),
         downloadManagerProvider.overrideWithValue(downloads.manager),
         authRepositoryProvider.overrideWithValue(
-          XtreamAuthRepository(
-            store: FakeCredentialStore(),
-            checker: checker ?? (_) async {},
-          ),
+          authRepository ??
+              XtreamAuthRepository(
+                store: FakeCredentialStore(),
+                checker: checker ?? (_) async {},
+              ),
         ),
         catalogRepositoryProvider.overrideWithValue(catalog ?? _demoCatalog()),
       ],

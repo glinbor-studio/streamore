@@ -3,6 +3,7 @@ import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/domain/auth_failure.dart';
 import 'package:streamora/features/auth/domain/auth_session.dart';
 import 'package:streamora/features/auth/domain/credentials.dart';
+import 'package:streamora/features/auth/domain/m3u_source.dart';
 
 import 'fakes.dart';
 
@@ -69,6 +70,65 @@ void main() {
     store.stored = credentials;
     await repo.logout();
     expect(store.stored, isNull);
+  });
+
+  group('M3U', () {
+    const source = M3uSource(
+      playlistUrl: 'https://example.com/list.m3u?token=secret',
+      epgUrl: 'https://example.com/guide.xml',
+    );
+
+    test('login validates first and stores the source', () async {
+      M3uSource? validated;
+      final repo = XtreamAuthRepository(
+        store: store,
+        checker: (_) async {},
+        validateM3u: (s) async => validated = s,
+      );
+      final session = await repo.loginM3u(source);
+      expect(session, isA<M3uSession>());
+      expect(validated, source);
+      expect(store.storedM3u, source);
+      expect(store.stored, isNull);
+    });
+
+    test('a failed validation stores nothing', () async {
+      final repo = XtreamAuthRepository(
+        store: store,
+        checker: (_) async {},
+        validateM3u: (_) async =>
+            throw const AuthFailure(AuthFailureType.invalidPlaylist),
+      );
+      await expectLater(repo.loginM3u(source), throwsA(isA<AuthFailure>()));
+      expect(store.storedM3u, isNull);
+    });
+
+    test('restore returns the stored source without network', () async {
+      store.storedM3u = source;
+      final repo = XtreamAuthRepository(
+        store: store,
+        checker: (_) async => throw StateError('must not be called'),
+      );
+      final session = await repo.restore();
+      expect(session, isA<M3uSession>());
+      expect((session! as M3uSession).source, source);
+    });
+
+    test('logout clears the stored source and it never prints urls', () async {
+      store.storedM3u = source;
+      final repo = XtreamAuthRepository(store: store, checker: (_) async {});
+      await repo.logout();
+      expect(store.storedM3u, isNull);
+      expect(source.toString(), isNot(contains('secret')));
+    });
+
+    test('an Xtream login replaces a stored M3U source', () async {
+      store.storedM3u = source;
+      final repo = XtreamAuthRepository(store: store, checker: (_) async {});
+      await repo.login(credentials);
+      expect(store.stored, credentials);
+      expect(store.storedM3u, isNull);
+    });
   });
 
   test('credentials never print the password', () {

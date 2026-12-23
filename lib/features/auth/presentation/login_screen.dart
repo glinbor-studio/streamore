@@ -4,8 +4,9 @@ import 'package:streamora/features/auth/domain/auth_failure.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/logo.dart';
+import 'package:streamora/shared/widgets/selector_tile.dart';
 
-/// Login form with a secondary Demo Mode button.
+/// Login form: Xtream or M3U playlist, with a Demo Mode button.
 class LoginScreen extends ConsumerStatefulWidget {
   /// Creates the screen.
   const new({super.key});
@@ -18,6 +19,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _server = TextEditingController();
   final _username = TextEditingController();
+  final _playlistUrl = TextEditingController();
+  final _epgUrl = TextEditingController();
+  bool _m3u = false;
   final _password = TextEditingController();
   bool _busy = false;
   String? _error;
@@ -26,6 +30,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void dispose() {
     _server.dispose();
     _username.dispose();
+    _playlistUrl.dispose();
+    _epgUrl.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -36,13 +42,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _busy = true;
       _error = null;
     });
-    final failure = await ref
-        .read(authControllerProvider.notifier)
-        .login(
-          server: _server.text,
-          username: _username.text,
-          password: _password.text,
-        );
+    final controller = ref.read(authControllerProvider.notifier);
+    final failure = _m3u
+        ? await controller.loginM3u(
+            playlistUrl: _playlistUrl.text,
+            epgUrl: _epgUrl.text,
+          )
+        : await controller.login(
+            server: _server.text,
+            username: _username.text,
+            password: _password.text,
+          );
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -62,6 +72,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       'El proveedor devolvió un error. Inténtalo más tarde.',
     AuthFailureType.blockedNetwork =>
       'Este proveedor está bloqueado desde tu red actual.',
+    AuthFailureType.invalidPlaylist =>
+      'Esa dirección no devuelve una lista M3U válida.',
+    AuthFailureType.emptyPlaylist =>
+      'La lista no contiene canales ni películas reproducibles.',
+    AuthFailureType.playlistTooLarge =>
+      'La lista es demasiado grande para cargarla.',
     AuthFailureType.unknown => 'Se produjo un error. Inténtalo de nuevo.',
   };
 
@@ -82,7 +98,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: StreamoraLogo(size: 84)),
+                  const Center(child: StreamoraLogo(size: 64)),
                   const SizedBox(height: 16),
                   Text(
                     'Streamore',
@@ -96,33 +112,93 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.textMuted),
                   ),
-                  const SizedBox(height: 32),
-                  TextFormField(
-                    key: const Key('server'),
-                    controller: _server,
-                    keyboardType: TextInputType.url,
-                    decoration: const InputDecoration(
-                      labelText: 'Servidor',
-                      hintText: 'example.com:8080',
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SelectorTile(
+                          key: const Key('source-xtream'),
+                          label: 'Xtream',
+                          icon: Icons.dns_outlined,
+                          selected: !_m3u,
+                          onTap: _busy
+                              ? () {}
+                              : () => setState(() {
+                                  _m3u = false;
+                                  _error = null;
+                                }),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: SelectorTile(
+                          key: const Key('source-m3u'),
+                          label: 'Lista M3U',
+                          icon: Icons.playlist_play_outlined,
+                          selected: _m3u,
+                          onTap: _busy
+                              ? () {}
+                              : () => setState(() {
+                                  _m3u = true;
+                                  _error = null;
+                                }),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (_m3u) ...[
+                    TextFormField(
+                      key: const Key('playlist-url'),
+                      controller: _playlistUrl,
+                      keyboardType: TextInputType.url,
+                      decoration: const InputDecoration(
+                        labelText: 'URL de la lista M3U',
+                        hintText: 'https://example.com/lista.m3u',
+                      ),
+                      validator: _required,
                     ),
-                    validator: _required,
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    key: const Key('username'),
-                    controller: _username,
-                    decoration: const InputDecoration(labelText: 'Usuario'),
-                    validator: _required,
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    key: const Key('password'),
-                    controller: _password,
-                    obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Contraseña'),
-                    validator: _required,
-                    onFieldSubmitted: (_) => _submit(),
-                  ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      key: const Key('epg-url'),
+                      controller: _epgUrl,
+                      keyboardType: TextInputType.url,
+                      decoration: const InputDecoration(
+                        labelText: 'URL de la guía EPG (opcional)',
+                        hintText: 'https://example.com/guia.xml',
+                      ),
+                      onFieldSubmitted: (_) => _submit(),
+                    ),
+                  ] else ...[
+                    TextFormField(
+                      key: const Key('server'),
+                      controller: _server,
+                      keyboardType: TextInputType.url,
+                      decoration: const InputDecoration(
+                        labelText: 'Servidor',
+                        hintText: 'example.com:8080',
+                      ),
+                      validator: _required,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      key: const Key('username'),
+                      controller: _username,
+                      decoration: const InputDecoration(labelText: 'Usuario'),
+                      validator: _required,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      key: const Key('password'),
+                      controller: _password,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Contraseña',
+                      ),
+                      validator: _required,
+                      onFieldSubmitted: (_) => _submit(),
+                    ),
+                  ],
                   if (_error != null) ...[
                     const SizedBox(height: 16),
                     Text(

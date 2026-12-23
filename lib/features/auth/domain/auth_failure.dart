@@ -18,6 +18,15 @@ enum AuthFailureType {
   /// An ISP or network filter returned a block page instead of the API.
   blockedNetwork,
 
+  /// The response is not a playlist.
+  invalidPlaylist,
+
+  /// The playlist has no playable entries.
+  emptyPlaylist,
+
+  /// The playlist is larger than the accepted limits.
+  playlistTooLarge,
+
   /// Anything else.
   unknown,
 }

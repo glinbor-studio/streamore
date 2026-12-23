@@ -1,6 +1,6 @@
 # Política de privacidad — Streamore
 
-**Última actualización:** 2026-11-28
+**Última actualización:** 2026-12-23
 
 Streamore es un reproductor OTT genérico desarrollado por Guillermo Linares Borrego («el desarrollador»). Esta política describe qué datos manejan las apps de Windows y Android.
 
@@ -10,10 +10,10 @@ Ninguno. La app **no contiene telemetría, analítica, identificadores publicita
 
 ## Datos que aportas
 
-Si decides conectar tu propio proveedor Xtream, introduces la **URL del servidor, el usuario y la contraseña**. Estos valores:
+Si decides conectar tu propio proveedor, introduces la **URL del servidor, el usuario y la contraseña** (Xtream) o la **URL de tu lista M3U** y, opcionalmente, la de tu guía EPG. Estos valores:
 
 - se guardan **solo en tu dispositivo** mediante el almacenamiento seguro del sistema (Windows Credential Manager / DPAPI en Windows, preferencias cifradas en Android);
-- se usan únicamente para autenticarte contra **el servidor que indicaste** y para pedir el catálogo y las emisiones que seleccionas;
+- se usan únicamente para autenticarte contra **el servidor que indicaste** o descargar **la lista que indicaste**, y para pedir el catálogo y las emisiones que seleccionas;
 - nunca se registran ni se envían a un servidor del desarrollador (no existe);
 - puedes eliminarlos en cualquier momento borrando tus credenciales en la app o desinstalándola.
 
@@ -33,10 +33,10 @@ Todo esto permanece en tu dispositivo y se elimina al desinstalar la app.
 
 La app solo se comunica con:
 
-1. el servidor Xtream **que tú** configuraste, y
+1. el servidor Xtream o la lista M3U y guía EPG **que tú** configuraste, y
 2. las URLs públicas que usa el Modo demo (películas abiertas de Blender Foundation).
 
-Algunos proveedores Xtream solo ofrecen HTTP sin cifrar. Si configuras ese tipo de servidor, el tráfico hacia él no está cifrado. El desarrollador no intercepta, registra ni inspecciona ese tráfico.
+Algunos proveedores solo ofrecen HTTP sin cifrar. Si configuras ese tipo de servidor o lista, el tráfico hacia él no está cifrado. El desarrollador no intercepta, registra ni inspecciona ese tráfico.
 
 ## Componentes de terceros
 

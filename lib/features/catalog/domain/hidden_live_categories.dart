@@ -77,17 +77,23 @@ const demoHiddenLiveCategoriesAccountKey = 'demo';
 String hiddenLiveCategoriesAccountKey({
   required String server,
   required String username,
-}) {
+}) => 'xtream-${_accountHash('$server\n$username')}';
+
+/// Storage key of one M3U playlist's hidden categories, derived from
+/// its URL only: the URL can embed credentials, so only its hash is
+/// kept, and the selection survives signing out like Xtream's.
+String m3uHiddenLiveCategoriesAccountKey(String playlistUrl) =>
+    'm3u-${_accountHash(playlistUrl)}';
+
+String _accountHash(String value) {
   // Two FNV-1a 32-bit passes: stable across runs and platforms,
   // unlike String.hashCode. Collisions between one user's own
   // accounts are not a practical concern at this width.
-  final bytes = utf8.encode('$server\n$username');
+  final bytes = utf8.encode(value);
   final first = _fnv1a32(bytes, 0x811c9dc5);
   final second = _fnv1a32(bytes.reversed, 0x01000193);
-  final hex =
-      '${first.toRadixString(16).padLeft(8, '0')}'
+  return '${first.toRadixString(16).padLeft(8, '0')}'
       '${second.toRadixString(16).padLeft(8, '0')}';
-  return 'xtream-$hex';
 }
 
 int _fnv1a32(Iterable<int> bytes, int seed) {

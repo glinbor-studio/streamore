@@ -23,6 +23,7 @@ class MoviesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final movies = ref.watch(moviesProvider);
+    final isM3u = ref.watch(isM3uCatalogProvider);
     return movies.when(
       loading: () => const _MoviesSkeleton(),
       error: (_, _) => ErrorView(
@@ -30,7 +31,11 @@ class MoviesScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(moviesProvider),
       ),
       data: (all) => all.isEmpty
-          ? const EmptyView(message: 'No hay películas disponibles.')
+          ? EmptyView(
+              message: isM3u
+                  ? 'Tu lista no incluye películas.'
+                  : 'No hay películas disponibles.',
+            )
           : _MoviesContent(all: all, continueWatching: continueWatching),
     );
   }

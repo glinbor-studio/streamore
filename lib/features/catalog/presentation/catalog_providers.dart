@@ -16,6 +16,11 @@ final catalogRepositoryProvider = Provider<CatalogRepository>(
   (ref) => throw UnimplementedError('catalogRepositoryProvider not provided'),
 );
 
+/// Whether the current catalog comes from an M3U playlist, so empty
+/// sections can blame the playlist instead of the provider.
+/// Overridden by the app composition.
+final isM3uCatalogProvider = Provider<bool>((ref) => false);
+
 /// Live TV categories.
 final liveCategoriesProvider = FutureProvider<List<MediaCategory>>(
   (ref) => ref.watch(catalogRepositoryProvider).liveCategories(),
