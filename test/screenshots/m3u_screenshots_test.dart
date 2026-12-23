@@ -13,7 +13,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/data/m3u_catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
+import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/catalog/domain/m3u_playlist.dart';
+
+import '../features/auth/fakes.dart';
 
 import 'screenshot_harness.dart';
 import 'screenshots_test.dart';
@@ -76,7 +79,11 @@ void _m3uSuite(String platform, Size size, double dpr) {
       size,
       dpr,
       trending: null,
-      validateM3u: (_) async {},
+      authRepository: XtreamAuthRepository(
+        store: FakeCredentialStore(),
+        checker: (_) async {},
+        validateM3u: (_) async {},
+      ),
       catalog: M3uCatalogRepository(
         playlistUrl: 'https://example.com/lista.m3u',
         loadPlaylist: (_) async => M3uPlaylist.parse(_playlist),
