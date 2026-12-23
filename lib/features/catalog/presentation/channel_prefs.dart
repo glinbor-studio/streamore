@@ -51,6 +51,15 @@ class ChannelPrefsNotifier extends AsyncNotifier<ChannelPrefs> {
   Future<void> removeRecentGroup(List<int> ids) =>
       _update((prefs) => prefs.withoutRecentGroup(ids));
 
+  /// Remembers copy [copyId] as the stable one for group [groupId].
+  Future<void> rememberCopy(int groupId, int copyId) =>
+      _update((prefs) => prefs.withRememberedCopy(groupId, copyId));
+
+  /// Forgets the remembered copy of group [groupId] when it is
+  /// still [copyId] (it failed, so it is no longer the good one).
+  Future<void> forgetCopy(int groupId, int copyId) =>
+      _update((prefs) => prefs.withoutRememberedCopy(groupId, copyId: copyId));
+
   Future<void> _update(ChannelPrefs Function(ChannelPrefs) change) async {
     final next = change(state.value ?? await future);
     state = AsyncData(next);

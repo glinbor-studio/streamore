@@ -43,6 +43,12 @@ class PlaybackTarget {
     this.initialEpgGuide,
     this.epgGuideLoader,
     this.shortEpgLoader,
+    this.sourceGroupId,
+    this.sourceCopiesBuilder,
+    this.manualSource = false,
+    this.rememberedSource = false,
+    this.onSourceConfirmed,
+    this.onSourceForgotten,
   }) : _upNext = upNext,
        _previous = previous;
 
@@ -117,6 +123,36 @@ class PlaybackTarget {
   /// the XMLTV guide has no programme running for the channel.
   final Future<List<EpgProgramme>> Function()? shortEpgLoader;
 
+  /// Id of the channel group this copy belongs to (the best copy's
+  /// id); null outside live TV. Zapping recognises the group, so a
+  /// failover copy still knows where it sits in the channel list.
+  final int? sourceGroupId;
+
+  /// Builds every copy of this channel in failover trial order on
+  /// demand, this channel's starting copy first. Lazy like the
+  /// channel list: building copies builds their playback URLs.
+  final List<PlaybackTarget> Function()? sourceCopiesBuilder;
+
+  /// Copies of this channel in trial order; just itself outside
+  /// live TV or when the channel has a single copy.
+  List<PlaybackTarget> get sourceCopies =>
+      sourceCopiesBuilder?.call() ?? [this];
+
+  /// Whether the user picked this copy by hand. A manual pick leads
+  /// the trial order; the automatic walk still covers the rest.
+  final bool manualSource;
+
+  /// Whether this copy is the one remembered from an earlier stable
+  /// playback of its group.
+  final bool rememberedSource;
+
+  /// Told when this copy played stably and should be remembered
+  /// for its group.
+  final void Function(PlaybackTarget target)? onSourceConfirmed;
+
+  /// Told when this remembered copy failed and should be forgotten.
+  final void Function(PlaybackTarget target)? onSourceForgotten;
+
   /// Key under which progress is stored; null for live TV.
   String? get progressKey =>
       kind == PlaybackKind.live ? null : '${kind.name}:$id';
@@ -143,6 +179,12 @@ class PlaybackTarget {
     initialEpgGuide: initialEpgGuide,
     epgGuideLoader: epgGuideLoader,
     shortEpgLoader: shortEpgLoader,
+    sourceGroupId: sourceGroupId,
+    sourceCopiesBuilder: sourceCopiesBuilder,
+    manualSource: manualSource,
+    rememberedSource: rememberedSource,
+    onSourceConfirmed: onSourceConfirmed,
+    onSourceForgotten: onSourceForgotten,
   );
 
   /// Copy with explicit neighbours in the episode queue.
@@ -167,6 +209,12 @@ class PlaybackTarget {
     initialEpgGuide: initialEpgGuide,
     epgGuideLoader: epgGuideLoader,
     shortEpgLoader: shortEpgLoader,
+    sourceGroupId: sourceGroupId,
+    sourceCopiesBuilder: sourceCopiesBuilder,
+    manualSource: manualSource,
+    rememberedSource: rememberedSource,
+    onSourceConfirmed: onSourceConfirmed,
+    onSourceForgotten: onSourceForgotten,
   );
 }
 
@@ -196,7 +244,13 @@ List<PlaybackTarget> playbackQueue(PlaybackTarget target) {
 PlaybackTarget? zapTarget(PlaybackTarget target, int delta) {
   final channels = target.channelList;
   if (channels.length < 2) return null;
-  final index = channels.indexWhere((c) => c.id == target.id);
+  // The playing copy may not be the list representative after a
+  // source failover; the group id still places it in the list.
+  final groupId = target.sourceGroupId;
+  var index = groupId == null
+      ? -1
+      : channels.indexWhere((c) => c.sourceGroupId == groupId);
+  if (index < 0) index = channels.indexWhere((c) => c.id == target.id);
   if (index < 0) return null;
   return channels[(index + delta) % channels.length];
 }

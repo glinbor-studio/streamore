@@ -120,6 +120,32 @@ class _LiveContent extends ConsumerWidget {
     final favorites = pickGroups(prefs.favorites);
     final recent = pickGroups(prefs.recent);
 
+    // The copy that last played stably per group represents it on
+    // the card and leads the failover trial order. The map is
+    // shared with the player targets: confirming or forgetting a
+    // copy during playback updates it for the next zap, and the
+    // notifier persists it for the next session.
+    final rememberedCopyIds = prefs.rememberedCopyIds();
+    void onSourceConfirmed(int groupId, int copyId) {
+      rememberedCopyIds[groupId] = copyId;
+      unawaited(prefsNotifier.rememberCopy(groupId, copyId));
+    }
+
+    void onSourceForgotten(int groupId, int copyId) {
+      if (rememberedCopyIds[groupId] == copyId) {
+        rememberedCopyIds.remove(groupId);
+      }
+      unawaited(prefsNotifier.forgetCopy(groupId, copyId));
+    }
+
+    LiveChannel representativeOf(CopyGroup<LiveChannel> group) {
+      final rememberedId = rememberedCopyIds[group.best.id];
+      for (final copy in group.copies) {
+        if (copy.id == rememberedId) return copy;
+      }
+      return group.best;
+    }
+
     void markWatched(LiveChannel c) {
       final group = groupById[c.id];
       unawaited(
@@ -130,8 +156,14 @@ class _LiveContent extends ConsumerWidget {
     }
 
     // Zapping walks the list the card sits in, in visible order; the
-    // picked copy stands in for its group in that list.
-    void watch(LiveChannel c, List<CopyGroup<LiveChannel>> source) {
+    // picked copy stands in for its group in that list. A copy
+    // chosen in the quality selector is a manual pick and leads
+    // the failover trial order.
+    void watch(
+      LiveChannel c,
+      List<CopyGroup<LiveChannel>> source, {
+      bool manual = false,
+    }) {
       markWatched(c);
       play(
         context,
@@ -143,6 +175,10 @@ class _LiveContent extends ConsumerWidget {
           // player line paints without waiting for another download.
           guide: guide,
           onPlayed: markWatched,
+          manual: manual,
+          rememberedCopyIds: rememberedCopyIds,
+          onSourceConfirmed: onSourceConfirmed,
+          onSourceForgotten: onSourceForgotten,
         ),
       );
     }
@@ -166,14 +202,21 @@ class _LiveContent extends ConsumerWidget {
       List<CopyGroup<LiveChannel>> source, {
       bool removable = false,
     }) {
-      final c = group.best;
+      // The remembered copy represents the group when there is
+      // one; otherwise the best copy, as always.
+      final c = representativeOf(group);
       final copies = group.copies;
       final programme = guide?.currentFor([
         for (final copy in copies) copy.epgChannelId,
       ], now);
       final ids = [for (final copy in copies) copy.id];
       void pick() => unawaited(
-        _pickQuality(context, copies, (picked) => watch(picked, source)),
+        _pickQuality(
+          context,
+          copies,
+          selectedId: c.id,
+          (picked) => watch(picked, source, manual: true),
+        ),
       );
       return ChannelCard(
         title: cleanTitle(c.title),
@@ -183,8 +226,9 @@ class _LiveContent extends ConsumerWidget {
         onToggleFavorite: () => prefsNotifier.toggleFavoriteGroup(ids),
         onRemove: removable ? () => removeRecent(group) : null,
         removeKey: Key('recent-remove-${c.id}'),
-        // The chip always shows the best copy's quality; it only
-        // becomes a selector (with the arrow) when there are copies.
+        // The chip shows the representative copy's quality (the
+        // remembered one when there is one); it only becomes a
+        // selector (with the arrow) when there are copies.
         qualityLabel: qualityOfTitle(c.title)?.label ?? 'Estándar',
         qualityKey: Key('quality-${c.id}'),
         onQualityTap: copies.length < 2 ? null : pick,
@@ -338,12 +382,14 @@ class _LiveContent extends ConsumerWidget {
 /// Lets the user pick one of a channel's [copies] and plays it.
 ///
 /// Same selector tiles as Categorías, on the navy sheet from the theme; the
-/// best copy (first) is checked, as it is the one a plain tap plays.
+/// representative copy ([selectedId], the remembered one when there
+/// is one) is checked, as it is the one a plain tap plays.
 Future<void> _pickQuality(
   BuildContext context,
   List<LiveChannel> copies,
-  void Function(LiveChannel channel) watch,
-) async {
+  void Function(LiveChannel channel) watch, {
+  required int selectedId,
+}) async {
   final labels = qualityLabels([for (final c in copies) c.title]);
   final picked = await showModalBottomSheet<LiveChannel>(
     context: context,
@@ -366,7 +412,7 @@ Future<void> _pickQuality(
                 icon: Icons.play_circle_outline,
                 label: labels[i],
                 subtitle: copies[i].title,
-                selected: i == 0,
+                selected: copies[i].id == selectedId,
                 onTap: () => Navigator.of(context).pop(copies[i]),
               ),
             ),
