@@ -1,6 +1,7 @@
 // Renders Live with Música and Documentales hidden: the note next
-// to the picker and the «Ocultar categorías» panel with their
-// switches off, over the real app and demo data.
+// to the picker, the open category picker with its «Ocultar
+// categorías» footer, and that panel with their switches off,
+// over the real app and demo data.
 //
 // Separate file on purpose: the screenshots action copies the PR
 // tests onto the base to render the "before" side, and the hidden
@@ -42,6 +43,7 @@ void _hideCategoriesSuite(String platform, Size size, double dpr) {
 
     await tester.tap(find.byKey(const Key('category-picker')).hitTestable());
     await tester.pumpAndSettle();
+    await shotScreenshot(tester, '$platform-18-live-category-sheet', dpr);
     await tester.ensureVisible(find.byKey(const Key('category-hide')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('category-hide')));
