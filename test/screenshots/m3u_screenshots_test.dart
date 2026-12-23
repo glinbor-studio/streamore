@@ -15,6 +15,7 @@ import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/catalog/data/m3u_catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/catalog/domain/m3u_playlist.dart';
+import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 
 import '../features/auth/fakes.dart';
 
@@ -57,6 +58,14 @@ https://example.com/series/user/pass/203.mkv
 https://example.com/series/user/pass/204.mkv
 ''';
 
+const _liveOnlyPlaylist = '''
+#EXTM3U
+#EXTINF:-1 group-title="Noticias",Aurora Noticias 24
+https://example.com/live/aurora.m3u8
+#EXTINF:-1 group-title="Deportes",Nova Deportes 1
+https://example.com/live/nova1.m3u8
+''';
+
 EpgGuide _guide() {
   final now = DateTime.now();
   return EpgGuide({
@@ -79,6 +88,7 @@ void _m3uSuite(String platform, Size size, double dpr) {
       size,
       dpr,
       trending: null,
+      extraOverrides: [isM3uCatalogProvider.overrideWithValue(true)],
       authRepository: XtreamAuthRepository(
         store: FakeCredentialStore(),
         checker: (_) async {},
@@ -116,6 +126,46 @@ void _m3uSuite(String platform, Size size, double dpr) {
   });
 }
 
+void _m3uEmptySuite(String platform, Size size, double dpr) {
+  testWidgets('$platform m3u empty screenshots', (tester) async {
+    await loadScreenshotFonts(tester);
+    await pumpScreenshotApp(
+      tester,
+      size,
+      dpr,
+      trending: null,
+      extraOverrides: [isM3uCatalogProvider.overrideWithValue(true)],
+      authRepository: XtreamAuthRepository(
+        store: FakeCredentialStore(),
+        checker: (_) async {},
+        validateM3u: (_) async {},
+      ),
+      catalog: M3uCatalogRepository(
+        playlistUrl: 'https://example.com/directo.m3u',
+        loadPlaylist: (_) async => M3uPlaylist.parse(_liveOnlyPlaylist),
+        loadGuide: (_) async => EpgGuide.empty,
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('source-m3u')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('playlist-url')),
+      'https://example.com/directo.m3u',
+    );
+    await tester.tap(find.byKey(const Key('login')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('nav-movies')));
+    await tester.pumpAndSettle();
+    await shotScreenshot(tester, '$platform-26-m3u-movies-empty', dpr);
+
+    await tester.tap(find.byKey(const Key('nav-series')));
+    await tester.pumpAndSettle();
+    await shotScreenshot(tester, '$platform-26-m3u-series-empty', dpr);
+  });
+}
+
 void main() {
   if (screenshotsDir == null) {
     test('screenshots skipped (SCREENSHOTS_DIR not set)', () {}, skip: true);
@@ -123,4 +173,6 @@ void main() {
   }
   _m3uSuite('windows', const Size(1280, 800), 1);
   _m3uSuite('android', const Size(412, 892), 2.625);
+  _m3uEmptySuite('windows', const Size(1280, 800), 1);
+  _m3uEmptySuite('android', const Size(412, 892), 2.625);
 }

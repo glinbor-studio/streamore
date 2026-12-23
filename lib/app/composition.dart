@@ -35,6 +35,11 @@ CatalogRepository buildCatalogRepository(Ref ref) {
   });
 }
 
+/// Whether the current session is an M3U playlist, for the catalog's
+/// empty-section messages.
+bool buildIsM3uCatalog(Ref ref) =>
+    ref.watch(authControllerProvider).value is M3uSession;
+
 /// TMDB API read access token, injected at build time from a CI secret
 /// (`--dart-define=TMDB_READ_TOKEN=...`). Empty in local and CI builds
 /// without it, which turns the "Tendencias" row off.
@@ -98,6 +103,7 @@ AuthRepository buildAuthRepository(Ref ref) => XtreamAuthRepository(
 final List<Override> appOverrides = [
   authRepositoryProvider.overrideWith(buildAuthRepository),
   catalogRepositoryProvider.overrideWith(buildCatalogRepository),
+  isM3uCatalogProvider.overrideWith(buildIsM3uCatalog),
   hiddenLiveCategoriesAccountKeyProvider.overrideWith(
     buildHiddenLiveCategoriesAccountKey,
   ),

@@ -22,6 +22,7 @@ class SeriesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final all = ref.watch(seriesListProvider);
+    final isM3u = ref.watch(isM3uCatalogProvider);
     return all.when(
       loading: () => const _SeriesSkeleton(),
       error: (_, _) => ErrorView(
@@ -29,7 +30,11 @@ class SeriesScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(seriesListProvider),
       ),
       data: (items) => items.isEmpty
-          ? const EmptyView(message: 'No hay series disponibles.')
+          ? EmptyView(
+              message: isM3u
+                  ? 'Tu lista no incluye series.'
+                  : 'No hay series disponibles.',
+            )
           : const _SeriesContent(),
     );
   }

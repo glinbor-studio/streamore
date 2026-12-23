@@ -44,3 +44,17 @@ because of classification.
 M3U entry ids SHALL be stable when the playlist order changes, so
 favourites, recents, My list and progress survive a refresh.
 Duplicates SHALL resolve deterministically.
+
+## Requirement: empty M3U sections explain themselves
+
+With an M3U session, an empty Movies section SHALL show «Tu lista
+no incluye películas.» and an empty Series section «Tu lista no
+incluye series.», keeping both tabs visible. Other sessions SHALL
+keep «No hay películas disponibles.» / «No hay series
+disponibles.». Load errors SHALL keep their current messages.
+
+### Scenario: live-only playlist
+
+- **WHEN** the playlist carries no movie or episode entries
+- **THEN** Movies and Series stay in the navigation and each
+  explains that the playlist does not include that content
