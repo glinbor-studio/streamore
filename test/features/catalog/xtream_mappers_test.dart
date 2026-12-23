@@ -29,6 +29,26 @@ void main() {
     expect(result.first.epgChannelId, 'one.es');
   });
 
+  test('live channels keep every category, without repeats', () {
+    final result = XtreamMappers.live(const [
+      x.LiveStreamItem(
+        streamId: 5,
+        name: 'Gol Mundo',
+        categoryId: 2,
+        categoryIds: [2, 4, 4],
+      ),
+      x.LiveStreamItem(streamId: 6, name: 'Mundo', categoryIds: [4, 7]),
+      x.LiveStreamItem(streamId: 7, name: 'Libre'),
+    ]);
+
+    expect(result[0].categoryId, 2);
+    expect(result[0].categoryIds, [2, 4]);
+    expect(result[1].categoryId, 4);
+    expect(result[1].categoryIds, [4, 7]);
+    expect(result[2].categoryId, isNull);
+    expect(result[2].categoryIds, isEmpty);
+  });
+
   test('movies use container extension and category fallback', () {
     final result = XtreamMappers.movies(const [
       x.VodItem(

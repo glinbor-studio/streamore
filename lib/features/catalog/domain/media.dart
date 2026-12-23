@@ -6,8 +6,12 @@ abstract interface class CatalogEntry {
   /// Display name.
   String get title;
 
-  /// Category the entry belongs to, if any.
+  /// Main category the entry belongs to, if any.
   int? get categoryId;
+
+  /// Every category the entry belongs to, main one first. Empty when
+  /// the source gives none.
+  List<int> get categoryIds;
 
   /// Normalized name used for searching (precomputed once).
   String get searchKey;
@@ -29,15 +33,18 @@ class MediaCategory {
 /// A live TV channel.
 @immutable
 class LiveChannel implements CatalogEntry {
-  /// Creates a channel.
+  /// Creates a channel. [categoryIds] carries every category of the
+  /// channel; [categoryId] is the main one and is kept first in it.
   new({
     required this.id,
     required this.title,
     this.logoUrl,
     this.categoryId,
+    List<int> categoryIds = const [],
     this.directUrl,
     this.epgChannelId,
-  }) : searchKey = TextNormalizer.normalize(title);
+  }) : categoryIds = _allCategoryIds(categoryId, categoryIds),
+       searchKey = TextNormalizer.normalize(title);
 
   /// Stream identifier.
   final int id;
@@ -50,6 +57,18 @@ class LiveChannel implements CatalogEntry {
 
   @override
   final int? categoryId;
+
+  @override
+  final List<int> categoryIds;
+
+  static List<int> _allCategoryIds(int? main, List<int> ids) {
+    final seen = <int>{};
+    return [
+      if (main != null && seen.add(main)) main,
+      for (final id in ids)
+        if (seen.add(id)) id,
+    ];
+  }
 
   /// Playback URL when the source provides it directly (demo).
   final String? directUrl;
@@ -91,6 +110,11 @@ class Movie implements CatalogEntry {
 
   @override
   final int? categoryId;
+
+  // Movies keep a single category for now; only live channels carry
+  // every category (hiding categories is a Live-only feature).
+  @override
+  List<int> get categoryIds => [?categoryId];
 
   /// Release year.
   final String? year;
@@ -180,6 +204,10 @@ class Series implements CatalogEntry {
 
   @override
   final int? categoryId;
+
+  // Series keep a single category for now, like movies.
+  @override
+  List<int> get categoryIds => [?categoryId];
 
   /// Synopsis.
   final String? plot;

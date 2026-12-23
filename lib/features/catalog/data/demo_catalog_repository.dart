@@ -49,6 +49,10 @@ class DemoCatalogRepository implements CatalogRepository {
           id: (i as Map<String, dynamic>)['id'] as int,
           title: i['name'] as String,
           categoryId: i['category'] as int?,
+          categoryIds: [
+            for (final id in i['categories'] as List<dynamic>? ?? const [])
+              id as int,
+          ],
           directUrl: i['url'] as String?,
           epgChannelId: 'demo-${i['id']}',
         ),

@@ -9,7 +9,10 @@ import 'package:streamora/features/auth/domain/credential_store.dart';
 import 'package:streamora/features/auth/domain/credentials.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/data/prefs_channel_prefs_repository.dart';
+import 'package:streamora/features/catalog/data/prefs_hidden_live_categories_repository.dart';
 import 'package:streamora/features/catalog/domain/channel_prefs.dart';
+import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
+import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
 import 'package:streamora/features/downloads/domain/download_item.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
@@ -135,6 +138,8 @@ void main() {
   late PrefsProgressRepository progress;
   String? channelBlob;
   late PrefsChannelPrefsRepository channels;
+  String? hiddenBlob;
+  late PrefsHiddenLiveCategoriesRepository hiddenCategories;
   late _FakeWatchedRepository watched;
   late _FakeLibraryRepository library;
   late int cacheClears;
@@ -169,6 +174,15 @@ void main() {
       writer: (v) async => channelBlob = v,
     );
     await channels.save(const ChannelPrefs(favorites: [1], recent: [2]));
+    hiddenBlob = null;
+    hiddenCategories = PrefsHiddenLiveCategoriesRepository(
+      reader: () async => hiddenBlob,
+      writer: (v) async => hiddenBlob = v,
+    );
+    await hiddenCategories.save(
+      'account',
+      const HiddenLiveCategories(ids: {2}),
+    );
   });
 
   ProviderContainer containerWith(CredentialStore store) {
@@ -181,6 +195,9 @@ void main() {
         watchedRepositoryProvider.overrideWithValue(watched),
         libraryRepositoryProvider.overrideWithValue(library),
         channelPrefsRepositoryProvider.overrideWithValue(channels),
+        hiddenLiveCategoriesRepositoryProvider.overrideWithValue(
+          hiddenCategories,
+        ),
         downloadManagerProvider.overrideWithValue(downloads.manager),
         imageCacheClearerProvider.overrideWithValue(() async => cacheClears++),
       ],
@@ -212,6 +229,8 @@ void main() {
       final prefs = await channels.load();
       expect(prefs.favorites, isEmpty);
       expect(prefs.recent, isEmpty);
+      // Hidden categories stay stored per account for the next sign-in.
+      expect((await hiddenCategories.load('account')).ids, {2});
       expect(cacheClears, 1);
       expect(downloads.manager.items, isEmpty);
       expect(downloads.storage.files, isEmpty);

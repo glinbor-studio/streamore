@@ -10,7 +10,8 @@ import 'package:streamora/shared/widgets/selector_tile.dart';
 ///
 /// Without a filter it reads "Categorías"; with one it shows the chosen
 /// category and a cross that clears it. Tapping the name opens a panel with
-/// every category in a grid and a search box.
+/// every category in a grid and a search box. Live adds a footer action
+/// («Ocultar categorías») at the end of that panel.
 class CategoryPicker extends StatelessWidget {
   /// Creates the button.
   const new({
@@ -18,6 +19,8 @@ class CategoryPicker extends StatelessWidget {
     required this.selectedId,
     required this.onSelected,
     this.showingAll = false,
+    this.footerActionLabel,
+    this.onFooterAction,
     super.key,
   });
 
@@ -33,6 +36,14 @@ class CategoryPicker extends StatelessWidget {
   /// Whether the whole catalog is shown as a grid ("Ver todo"): the button
   /// then reads "Todas" and its cross brings the home back.
   final bool showingAll;
+
+  /// Label of the action pinned at the end of the panel, when the
+  /// section offers one (Live: «Ocultar categorías»).
+  final String? footerActionLabel;
+
+  /// Called when the footer action is tapped; the panel closes first
+  /// and no category is picked.
+  final VoidCallback? onFooterAction;
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +127,7 @@ class CategoryPicker extends StatelessWidget {
   }
 
   Future<void> _open(BuildContext context, List<String> labels) async {
-    final picked = await showModalBottomSheet<({int? id})>(
+    final picked = await showModalBottomSheet<({int? id, bool footer})>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -125,17 +136,28 @@ class CategoryPicker extends StatelessWidget {
           for (final (i, c) in categories.indexed) (id: c.id, label: labels[i]),
         ],
         selectedId: selectedId,
+        footerActionLabel: footerActionLabel,
       ),
     );
-    if (picked != null) onSelected(picked.id);
+    if (picked == null) return;
+    if (picked.footer) {
+      onFooterAction?.call();
+    } else {
+      onSelected(picked.id);
+    }
   }
 }
 
 class _CategorySheet extends StatefulWidget {
-  const new({required this.entries, required this.selectedId});
+  const new({
+    required this.entries,
+    required this.selectedId,
+    this.footerActionLabel,
+  });
 
   final List<({int id, String label})> entries;
   final int? selectedId;
+  final String? footerActionLabel;
 
   @override
   State<_CategorySheet> createState() => _CategorySheetState();
@@ -193,14 +215,18 @@ class _CategorySheetState extends State<_CategorySheet> {
                         key: const Key('category-all'),
                         label: 'Todas',
                         selected: widget.selectedId == null,
-                        onTap: () => Navigator.of(context).pop((id: null)),
+                        onTap: () =>
+                            Navigator.of(context)
+                                .pop((id: null, footer: false)),
                       ),
                     for (final e in shown)
                       SelectorTile(
                         key: Key('category-${e.id}'),
                         label: e.label,
                         selected: e.id == widget.selectedId,
-                        onTap: () => Navigator.of(context).pop((id: e.id)),
+                        onTap: () =>
+                            Navigator.of(context)
+                                .pop((id: e.id, footer: false)),
                       ),
                   ];
                   if (tiles.isEmpty) {
@@ -225,6 +251,17 @@ class _CategorySheetState extends State<_CategorySheet> {
                 },
               ),
             ),
+            if (widget.footerActionLabel case final footerLabel?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                child: SelectorTile(
+                  key: const Key('category-hide'),
+                  icon: Icons.visibility_off_outlined,
+                  label: footerLabel,
+                  onTap: () =>
+                      Navigator.of(context).pop((id: null, footer: true)),
+                ),
+              ),
           ],
         ),
       ),

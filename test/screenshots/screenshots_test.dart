@@ -23,6 +23,7 @@ import 'package:streamora/features/auth/domain/credentials.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
 import 'package:streamora/features/catalog/data/prefs_channel_prefs_repository.dart';
+import 'package:streamora/features/catalog/data/prefs_hidden_live_categories_repository.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/trending.dart';
@@ -194,6 +195,7 @@ Future<void> _pump(
   CatalogRepository? catalog,
   TrendingSource? trending = const _FakeTrending(),
   Future<void> Function(Credentials)? checker,
+  String? hiddenLiveCategories,
   bool settle = true,
 }) async {
   tester.view
@@ -233,6 +235,12 @@ Future<void> _pump(
                 'recent': [106, 100, 112],
               }),
             ),
+            writer: (_) => Future.value(),
+          ),
+        ),
+        hiddenLiveCategoriesRepositoryProvider.overrideWithValue(
+          PrefsHiddenLiveCategoriesRepository(
+            reader: () => Future.syncValue(hiddenLiveCategories),
             writer: (_) => Future.value(),
           ),
         ),
@@ -370,6 +378,28 @@ void _searchSuite(String platform, Size size, double dpr) {
     );
     await tester.pumpAndSettle();
     await shotScreenshot(tester, '$platform-14-live-search', dpr);
+  });
+}
+
+/// Live with Música and Documentales hidden: the note next to the
+/// picker and the «Ocultar categorías» panel with their switches off.
+void _hideCategoriesSuite(String platform, Size size, double dpr) {
+  testWidgets('$platform hide categories screenshots', (tester) async {
+    await loadScreenshotFonts(tester);
+    await _pump(tester, size, dpr, hiddenLiveCategories: '{"demo":[5,6]}');
+    await _enterDemo(tester);
+
+    await tester.tap(find.byKey(const Key('nav-live')));
+    await tester.pumpAndSettle();
+    await shotScreenshot(tester, '$platform-18-live-hidden-note', dpr);
+
+    await tester.tap(find.byKey(const Key('category-picker')).hitTestable());
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('category-hide')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('category-hide')));
+    await tester.pumpAndSettle();
+    await shotScreenshot(tester, '$platform-18-live-hide-categories', dpr);
   });
 }
 
@@ -997,6 +1027,8 @@ void main() {
   _suite('android', const Size(412, 892), 2.625);
   _searchSuite('windows', const Size(1280, 800), 1);
   _searchSuite('android', const Size(412, 892), 2.625);
+  _hideCategoriesSuite('windows', const Size(1280, 800), 1);
+  _hideCategoriesSuite('android', const Size(412, 892), 2.625);
   _catalogStatesSuite('windows', const Size(1280, 800), 1);
   _catalogStatesSuite('android', const Size(412, 892), 2.625);
   _sessionSuite('windows', const Size(1280, 800), 1);

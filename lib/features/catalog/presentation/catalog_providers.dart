@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:streamora/features/catalog/data/prefs_hidden_live_categories_repository.dart';
 import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
+import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/trending.dart';
 import 'package:streamora/shared/widgets/layout.dart' show categoryLabelsOf;
@@ -198,6 +200,9 @@ class CatalogQueryNotifier extends Notifier<CatalogQuery> {
   void selectCategory(int? id) =>
       state = state.withCategory(state.categoryId == id ? null : id);
 
+  /// Clears the category filter, back to «Todas».
+  void clearCategory() => state = state.withCategory(null);
+
   /// Sets the search text.
   void setText(String text) => state = state.withText(text);
 
@@ -221,12 +226,114 @@ final seriesQueryProvider =
       CatalogQueryNotifier.new,
     );
 
-/// Live channels after applying [liveQueryProvider].
+/// Where the hidden live categories of each account are stored.
+/// Override in tests.
+final hiddenLiveCategoriesRepositoryProvider =
+    Provider<HiddenLiveCategoriesRepository>(
+      (ref) => PrefsHiddenLiveCategoriesRepository(),
+    );
+
+/// Account whose hidden live categories apply. The app composition
+/// derives it from the session (server+username, no password); the
+/// default is the Demo Mode selection.
+final hiddenLiveCategoriesAccountKeyProvider = Provider<String>(
+  (ref) => demoHiddenLiveCategoriesAccountKey,
+);
+
+/// Loads and updates the hidden live categories of the current
+/// account, pruning ids the provider no longer has once the category
+/// list arrives. New categories start visible by construction.
+class HiddenLiveCategoriesNotifier extends AsyncNotifier<HiddenLiveCategories> {
+  /// Creates the notifier.
+  new();
+
+  String _accountKey = demoHiddenLiveCategoriesAccountKey;
+
+  HiddenLiveCategoriesRepository get _repo =>
+      ref.read(hiddenLiveCategoriesRepositoryProvider);
+
+  @override
+  Future<HiddenLiveCategories> build() async {
+    _accountKey = ref.watch(hiddenLiveCategoriesAccountKeyProvider);
+    final repo = ref.watch(hiddenLiveCategoriesRepositoryProvider);
+    // Prune stale ids when the category list arrives, without
+    // rebuilding (and reloading) this notifier.
+    ref.listen(liveCategoriesProvider, (_, next) {
+      final categories = next.value;
+      if (categories != null) unawaited(_prune(categories));
+    });
+    HiddenLiveCategories loaded;
+    try {
+      loaded = await repo.load(_accountKey);
+    } on Object {
+      // A broken store must not break the grid; nothing hidden.
+      loaded = const HiddenLiveCategories();
+    }
+    final categories = ref.read(liveCategoriesProvider).value;
+    if (categories == null) return loaded;
+    final pruned = loaded.prunedTo(categories.map((c) => c.id));
+    if (pruned != loaded) {
+      try {
+        await repo.save(_accountKey, pruned);
+      } on Object {
+        // Best effort: the pruned selection already applies.
+      }
+    }
+    return pruned;
+  }
+
+  Future<void> _prune(List<MediaCategory> categories) async {
+    final current = state.value;
+    if (current == null) return;
+    final pruned = current.prunedTo(categories.map((c) => c.id));
+    if (pruned == current) return;
+    state = AsyncData(pruned);
+    try {
+      await _repo.save(_accountKey, pruned);
+    } on Object {
+      // Best effort: the pruned selection already applies.
+    }
+  }
+
+  /// Shows or hides category [id].
+  Future<void> setVisible(int id, {required bool visible}) =>
+      _update((hidden) => hidden.withVisibility(id, visible: visible));
+
+  /// Shows every category again.
+  Future<void> showAll() => _update((_) => const HiddenLiveCategories());
+
+  Future<void> _update(
+    HiddenLiveCategories Function(HiddenLiveCategories) change,
+  ) async {
+    final next = change(state.value ?? await future);
+    state = AsyncData(next);
+    try {
+      await _repo.save(_accountKey, next);
+    } on Object {
+      // The change already applies on screen; persisting is retried
+      // on the next toggle.
+    }
+  }
+}
+
+/// Hidden live categories of the current account.
+final hiddenLiveCategoriesProvider =
+    AsyncNotifierProvider<HiddenLiveCategoriesNotifier, HiddenLiveCategories>(
+      HiddenLiveCategoriesNotifier.new,
+    );
+
+/// Live channels after applying [liveQueryProvider] and the hidden
+/// categories. Search still finds hidden channels (see
+/// [filterLiveChannels]); favourites and recents read the unfiltered
+/// list, so they keep showing them too.
 final filteredLiveProvider = Provider<AsyncValue<List<LiveChannel>>>((ref) {
   final query = ref.watch(liveQueryProvider);
+  final hidden =
+      ref.watch(hiddenLiveCategoriesProvider).value ??
+      const HiddenLiveCategories();
   return ref
       .watch(liveChannelsProvider)
-      .whenData((items) => filterEntries(items, query));
+      .whenData((items) => filterLiveChannels(items, query, hidden));
 });
 
 /// Filtered live channels with copies of one channel sharing a group.
