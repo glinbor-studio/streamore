@@ -17,6 +17,7 @@ import 'package:streamora/features/player/domain/playback_recovery.dart';
 import 'package:streamora/features/player/domain/progress_repository.dart';
 import 'package:streamora/features/player/domain/resume_policy.dart';
 import 'package:streamora/features/player/domain/seek.dart';
+import 'package:streamora/features/player/domain/source_failover.dart';
 import 'package:streamora/features/player/domain/video_fit.dart';
 import 'package:streamora/features/player/domain/watched_repository.dart';
 import 'package:streamora/features/player/presentation/channel_list_panel.dart';
@@ -31,6 +32,7 @@ import 'package:streamora/features/player/presentation/playback_error_banner.dar
 import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
+import 'package:streamora/features/player/presentation/source_failover_notice.dart';
 import 'package:streamora/features/player/presentation/track_choices.dart';
 import 'package:streamora/features/player/presentation/track_picker_sheet.dart';
 import 'package:streamora/shared/user_agent_client.dart';
@@ -89,6 +91,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   String _errorMessage = genericPlaybackError;
   Duration _failedAt = Duration.zero;
   final PlaybackRecovery _recovery = PlaybackRecovery();
+  // Live source failover: walks the copies of the channel when the
+  // playing one fails. _sourceCopies is the trial order of the
+  // current channel; the policy decides, this screen acts.
+  final SourceFailover _failover = SourceFailover();
+  List<PlaybackTarget> _sourceCopies = const [];
+  Timer? _failoverTimer;
+  Timer? _noticeTimer;
+  bool _showNotice = false;
+  String? _noticeQuality;
+  PlaybackErrorKind? _pendingErrorKind;
+  int _openGeneration = 0;
   // Picture-in-picture (Android): armed while playing so leaving the
   // app floats the video; _inPip hides the controls in the window.
   static const PictureInPictureChannel _pip = PictureInPictureChannel();
@@ -135,11 +148,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _pip.setHandlers(
         onModeChanged: (inPip) {
           if (mounted) setState(() => _inPip = inPip);
+          // Playback carries on in the floating window: lift any
+          // background suspension. The notice stays hidden there.
+          if (inPip) _failover.resume();
         },
         // The buttons in the floating window.
         onPlayPause: () => unawaited(_player.playOrPause()),
         onPrevious: _previous,
         onNext: _next,
+      );
+    }
+    if (widget.target.kind == PlaybackKind.live) {
+      _startFailover(widget.target);
+      _failoverTimer = Timer.periodic(
+        const Duration(milliseconds: 250),
+        (_) => _tickFailover(),
       );
     }
     unawaited(PlayerOrientation.enter());
@@ -149,15 +172,37 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _player.stream.position.listen((p) {
           _position = p;
           _recovery.onPosition(p);
+          if (_isLive) _handleFailover(_failover.onPosition(p));
           // Playback moving on means the error was not fatal: drop the banner.
           if (_failed &&
               mounted &&
               p >= _failedAt + const Duration(seconds: 1)) {
             setState(() => _failed = false);
+            // The stream recovered after the search gave up: watch
+            // this copy again from a fresh budget.
+            if (_isLive) {
+              _startFailover(_target);
+              _failover.beginAttempt(_target.id);
+            }
           }
         }),
       )
       ..add(_player.stream.duration.listen((d) => _duration = d))
+      ..add(
+        _player.stream.buffer.listen((b) {
+          if (_isLive) _failover.onBuffer(b);
+        }),
+      )
+      ..add(
+        _player.stream.bufferingPercentage.listen((percent) {
+          if (_isLive) _failover.onBufferPercentage(percent);
+        }),
+      )
+      ..add(
+        _player.stream.buffering.listen((buffering) {
+          if (_isLive) _failover.onBuffering(buffering);
+        }),
+      )
       ..add(
         _player.stream.tracks.listen((tracks) {
           _trackChoices.value = trackChoices(
@@ -176,6 +221,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _player.stream.playing.listen((playing) {
           if (_playing == playing) return;
           _playing = playing;
+          if (_isLive) {
+            // Pause suspends the failover timers; resuming grants
+            // grace and then acts on an error that arrived paused.
+            _failover.onPlaying(playing);
+            if (playing) _flushPendingError();
+          }
           // Rebuild so the system back button floats a playing video
           // and leaves the player when paused.
           if (mounted) setState(() {});
@@ -198,6 +249,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _player.stream.error.listen((message) {
           if (!mounted) return;
           _errorMessage = describePlaybackError(message);
+          if (_isLive && _sourceCopies.isNotEmpty) {
+            // The failover policy retries or walks to the next copy;
+            // an error while paused or backgrounded waits for resume.
+            final kind = classifyPlaybackError(message);
+            if (_failover.isSuspended) {
+              _pendingErrorKind = kind;
+            } else if (!_failed) {
+              _handleFailover(_failover.onError(kind));
+            }
+            return;
+          }
           // Streams drop while the app is in the background: reopen at the
           // current position before showing the error.
           final at = _position;
@@ -217,7 +279,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       )
       ..add(
         _player.stream.completed.listen((done) {
-          if (done) unawaited(_save());
+          if (!done) return;
+          unawaited(_save());
+          // A live stream ending is a failure after a short grace.
+          if (_isLive) _handleFailover(_failover.onCompleted());
         }),
       )
       ..add(
@@ -266,6 +331,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   Future<void> _open({Duration? resumeAt}) async {
+    // A zap or failover switch supersedes an opening still in
+    // flight; only the latest generation may hand media to mpv.
+    final generation = ++_openGeneration;
     final queue = playbackQueue(_target);
     final index = queue.indexWhere(
       (item) => item.kind == _target.kind && item.id == _target.id,
@@ -284,7 +352,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         queue,
         ref.read(localFileLookupProvider),
       );
-      if (!mounted) return;
+      if (!mounted || generation != _openGeneration) return;
+      if (_isLive && _sourceCopies.isNotEmpty) {
+        _failover.beginAttempt(_target.id);
+      }
       await _player.open(
         Playlist([
           for (var i = 0; i < queue.length; i++)
@@ -300,15 +371,174 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             ),
         ], index: queueIndex),
       );
-    } on Object {
-      if (mounted) {
-        setState(() {
-          _failed = true;
-          _failedAt = _position;
-          _errorMessage = genericPlaybackError;
-        });
+      if (_isLive && generation == _openGeneration) {
+        // Buffering may already be on without a fresh stream event.
+        _failover.onBuffering(_player.state.buffering);
+        if (_player.state.playing) _failover.onPlaying(true);
       }
+    } on Object {
+      if (!mounted || generation != _openGeneration) return;
+      if (_isLive && _sourceCopies.isNotEmpty && !_failed) {
+        _errorMessage = genericPlaybackError;
+        final decision = _failover.onError(PlaybackErrorKind.unknown);
+        _handleFailover(decision);
+        // A no-op decision (the attempt never began) still needs
+        // the error banner below.
+        if (decision.action != SourceFailoverAction.none) return;
+      }
+      setState(() {
+        _failed = true;
+        _failedAt = _position;
+        _errorMessage = genericPlaybackError;
+      });
     }
+  }
+
+  /// Starts a fresh failover search for [target]'s channel, trial
+  /// order and remembered copy included. Zap and retry reset here.
+  void _startFailover(PlaybackTarget target) {
+    _pendingErrorKind = null;
+    if (target.kind != PlaybackKind.live) {
+      _sourceCopies = const [];
+      return;
+    }
+    final copies = target.sourceCopies;
+    _sourceCopies = copies.any((c) => c.id == target.id)
+        ? copies
+        : [target, ...copies];
+    int? rememberedCopyId;
+    for (final copy in _sourceCopies) {
+      if (copy.rememberedSource) rememberedCopyId = copy.id;
+    }
+    _failover.start(
+      copyIds: [for (final copy in _sourceCopies) copy.id],
+      initialCopyId: target.id,
+      manual: target.manualSource,
+      rememberedCopyId: rememberedCopyId,
+    );
+  }
+
+  void _tickFailover() {
+    if (!mounted || !_isLive || _failed) return;
+    _handleFailover(_failover.tick());
+  }
+
+  /// Acts on an error that arrived while paused or backgrounded,
+  /// once playback resumes.
+  void _flushPendingError() {
+    final kind = _pendingErrorKind;
+    if (kind == null || _failed) return;
+    _pendingErrorKind = null;
+    _handleFailover(_failover.onError(kind));
+  }
+
+  /// Carries out one failover decision: reopen, switch copy with
+  /// the brief notice, confirm the stable copy, forget a failed
+  /// remembered copy, or show the error with its retry.
+  void _handleFailover(SourceFailoverDecision decision) {
+    if (!mounted) return;
+    switch (decision.action) {
+      case SourceFailoverAction.none:
+        return;
+      case SourceFailoverAction.confirmed:
+        _target.onSourceConfirmed?.call(_target);
+      case SourceFailoverAction.retrySame:
+        _reopenSameSource();
+      case SourceFailoverAction.tryNext:
+        if (decision.forgetRemembered) {
+          _target.onSourceForgotten?.call(_target);
+        }
+        PlaybackTarget? next;
+        for (final copy in _sourceCopies) {
+          if (copy.id == decision.copyId) next = copy;
+        }
+        if (next == null) {
+          _failoverExhausted(decision);
+        } else {
+          _switchSource(next);
+        }
+      case SourceFailoverAction.exhausted:
+        if (decision.forgetRemembered) {
+          _target.onSourceForgotten?.call(_target);
+        }
+        _failoverExhausted(decision);
+    }
+  }
+
+  void _failoverExhausted(SourceFailoverDecision decision) {
+    _hideNotice();
+    setState(() {
+      _failed = true;
+      _failedAt = _position;
+      if (decision.reason != SourceFailoverReason.error) {
+        _errorMessage = 'Esta emisión no responde.';
+      }
+    });
+    _syncPip();
+  }
+
+  /// Reopens the current copy silently (transient failure).
+  void _reopenSameSource() {
+    _trackChoices.value = (audio: false, subtitles: false);
+    setState(() {
+      _position = Duration.zero;
+      _duration = Duration.zero;
+      _failed = false;
+    });
+    _refreshLabels();
+    unawaited(_open());
+  }
+
+  /// Switches to another copy of the same channel, with the brief
+  /// «Probando otra fuente» pill over the controls (never in PiP).
+  /// The guide schedule stays: it belongs to the group.
+  void _switchSource(PlaybackTarget copy) {
+    _trackChoices.value = (audio: false, subtitles: false);
+    setState(() {
+      _target = copy;
+      _position = Duration.zero;
+      _duration = Duration.zero;
+      _failed = false;
+      _noticeQuality = copy.subtitle;
+      _showNotice = !_inPip;
+    });
+    _refreshLabels();
+    _syncPip();
+    copy.onChannelPlayed?.call(copy);
+    if (_showNotice) {
+      _noticeTimer?.cancel();
+      _noticeTimer = Timer(const Duration(seconds: 4), _hideNotice);
+    }
+    unawaited(_open());
+  }
+
+  void _hideNotice() {
+    _noticeTimer?.cancel();
+    _noticeTimer = null;
+    if (mounted && _showNotice) setState(() => _showNotice = false);
+  }
+
+  /// Banner retry: live restarts the trial order from its first
+  /// copy with a fresh budget; the rest resume where they were.
+  void _retry() {
+    if (!_isLive) {
+      unawaited(_open(resumeAt: _position > Duration.zero ? _position : null));
+      return;
+    }
+    _hideNotice();
+    _recovery.reset();
+    final first = _sourceCopies.firstOrNull ?? _target;
+    _trackChoices.value = (audio: false, subtitles: false);
+    setState(() {
+      _target = first;
+      _position = Duration.zero;
+      _duration = Duration.zero;
+      _failed = false;
+    });
+    _startFailover(first);
+    _refreshLabels();
+    _syncPip();
+    unawaited(_open());
   }
 
   Future<void> _loadGestureStart() async {
@@ -427,9 +657,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   /// Starts [channel] without leaving the player; recents follow.
+  /// Picking the group already playing (its representative row
+  /// after a failover) changes nothing; any other channel resets
+  /// the failover search.
   void _switchChannel(PlaybackTarget channel) {
     if (channel.id == _target.id) return;
+    if (channel.sourceGroupId != null &&
+        channel.sourceGroupId == _target.sourceGroupId) {
+      return;
+    }
     _recovery.reset();
+    _hideNotice();
     _trackChoices.value = (audio: false, subtitles: false);
     setState(() {
       _target = channel;
@@ -437,6 +675,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _duration = Duration.zero;
       _failed = false;
     });
+    _startFailover(channel);
     _refreshLabels();
     _refreshEpg();
     _syncPip();
@@ -451,6 +690,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       context,
       channels: channels,
       currentId: _target.id,
+      currentGroupId: _target.sourceGroupId,
       onPick: _switchChannel,
       programmes: {
         for (final channel in channels)
@@ -648,11 +888,31 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // The stream usually died while the app was away: try again right away
-    // instead of leaving the error screen up.
-    if (state == AppLifecycleState.resumed && _failed) {
-      _recovery.reset();
-      unawaited(_open(resumeAt: _position));
+    if (state == AppLifecycleState.resumed) {
+      // Failover timers resume with grace; an error or completion
+      // that landed while away counts now.
+      _failover.resume();
+      if (_isLive && _player.state.completed && !_failed) {
+        _handleFailover(_failover.onCompleted());
+      }
+      _flushPendingError();
+      // The stream usually died while the app was away: try again
+      // right away instead of leaving the error screen up.
+      if (_failed) {
+        _recovery.reset();
+        if (_isLive) {
+          _retry();
+        } else {
+          unawaited(_open(resumeAt: _position));
+        }
+      }
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      // In PiP playback carries on in the floating window, so its
+      // lifecycle pause must not suspend the failover timers.
+      if (!_inPip) _failover.suspend();
     }
   }
 
@@ -664,6 +924,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
     WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
+    _failoverTimer?.cancel();
+    _noticeTimer?.cancel();
     _epgTick?.cancel();
     _epgRefresh?.cancel();
     _epgRetry?.cancel();
@@ -866,12 +1128,27 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                     : null,
                 child: Video(controller: _controller, fit: fit),
               ),
+            if (_showNotice && !_inPip && !_failed)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: SafeArea(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: Padding(
+                        // Below the top control bar, over the video.
+                        padding: const EdgeInsets.only(top: 64),
+                        child: SourceFailoverNotice(
+                          qualityLabel: _noticeQuality,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (_failed)
               PlaybackErrorBanner(
                 message: _errorMessage,
-                onRetry: () => unawaited(
-                  _open(resumeAt: _position > Duration.zero ? _position : null),
-                ),
+                onRetry: _retry,
                 onBack: _exitPlayer,
               ),
           ],

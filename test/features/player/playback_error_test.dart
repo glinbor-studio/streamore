@@ -64,4 +64,44 @@ void main() {
       expect(describePlaybackError(raw), genericPlaybackError);
     });
   });
+
+  group('classifyPlaybackError', () {
+    test('classifies the causes the failover policy acts on', () {
+      expect(
+        classifyPlaybackError('HTTP error 404 Not Found'),
+        PlaybackErrorKind.missing,
+      );
+      expect(
+        classifyPlaybackError('Server returned 401 Unauthorized'),
+        PlaybackErrorKind.denied,
+      );
+      expect(
+        classifyPlaybackError('HTTP error 403 Forbidden'),
+        PlaybackErrorKind.denied,
+      );
+      expect(
+        classifyPlaybackError('Failed to recognize file format.'),
+        PlaybackErrorKind.format,
+      );
+      expect(
+        classifyPlaybackError('Connection timed out'),
+        PlaybackErrorKind.connection,
+      );
+      expect(
+        classifyPlaybackError('Failed to connect to host'),
+        PlaybackErrorKind.connection,
+      );
+      expect(classifyPlaybackError('something odd'), PlaybackErrorKind.unknown);
+      expect(classifyPlaybackError(null), PlaybackErrorKind.unknown);
+    });
+
+    test('does not read a number inside the stream URL as a status', () {
+      expect(
+        classifyPlaybackError(
+          'Failed to open http://host/live/user/pass/403.ts',
+        ),
+        PlaybackErrorKind.unknown,
+      );
+    });
+  });
 }

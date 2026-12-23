@@ -253,6 +253,45 @@ void main() {
     );
   });
 
+  testWidgets('chip and selector follow the remembered copy', (tester) async {
+    _extra = [LiveChannel(id: 4, title: 'Gol TV HD 1080', categoryId: 2)];
+    addTearDown(() => _extra = const []);
+    final confirmedAt = DateTime.now().millisecondsSinceEpoch;
+    await _pump(
+      tester,
+      stored:
+          '{"favorites":[],"recent":[],"rememberedCopies":'
+          '[{"groupId":4,"copyId":2,"confirmedAtMs":$confirmedAt}]}',
+    );
+
+    // The remembered standard copy represents the group, not the
+    // best Full HD one.
+    expect(find.byKey(const Key('quality-2')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('quality-2')),
+        matching: find.text('Estándar'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('quality-2')));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('channel-quality-2')),
+        matching: find.byIcon(Icons.check),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('channel-quality-4')),
+        matching: find.byIcon(Icons.check),
+      ),
+      findsNothing,
+    );
+  });
+
   testWidgets('recent row cards match the grid card size', (tester) async {
     await _pump(tester, stored: '{"favorites":[],"recent":[1,2]}');
 
