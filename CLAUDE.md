@@ -42,4 +42,4 @@ Windows QA: see `docs/WINDOWS_QA.md`. Smart App Control blocks unsigned local bu
 - Anything that identifies a private account or service. This repository is public.
 
 ## Releases
-Pushing a `v*` tag runs the Release workflow (APKs, portable zip, installer and an unsigned MSIX as the `msix-store` artifact). Store submission steps are in `docs/MICROSOFT_STORE_SUBMISSION.md`.
+Pushing a `v*` tag runs the Release workflow: three public downloads (`streamore-android-<tag>.apk`, `streamore-android-legacy-<tag>.apk`, `streamore-windows-<tag>-setup.exe`) plus an unsigned MSIX as the `msix-store` artifact. Release notes are user-facing Spanish: write them in `docs/releases/<tag>.md` before tagging (template in `docs/releases/TEMPLATE.md`); without that file GitHub generates them from PR titles, excluding ci/docs/chore. Test APK prereleases (`pr-<number>`) are deleted automatically when their PR closes. Store submission steps are in `docs/MICROSOFT_STORE_SUBMISSION.md`.
