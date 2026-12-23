@@ -38,8 +38,8 @@ Rendered from the real app code with the bundled **Demo Mode** catalog (fictiona
 
 ## Download
 Installable builds are published in [GitHub Releases](../../releases):
-- `streamore-android-arm64-vX.Y.Z.apk` (most phones) and `streamore-android-armv7-vX.Y.Z.apk` (older 32-bit phones)
-- `streamore-windows-vX.Y.Z-setup.exe` (installer) and `...-portable.zip`
+- `streamore-android-vX.Y.Z.apk` (most phones) and `streamore-android-legacy-vX.Y.Z.apk` (older 32-bit phones)
+- `streamore-windows-vX.Y.Z-setup.exe` (Windows installer)
 
 ## Architecture
 `lib/features/<feature>/{domain,data,presentation}` plus `lib/shared`.

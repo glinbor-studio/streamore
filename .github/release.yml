@@ -1,10 +1,10 @@
 changelog:
+  exclude:
+    labels: [chore, ci, docs, dependencies]
   categories:
-    - title: "✨ New features"
+    - title: "✨ Novedades"
       labels: [feature, enhancement]
-    - title: "🐛 Bug fixes"
+    - title: "🐛 Correcciones"
       labels: [bug, fix]
-    - title: "🧰 Maintenance"
-      labels: [chore, ci, dependencies, docs]
-    - title: "Other changes"
+    - title: "Otros cambios"
       labels: ["*"]

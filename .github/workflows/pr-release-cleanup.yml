@@ -1,0 +1,57 @@
+name: PR release cleanup
+
+# Test APKs are published as prereleases tagged pr-<number> (see pr-apk.yml).
+# Once the PR closes they only clutter the Releases page, so delete the
+# prerelease and its tag. A manual run sweeps every pr-* prerelease whose
+# PR is already closed.
+
+on:
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the test prerelease of the closed PR
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: pr-${{ github.event.pull_request.number }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+            echo "Deleted $TAG"
+          else
+            echo "No $TAG prerelease, nothing to do"
+          fi
+      - name: Sweep prereleases of already closed PRs
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 200 \
+            --json tagName,isPrerelease \
+            --jq '.[] | select(.isPrerelease) | .tagName' |
+          while read -r tag; do
+            case "$tag" in
+              pr-[0-9]*) ;;
+              *) continue ;;
+            esac
+            number="${tag#pr-}"
+            state=$(gh pr view "$number" --repo "$GITHUB_REPOSITORY" \
+              --json state --jq .state 2>/dev/null || echo MISSING)
+            if [ "$state" != "OPEN" ]; then
+              gh release delete "$tag" --repo "$GITHUB_REPOSITORY" \
+                --yes --cleanup-tag
+              echo "Deleted $tag (PR $state)"
+            else
+              echo "Keeping $tag (PR open)"
+            fi
+          done
