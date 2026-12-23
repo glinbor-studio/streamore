@@ -1,6 +1,6 @@
 // Renders Live with Música and Documentales hidden: the note next
-// to the picker, the open category picker with its «Ocultar
-// categorías» footer, and that panel with their switches off,
+// to the picker, the open category picker with its «Elegir qué
+// categorías se ven» footer, and that panel with their switches off,
 // over the real app and demo data.
 //
 // Separate file on purpose: the screenshots action copies the PR

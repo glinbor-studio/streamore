@@ -154,7 +154,9 @@ class DomainCategoryPicker extends StatelessWidget {
     categories: [for (final c in categories) (id: c.id, name: c.name)],
     selectedId: selectedId,
     onSelected: onSelected,
-    footerActionLabel: onHideCategories == null ? null : 'Ocultar categorías',
+    footerActionLabel: onHideCategories == null
+        ? null
+        : 'Elegir qué categorías se ven',
     onFooterAction: onHideCategories,
   );
 }

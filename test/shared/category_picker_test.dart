@@ -27,7 +27,7 @@ Future<List<int?>> _pump(
             onSelected: picks.add,
             footerActionLabel: onFooterAction == null
                 ? null
-                : 'Ocultar categorías',
+                : 'Elegir qué categorías se ven',
             onFooterAction: onFooterAction,
           ),
         ),
@@ -128,7 +128,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('category-picker')));
     await tester.pumpAndSettle();
-    expect(find.text('Ocultar categorías'), findsOneWidget);
+    expect(find.text('Elegir qué categorías se ven'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('category-hide')));
     await tester.pumpAndSettle();

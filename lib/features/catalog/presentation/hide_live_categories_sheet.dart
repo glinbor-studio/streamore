@@ -9,7 +9,7 @@ import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 import 'package:streamora/shared/widgets/selector_tile.dart';
 
-/// Opens the «Ocultar categorías» panel over Live: one switch per
+/// Opens the «Elegir qué categorías se ven» panel over Live: one switch per
 /// category in [categories] (every category, hidden ones included,
 /// in picker order), a search box and «Mostrar todas».
 ///
@@ -76,7 +76,7 @@ class _HideLiveCategoriesSheetState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SelectorSheetHeader(title: 'Ocultar categorías'),
+            const SelectorSheetHeader(title: 'Elegir qué categorías se ven'),
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(

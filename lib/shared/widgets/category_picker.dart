@@ -11,7 +11,7 @@ import 'package:streamora/shared/widgets/selector_tile.dart';
 /// Without a filter it reads "Categorías"; with one it shows the chosen
 /// category and a cross that clears it. Tapping the name opens a panel with
 /// every category in a grid and a search box. Live adds a footer action
-/// («Ocultar categorías») at the end of that panel.
+/// («Elegir qué categorías se ven») at the end of that panel.
 class CategoryPicker extends StatelessWidget {
   /// Creates the button.
   const new({
@@ -38,7 +38,7 @@ class CategoryPicker extends StatelessWidget {
   final bool showingAll;
 
   /// Label of the action pinned at the end of the panel, when the
-  /// section offers one (Live: «Ocultar categorías»).
+  /// section offers one (Live: «Elegir qué categorías se ven»).
   final String? footerActionLabel;
 
   /// Called when the footer action is tapped; the panel closes first
@@ -256,7 +256,7 @@ class _CategorySheetState extends State<_CategorySheet> {
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                 child: SelectorTile(
                   key: const Key('category-hide'),
-                  icon: Icons.visibility_off_outlined,
+                  icon: Icons.visibility_outlined,
                   label: footerLabel,
                   onTap: () =>
                       Navigator.of(context).pop((id: null, footer: true)),

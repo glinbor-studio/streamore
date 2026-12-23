@@ -2,7 +2,7 @@
 
 ## Requirement: hiding live categories
 
-The Live category picker SHALL offer «Ocultar categorías» at the end
+The Live category picker SHALL offer «Elegir qué categorías se ven» at the end
 of its list, opening a panel with a category search box, one switch
 per category and a «Mostrar todas» action. A hidden category SHALL
 disappear from the picker and its channels SHALL leave «Todos los

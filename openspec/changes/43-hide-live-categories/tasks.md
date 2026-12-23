@@ -6,7 +6,7 @@
 - [x] `HiddenLiveCategories` + repositorio prefs por cuenta (clave
       derivada de servidor+usuario, sin contraseña; sobrevive al
       cierre de sesión; ids inexistentes se limpian).
-- [x] Selector Categorías de Directo con «Ocultar categorías» al
+- [x] Selector Categorías de Directo con «Elegir qué categorías se ven» al
       final y marca «N categorías ocultas» junto al selector.
 - [x] Panel azul con buscador, interruptor por categoría y «Mostrar
       todas»; ocultar la seleccionada vuelve a «Todas»; todas
