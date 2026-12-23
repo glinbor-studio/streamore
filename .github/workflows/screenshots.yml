@@ -110,9 +110,13 @@ jobs:
               pr, sha = os.environ['PR'], os.environ['SHA']
               for name in changed:
                   def cell(side):
-                      return (f'![{side}](https://github.com/{repo}/blob/'
+                      # Ancho fijo en ambas columnas: sin él, GitHub
+                      # reparte la tabla según la imagen más ancha de
+                      # cada columna y «antes» se ve más pequeña.
+                      return (f'<img alt="{side}" width="360" '
+                              f'src="https://github.com/{repo}/blob/'
                               f'ci/screenshots/pr-{pr}/{side}/{name}'
-                              f'?raw=true&v={sha})')
+                              f'?raw=true&v={sha}">')
                   before_cell = cell('before') if name in before else '— (nueva)'
                   print(f'| `{name[:-4]}` | {before_cell} | {cell("after")} |')
           with open('build/changed.txt', 'w') as f:
@@ -139,9 +143,13 @@ jobs:
               pr, sha = os.environ['PR'], os.environ['SHA']
               for name in changed:
                   def cell(side):
-                      return (f'![{side}](https://github.com/{repo}/blob/'
+                      # Ancho fijo en ambas columnas: sin él, GitHub
+                      # reparte la tabla según la imagen más ancha de
+                      # cada columna y «antes» se ve más pequeña.
+                      return (f'<img alt="{side}" width="360" '
+                              f'src="https://github.com/{repo}/blob/'
                               f'ci/screenshots/pr-{pr}/{side}/{name}'
-                              f'?raw=true&v={sha})')
+                              f'?raw=true&v={sha}">')
                   # Sin «antes» en disco no hay imagen que enlazar.
                   has_before = any(os.path.exists(os.path.join(d, name)) for d in
                                    ('build/screenshots-base', 'build/icons-base'))
