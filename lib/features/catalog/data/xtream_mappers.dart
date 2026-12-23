@@ -29,6 +29,9 @@ abstract final class XtreamMappers {
           title: _clean(i.name) ?? 'Canal ${i.streamId}',
           logoUrl: _clean(i.streamIcon),
           categoryId: i.categoryId ?? _first(i.categoryIds),
+          // Every category, not just the first: hiding one category
+          // must keep a channel that also sits in a visible one.
+          categoryIds: i.categoryIds ?? const [],
           epgChannelId: _clean(i.epgChannelId),
         ),
   ];

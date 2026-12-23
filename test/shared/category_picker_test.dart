@@ -13,6 +13,7 @@ Future<List<int?>> _pump(
   WidgetTester tester, {
   int? selectedId,
   bool showingAll = false,
+  VoidCallback? onFooterAction,
 }) async {
   final picks = <int?>[];
   await tester.pumpWidget(
@@ -24,6 +25,10 @@ Future<List<int?>> _pump(
             selectedId: selectedId,
             showingAll: showingAll,
             onSelected: picks.add,
+            footerActionLabel: onFooterAction == null
+                ? null
+                : 'Elegir qué categorías se ven',
+            onFooterAction: onFooterAction,
           ),
         ),
       ),
@@ -113,6 +118,33 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the footer action sits at the end and picks nothing', (
+    tester,
+  ) async {
+    var footerTaps = 0;
+    final picks = await _pump(tester, onFooterAction: () => footerTaps++);
+
+    await tester.tap(find.byKey(const Key('category-picker')));
+    await tester.pumpAndSettle();
+    expect(find.text('Elegir qué categorías se ven'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('category-hide')));
+    await tester.pumpAndSettle();
+
+    expect(footerTaps, 1);
+    expect(picks, isEmpty);
+    expect(find.byKey(const Key('category-sheet')), findsNothing);
+  });
+
+  testWidgets('without a footer action the panel has none', (tester) async {
+    await _pump(tester);
+
+    await tester.tap(find.byKey(const Key('category-picker')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('category-hide')), findsNothing);
   });
 
   testWidgets('while the whole catalog shows it reads Todas and clears', (

@@ -10,6 +10,7 @@ import 'package:streamora/features/catalog/data/tmdb_trending_source.dart';
 import 'package:streamora/features/catalog/data/xtream_catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/cached_catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
+import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
 import 'package:streamora/features/catalog/domain/trending.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
@@ -37,10 +38,29 @@ TrendingSource? buildTrendingSource(Ref ref, {String token = tmdbReadToken}) {
   return session is XtreamSession ? TmdbTrendingSource(token: token) : null;
 }
 
+/// Account whose hidden live categories apply, from the session:
+/// derived from server+username (no password) for a provider account,
+/// the demo selection in Demo Mode. The selection itself is stored
+/// per account and survives signing out.
+String buildHiddenLiveCategoriesAccountKey(Ref ref) {
+  final session = ref.watch(authControllerProvider).value;
+  return switch (session) {
+    XtreamSession(:final credentials) => hiddenLiveCategoriesAccountKey(
+      server: credentials.server,
+      username: credentials.username,
+    ),
+    DemoSession() => demoHiddenLiveCategoriesAccountKey,
+    null => 'signed-out',
+  };
+}
+
 /// Wires features together. This is the only place that knows several
 /// features at once.
 final List<Override> appOverrides = [
   catalogRepositoryProvider.overrideWith(buildCatalogRepository),
+  hiddenLiveCategoriesAccountKeyProvider.overrideWith(
+    buildHiddenLiveCategoriesAccountKey,
+  ),
   trendingSourceProvider.overrideWith(buildTrendingSource),
   downloadButtonBuilderProvider.overrideWithValue((target) {
     final item = downloadItemOf(target);

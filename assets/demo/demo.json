@@ -44,6 +44,7 @@
     "id": 102,
     "name": "Metro en directo",
     "category": 1,
+    "categories": [1, 6],
     "url": "https://download.blender.org/durian/trailer/sintel_trailer-1080p.mp4"
    },
    {

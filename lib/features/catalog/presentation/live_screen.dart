@@ -3,13 +3,16 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/domain/channel_prefs.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
+import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
 import 'package:streamora/features/catalog/domain/live_categories.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
+import 'package:streamora/features/catalog/presentation/hide_live_categories_sheet.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
@@ -62,9 +65,35 @@ class _LiveContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final query = ref.watch(liveQueryProvider);
     final notifier = ref.read(liveQueryProvider.notifier);
-    final categories = sportsFirst(
+    final allCategories = sportsFirst(
       ref.watch(liveCategoriesProvider).value ?? const <MediaCategory>[],
     );
+    final hidden =
+        ref.watch(hiddenLiveCategoriesProvider).value ??
+        const HiddenLiveCategories();
+    final hiddenNotifier = ref.read(hiddenLiveCategoriesProvider.notifier);
+    // The picker only offers visible categories; the panel gets them
+    // all. Hiding the selected one returns the filter to «Todas».
+    final categories = hidden.visibleOf(allCategories);
+    final hiddenCount = allCategories
+        .where((c) => hidden.isHidden(c.id))
+        .length;
+    final effectiveQuery = effectiveLiveQuery(query, hidden);
+
+    void openHideCategories() {
+      unawaited(
+        showHideLiveCategoriesSheet(
+          context,
+          categories: allCategories,
+          onVisibilityChanged: (id, {required visible}) {
+            if (!visible && query.categoryId == id) {
+              notifier.clearCategory();
+            }
+          },
+        ),
+      );
+    }
+
     final filtered = ref.watch(filteredLiveGroupsProvider).value ?? const [];
     final all = ref.watch(liveChannelsProvider).value ?? const [];
     final prefs = ref.watch(channelPrefsProvider).value ?? const ChannelPrefs();
@@ -226,16 +255,56 @@ class _LiveContent extends ConsumerWidget {
                   hint: 'Buscar canales',
                   trailing: DomainCategoryPicker(
                     categories: categories,
-                    selectedId: query.categoryId,
+                    selectedId: effectiveQuery.categoryId,
                     onSelected: notifier.selectCategory,
+                    onHideCategories: openHideCategories,
                   ),
                 ),
-                const SizedBox(height: 4),
+                if (hiddenCount > 0)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: InkWell(
+                        key: const Key('hidden-categories-note'),
+                        onTap: openHideCategories,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 2,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.visibility_off_outlined,
+                                size: 14,
+                                color: AppColors.textMuted,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                hiddenCount == 1
+                                    ? '1 categoría oculta'
+                                    : '$hiddenCount categorías ocultas',
+                                style: const TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  const SizedBox(height: 4),
               ],
             ),
           ),
         ),
-        if (query.isEmpty) ...[
+        if (effectiveQuery.isEmpty) ...[
           if (favorites.isNotEmpty)
             SliverToBoxAdapter(
               child: _ChannelRow(
@@ -254,24 +323,45 @@ class _LiveContent extends ConsumerWidget {
             ),
         ],
         if (filtered.isEmpty)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: EmptyView(
-              icon: Icons.search_off,
-              message: 'Ningún canal coincide con tu búsqueda.',
-              actionLabel: 'Limpiar búsqueda',
-              onAction: () => notifier
-                ..setText('')
-                ..selectCategory(null),
-            ),
-          )
+          if (allCategories.isNotEmpty &&
+              categories.isEmpty &&
+              effectiveQuery.text.trim().isEmpty)
+            // Every category hidden: say so and offer the way back,
+            // instead of looking like the provider lost its channels.
+            // Favourites and recents above keep working as usual.
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 48),
+                child: EmptyView(
+                  icon: Icons.visibility_off_outlined,
+                  message: 'Todas las categorías están ocultas.',
+                  actionLabel: 'Mostrar todas',
+                  onAction: () => unawaited(hiddenNotifier.showAll()),
+                ),
+              ),
+            )
+          else
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: EmptyView(
+                icon: Icons.search_off,
+                message: 'Ningún canal coincide con tu búsqueda.',
+                actionLabel: 'Limpiar búsqueda',
+                onAction: () => notifier
+                  ..setText('')
+                  ..selectCategory(null),
+              ),
+            )
         else ...[
           SliverToBoxAdapter(
             child: CatalogGridTitle(
               catalogGridTitle(
                 all: 'Todos los canales',
-                searching: query.text.trim().isNotEmpty,
-                category: categoryLabelOf(categories, query.categoryId),
+                searching: effectiveQuery.text.trim().isNotEmpty,
+                category: categoryLabelOf(
+                  categories,
+                  effectiveQuery.categoryId,
+                ),
               ),
             ),
           ),

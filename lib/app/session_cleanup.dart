@@ -3,6 +3,7 @@ import 'package:streamora/app/downloads.dart';
 import 'package:streamora/app/library.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
+import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/shared/widgets/artwork_cache.dart';
@@ -16,7 +17,9 @@ final imageCacheClearerProvider = Provider<Future<void> Function()>(
 ///
 /// Credentials are removed first and any failure there aborts the cleanup
 /// (fails closed). Clearing progress, downloads and artwork is best effort
-/// afterwards.
+/// afterwards. The hidden live categories are kept on purpose: they are
+/// stored per account (key derived from server+username, no password)
+/// so the same account finds its selection when it signs back in.
 /// Takes a container because the calling widget is gone once the session ends.
 Future<void> signOut(ProviderContainer container) async {
   await container.read(authControllerProvider.notifier).logout();
@@ -55,5 +58,8 @@ Future<void> signOut(ProviderContainer container) async {
     ..invalidate(watchedKeysProvider)
     ..invalidate(libraryStateProvider)
     ..invalidate(channelPrefsProvider)
+    // Reload under the next account's key; the stored selection of
+    // this account stays for when it signs back in.
+    ..invalidate(hiddenLiveCategoriesProvider)
     ..invalidate(downloadsProvider);
 }

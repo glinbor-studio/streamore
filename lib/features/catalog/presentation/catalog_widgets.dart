@@ -128,6 +128,7 @@ class DomainCategoryPicker extends StatelessWidget {
     required this.selectedId,
     required this.onSelected,
     this.showingAll = false,
+    this.onHideCategories,
     super.key,
   });
 
@@ -143,12 +144,20 @@ class DomainCategoryPicker extends StatelessWidget {
   /// Whether the whole catalog is shown as a grid.
   final bool showingAll;
 
+  /// Opens the hide-categories panel from the end of the picker, when
+  /// the section supports hiding (Live only for now).
+  final VoidCallback? onHideCategories;
+
   @override
   Widget build(BuildContext context) => CategoryPicker(
     showingAll: showingAll,
     categories: [for (final c in categories) (id: c.id, name: c.name)],
     selectedId: selectedId,
     onSelected: onSelected,
+    footerActionLabel: onHideCategories == null
+        ? null
+        : 'Elegir qué categorías se ven',
+    onFooterAction: onHideCategories,
   );
 }
 

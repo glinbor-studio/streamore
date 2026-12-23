@@ -23,6 +23,17 @@ void main() {
     expect(movies.every((m) => cats.contains(m.categoryId)), isTrue);
   });
 
+  test('live channels keep their categories, one in two of them', () async {
+    final cats = (await repo.liveCategories()).map((c) => c.id).toSet();
+    final channels = await repo.liveChannels();
+
+    expect(channels.every((c) => c.categoryIds.every(cats.contains)), isTrue);
+    // Metro en directo sits in Noticias and Documentales, so hiding
+    // one of them keeps it visible in Demo Mode screenshots.
+    final metro = channels.firstWhere((c) => c.title == 'Metro en directo');
+    expect(metro.categoryIds, containsAll(<int>[1, 6]));
+  });
+
   test('series detail returns seasons with ordered episodes', () async {
     final first = (await repo.series()).first;
     final detail = await repo.seriesDetail(first);

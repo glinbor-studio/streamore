@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/shared/text_normalizer.dart';
 
@@ -105,6 +106,7 @@ List<T> sortEntriesByAddedAt<T extends CatalogEntry>(
 /// Returns the entries of [items] that satisfy [query].
 ///
 /// A linear scan over precomputed search keys: no allocations per item.
+/// A category filter matches an entry through any of its categories.
 List<T> filterEntries<T extends CatalogEntry>(
   List<T> items,
   CatalogQuery query,
@@ -114,8 +116,43 @@ List<T> filterEntries<T extends CatalogEntry>(
   final category = query.categoryId;
   return [
     for (final item in items)
-      if ((category == null || item.categoryId == category) &&
+      if ((category == null ||
+              item.categoryId == category ||
+              item.categoryIds.contains(category)) &&
           (needle.isEmpty || item.searchKey.contains(needle)))
         item,
+  ];
+}
+
+/// [query] as Live should apply it with [hidden] categories: hiding
+/// the selected category returns the filter to «Todas».
+CatalogQuery effectiveLiveQuery(
+  CatalogQuery query,
+  HiddenLiveCategories hidden,
+) {
+  final category = query.categoryId;
+  if (category == null || !hidden.isHidden(category)) return query;
+  return CatalogQuery(text: query.text, browseAll: query.browseAll);
+}
+
+/// Live channels for [query] with [hidden] categories applied.
+///
+/// Browsing «Todas» drops the channels whose categories are all
+/// hidden, so hiding actually cleans the grid. Searching still finds
+/// them: hiding is about navigation, not blocking. A selected
+/// category is visible by construction (see [effectiveLiveQuery]).
+List<LiveChannel> filterLiveChannels(
+  List<LiveChannel> items,
+  CatalogQuery query,
+  HiddenLiveCategories hidden,
+) {
+  final effective = effectiveLiveQuery(query, hidden);
+  if (effective.categoryId != null || effective.text.trim().isNotEmpty) {
+    return filterEntries(items, effective);
+  }
+  if (hidden.isEmpty) return items;
+  return [
+    for (final item in items)
+      if (!hidden.hidesChannel(item)) item,
   ];
 }
