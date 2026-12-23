@@ -46,6 +46,7 @@ Características ES para Partner Center:
 - Favoritos y recientes sin duplicados por calidad
 - Windows y Android: la misma app en PC y móvil
 - En Android, ventana flotante PiP con pausa y anterior/siguiente
+- Xtream o lista M3U: directo, películas y series
 - Sin telemetría; no incluye canales ni credenciales
 
 Features EN:
@@ -56,6 +57,7 @@ Features EN:
 - Favourites and recents deduplicated by quality
 - Windows and Android: the same app on PC and phone
 - On Android, a floating PiP window with pause and previous/next
+- Xtream or M3U playlist: live TV, movies and series
 - No telemetry; no channels or credentials included
 
 ## Regenerar (cada release)
@@ -73,28 +75,8 @@ si la UI cambió, las capturas deben enseñar la UI nueva.
 
 ### Automatizarlo en la release
 
-El workflow de release no se puede editar desde la API de GitHub
-(la app no tiene permiso `workflows`), así que este paso queda
-documentado para pegarlo a mano en `.github/workflows/release.yml`
-como job o paso tras crear la release. Genera los assets desde el
-tag y los deja como artifact para subirlos a Partner Center (la
-subida a la Store sigue siendo manual):
-
-```yaml
-  store-assets:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
-      - run: ./tool/generate_store_assets.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: store-assets
-          path: docs/screenshots/store/
-```
-
-Hasta que se pegue, regenerar a mano con el script antes de cada
-envío a la Store.
+El job `store-assets` del workflow de release regenera estos assets
+desde el tag y los deja como artifact `store-assets` para subirlos a
+Partner Center (la subida a la Store sigue siendo manual). Las copias
+de esta carpeta se actualizan en PR cuando la UI cambia de forma
+visible, para que el repo enseñe lo mismo que la ficha.
