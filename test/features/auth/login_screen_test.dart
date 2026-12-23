@@ -164,4 +164,64 @@ void main() {
 
     expect(find.byKey(const Key('logout')), findsOneWidget);
   });
+
+  testWidgets('M3U selector shows playlist fields and validates', (
+    tester,
+  ) async {
+    final store = FakeCredentialStore();
+    await pumpApp(
+      tester,
+      repo: XtreamAuthRepository(
+        store: store,
+        checker: (_) async {},
+        validateM3u: (_) async =>
+            throw const AuthFailure(AuthFailureType.invalidPlaylist),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('source-m3u')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('playlist-url')), findsOneWidget);
+    expect(find.byKey(const Key('epg-url')), findsOneWidget);
+    expect(find.byKey(const Key('server')), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const Key('playlist-url')),
+      'https://example.com/list.m3u',
+    );
+    await tester.tap(find.byKey(const Key('login')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Esa dirección no devuelve una lista M3U válida.'),
+      findsOneWidget,
+    );
+    expect(store.storedM3u, isNull);
+  });
+
+  testWidgets('a valid M3U playlist opens home and stores the source', (
+    tester,
+  ) async {
+    final store = FakeCredentialStore();
+    await pumpApp(
+      tester,
+      repo: XtreamAuthRepository(
+        store: store,
+        checker: (_) async {},
+        validateM3u: (_) async {},
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('source-m3u')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('playlist-url')),
+      'http://example.com/list.m3u',
+    );
+    await tester.tap(find.byKey(const Key('login')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('logout')), findsOneWidget);
+    expect(store.storedM3u?.playlistUrl, 'http://example.com/list.m3u');
+  });
 }

@@ -5,6 +5,7 @@ import 'package:streamora/features/auth/domain/auth_failure.dart';
 import 'package:streamora/features/auth/domain/auth_repository.dart';
 import 'package:streamora/features/auth/domain/auth_session.dart';
 import 'package:streamora/features/auth/domain/credentials.dart';
+import 'package:streamora/features/auth/domain/m3u_source.dart';
 import 'package:streamora/features/auth/domain/url_normalizer.dart';
 
 /// The [AuthRepository] used by the app. Override in tests.
@@ -48,6 +49,37 @@ class AuthController extends AsyncNotifier<AuthSession?> {
     } on Object {
       return const AuthFailure(AuthFailureType.unknown);
     }
+  }
+
+  /// Logs in with an M3U playlist URL and an optional guide URL.
+  /// Returns the failure, or null on success.
+  Future<AuthFailure?> loginM3u({
+    required String playlistUrl,
+    String epgUrl = '',
+  }) async {
+    final playlist = playlistUrl.trim();
+    final epg = epgUrl.trim();
+    if (!_isHttpUrl(playlist) || (epg.isNotEmpty && !_isHttpUrl(epg))) {
+      return const AuthFailure(AuthFailureType.invalidUrl);
+    }
+    try {
+      final session = await _repo.loginM3u(
+        M3uSource(playlistUrl: playlist, epgUrl: epg.isEmpty ? null : epg),
+      );
+      state = AsyncData(session);
+      return null;
+    } on AuthFailure catch (failure) {
+      return failure;
+    } on Object {
+      return const AuthFailure(AuthFailureType.unknown);
+    }
+  }
+
+  static bool _isHttpUrl(String value) {
+    final uri = Uri.tryParse(value);
+    return uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty;
   }
 
   /// Enters the offline demo session.

@@ -3,9 +3,15 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/download_button.dart';
 import 'package:streamora/app/downloads.dart';
+import 'package:streamora/features/auth/data/secure_credential_store.dart';
+import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
+import 'package:streamora/features/auth/domain/auth_failure.dart';
+import 'package:streamora/features/auth/domain/auth_repository.dart';
 import 'package:streamora/features/auth/domain/auth_session.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
+import 'package:streamora/features/catalog/data/m3u_catalog_repository.dart';
+import 'package:streamora/features/catalog/data/m3u_playlist_loader.dart';
 import 'package:streamora/features/catalog/data/tmdb_trending_source.dart';
 import 'package:streamora/features/catalog/data/xtream_catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/cached_catalog_repository.dart';
@@ -20,6 +26,10 @@ CatalogRepository buildCatalogRepository(Ref ref) {
   final session = ref.watch(authControllerProvider).value;
   return CachedCatalogRepository(switch (session) {
     XtreamSession(:final credentials) => XtreamCatalogRepository(credentials),
+    M3uSession(:final source) => M3uCatalogRepository(
+      playlistUrl: source.playlistUrl,
+      epgUrl: source.epgUrl,
+    ),
     DemoSession() => DemoCatalogRepository(),
     null => throw StateError('No active session'),
   });
@@ -35,7 +45,11 @@ const tmdbReadToken = String.fromEnvironment('TMDB_READ_TOKEN');
 TrendingSource? buildTrendingSource(Ref ref, {String token = tmdbReadToken}) {
   if (token.isEmpty) return null;
   final session = ref.watch(authControllerProvider).value;
-  return session is XtreamSession ? TmdbTrendingSource(token: token) : null;
+  // Matching is by title, so an M3U catalog can use it too; the Demo
+  // catalog has nothing to match.
+  return session is XtreamSession || session is M3uSession
+      ? TmdbTrendingSource(token: token)
+      : null;
 }
 
 /// Account whose hidden live categories apply, from the session:
@@ -49,14 +63,40 @@ String buildHiddenLiveCategoriesAccountKey(Ref ref) {
       server: credentials.server,
       username: credentials.username,
     ),
+    M3uSession(:final source) => m3uHiddenLiveCategoriesAccountKey(
+      source.playlistUrl,
+    ),
     DemoSession() => demoHiddenLiveCategoriesAccountKey,
     null => 'signed-out',
   };
 }
 
+/// Auth repository with the real M3U validation: the playlist is
+/// downloaded and parsed before a session is created, and loader
+/// failures become typed auth failures without the URL.
+AuthRepository buildAuthRepository(Ref ref) => XtreamAuthRepository(
+  store: const SecureCredentialStore(),
+  validateM3u: (source) async {
+    try {
+      await M3uPlaylistLoader().load(source.playlistUrl);
+    } on M3uLoadFailure catch (failure) {
+      throw AuthFailure(switch (failure.kind) {
+        M3uLoadFailureKind.invalidUrl => AuthFailureType.invalidUrl,
+        M3uLoadFailureKind.network => AuthFailureType.network,
+        M3uLoadFailureKind.unauthorized => AuthFailureType.unauthorized,
+        M3uLoadFailureKind.serverError => AuthFailureType.serverError,
+        M3uLoadFailureKind.notPlaylist => AuthFailureType.invalidPlaylist,
+        M3uLoadFailureKind.empty => AuthFailureType.emptyPlaylist,
+        M3uLoadFailureKind.tooLarge => AuthFailureType.playlistTooLarge,
+      });
+    }
+  },
+);
+
 /// Wires features together. This is the only place that knows several
 /// features at once.
 final List<Override> appOverrides = [
+  authRepositoryProvider.overrideWith(buildAuthRepository),
   catalogRepositoryProvider.overrideWith(buildCatalogRepository),
   hiddenLiveCategoriesAccountKeyProvider.overrideWith(
     buildHiddenLiveCategoriesAccountKey,

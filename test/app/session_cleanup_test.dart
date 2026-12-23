@@ -7,6 +7,7 @@ import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/domain/credential_store.dart';
 import 'package:streamora/features/auth/domain/credentials.dart';
+import 'package:streamora/features/auth/domain/m3u_source.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/data/prefs_channel_prefs_repository.dart';
 import 'package:streamora/features/catalog/data/prefs_hidden_live_categories_repository.dart';
@@ -32,6 +33,12 @@ class _ThrowingStore implements CredentialStore {
 
   @override
   Future<void> write(Credentials credentials) async {}
+
+  @override
+  Future<M3uSource?> readM3u() async => null;
+
+  @override
+  Future<void> writeM3u(M3uSource source) async {}
 
   @override
   Future<void> clear() async => throw StateError('keystore unavailable');
