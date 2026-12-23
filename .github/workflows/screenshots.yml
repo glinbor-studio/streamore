@@ -103,22 +103,27 @@ jobs:
           else:
               print(f'Solo las pantallas que difieren de la base '
                     f'(`{os.environ["BASE_SHA"][:7]}`), antes y después:')
-              print()
-              print('| Pantalla | Antes | Después |')
-              print('|---|---|---|')
               repo = os.environ['GITHUB_REPOSITORY']
               pr, sha = os.environ['PR'], os.environ['SHA']
               for name in changed:
                   def cell(side):
-                      # Ancho fijo en ambas columnas: sin él, GitHub
-                      # reparte la tabla según la imagen más ancha de
-                      # cada columna y «antes» se ve más pequeña.
-                      return (f'<img alt="{side}" width="360" '
+                      # Tabla HTML con columnas al 50% y la imagen al 100%
+                      # de su celda: con la tabla Markdown GitHub reparte
+                      # el ancho según el contenido y «Antes» sale más
+                      # pequeña que «Después» aunque midan igual.
+                      return (f'<img alt="{side}" width="100%" '
                               f'src="https://github.com/{repo}/blob/'
                               f'ci/screenshots/pr-{pr}/{side}/{name}'
                               f'?raw=true&v={sha}">')
                   before_cell = cell('before') if name in before else '— (nueva)'
-                  print(f'| `{name[:-4]}` | {before_cell} | {cell("after")} |')
+                  print()
+                  print(f'#### `{name[:-4]}`')
+                  print('<table><tr>'
+                        '<th width="50%">Antes</th>'
+                        '<th width="50%">Después</th></tr><tr>'
+                        f'<td width="50%" valign="top">{before_cell}</td>'
+                        f'<td width="50%" valign="top">{cell("after")}</td>'
+                        '</tr></table>')
           with open('build/changed.txt', 'w') as f:
               f.write('\n'.join(changed) + ('\n' if changed else ''))
           PY
@@ -136,17 +141,15 @@ jobs:
           else:
               print(f'Solo las pantallas que difieren de la base '
                     f'(`{os.environ["BASE_SHA"][:7]}`), antes y después:')
-              print()
-              print('| Pantalla | Antes | Después |')
-              print('|---|---|---|')
               repo = os.environ['GITHUB_REPOSITORY']
               pr, sha = os.environ['PR'], os.environ['SHA']
               for name in changed:
                   def cell(side):
-                      # Ancho fijo en ambas columnas: sin él, GitHub
-                      # reparte la tabla según la imagen más ancha de
-                      # cada columna y «antes» se ve más pequeña.
-                      return (f'<img alt="{side}" width="360" '
+                      # Tabla HTML con columnas al 50% y la imagen al 100%
+                      # de su celda: con la tabla Markdown GitHub reparte
+                      # el ancho según el contenido y «Antes» sale más
+                      # pequeña que «Después» aunque midan igual.
+                      return (f'<img alt="{side}" width="100%" '
                               f'src="https://github.com/{repo}/blob/'
                               f'ci/screenshots/pr-{pr}/{side}/{name}'
                               f'?raw=true&v={sha}">')
@@ -154,7 +157,14 @@ jobs:
                   has_before = any(os.path.exists(os.path.join(d, name)) for d in
                                    ('build/screenshots-base', 'build/icons-base'))
                   before_cell = cell('before') if has_before else '— (nueva)'
-                  print(f'| `{name[:-4]}` | {before_cell} | {cell("after")} |')
+                  print()
+                  print(f'#### `{name[:-4]}`')
+                  print('<table><tr>'
+                        '<th width="50%">Antes</th>'
+                        '<th width="50%">Después</th></tr><tr>'
+                        f'<td width="50%" valign="top">{before_cell}</td>'
+                        f'<td width="50%" valign="top">{cell("after")}</td>'
+                        '</tr></table>')
           PY
           cat build/comment.md
       - name: Publish changed screenshots and comment
