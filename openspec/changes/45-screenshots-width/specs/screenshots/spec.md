@@ -1,8 +1,9 @@
 # Capturas de PR
 
-## Ancho de las imágenes
+## Columnas del comentario
 
-El comentario de capturas inserta las imágenes de «Antes» y
-«Después» con el mismo ancho fijo (`width="360"`), para que ambas
-columnas midan igual y cada par se compare al mismo tamaño,
+El comentario de capturas muestra cada pantalla con su nombre como
+encabezado y una tabla HTML de dos columnas, «Antes» y «Después»,
+cada una al 50 % de ancho, con la imagen al 100 % de su celda. Así
+ambas se comparan al mismo tamaño también en la app móvil,
 independientemente de las dimensiones de cada PNG.

@@ -1,7 +1,9 @@
 # Tareas
 
 - [x] Confirmar causa: los PNG de cada par miden igual; la tabla de
-  GitHub reparte el ancho según la imagen más ancha de cada columna.
-- [x] Ancho fijo `width="360"` en ambas celdas de `screenshots.yml`.
+  tres columnas reparte el ancho desigual, también con
+  `width="360"` fijo en la app móvil.
+- [x] Tabla HTML de dos columnas al 50 % por pantalla en
+  `screenshots.yml`, nombre como encabezado.
 - [x] YAML validado y comentario simulado en local.
-- [ ] CI verde y comentario de esta PR con columnas iguales.
+- [ ] CI verde y comentario de esta PR con columnas iguales en móvil.
