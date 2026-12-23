@@ -2,12 +2,12 @@
 
 <h1 align="center">Streamore</h1>
 
-A free player for your own IPTV subscription on **Android** and **Windows**. It works with any Xtream-compatible provider (live TV, movies and series) and has a Netflix-style interface. Built with Flutter.
+A free player for your own IPTV subscription on **Android** and **Windows**. It works with any Xtream-compatible provider or M3U playlist URL (live TV, movies and series) and has a Netflix-style interface. Built with Flutter.
 
-> No content is bundled. Try it right away with **Demo Mode** (fictional catalog; streams are open Blender Foundation films), or sign in with your own Xtream account.
+> No content is bundled. Try it right away with **Demo Mode** (fictional catalog; streams are open Blender Foundation films), or sign in with your own Xtream account or M3U playlist.
 
 ## Features
-- **Live TV, movies and series** from your own Xtream-compatible provider, with category filters, search and detail pages.
+- **Live TV, movies and series** from your own Xtream-compatible provider or M3U playlist, with category filters, search, EPG and detail pages.
 - **Continue watching** and a **My list** with your own folders (rename, reorder, delete).
 - **Audio and subtitle picker** that names tracks by language, and a player that recovers from dropped streams without leaving the screen.
 - **Spoiler-aware episodes:** the synopsis and still of unwatched episodes stay hidden until you reveal them.
@@ -46,7 +46,7 @@ Installable builds are published in [GitHub Releases](../../releases):
 Layer rules are enforced by `test/architecture/layers_test.dart` and CI.
 
 ## Privacy
-No telemetry or analytics. Xtream credentials stay on your device. See [Privacy Policy](docs/PRIVACY.md).
+No telemetry or analytics. Xtream credentials and playlist URLs stay on your device. See [Privacy Policy](docs/PRIVACY.md).
 
 ## Development
 ```
