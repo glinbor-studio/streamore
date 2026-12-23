@@ -18,60 +18,148 @@ void play(BuildContext context, PlaybackTarget target) =>
 /// the guide still tries the `epg_channel_id` of every copy, best
 /// quality first. [guide] is the guide already downloaded in Live,
 /// when there is one, so the player line paints without waiting.
-/// [onPlayed] hears about every channel zapping starts, so recents
-/// follow the zap. Titles are the clean card names, the quality rides
-/// in the subtitle and the logo in the image, for the channel panel.
+/// [onPlayed] hears about every channel zapping or a source
+/// failover starts, so recents follow. Titles are the clean card
+/// names, the quality rides in the subtitle and the logo in the
+/// image, for the channel panel.
+///
+/// Every target also carries its group's copies in failover trial
+/// order, built lazily: the starting copy first (the [manual] pick,
+/// the remembered copy or the best one), then the remembered copy
+/// after a manual pick, then the rest best quality first.
+/// [rememberedCopyIds] maps group id (best copy id) to the copy
+/// that last played stably; it is read when targets are built, so
+/// confirming or forgetting during playback shows on the next zap.
+/// [onSourceConfirmed] and [onSourceForgotten] hear about stable
+/// and failed remembered copies, by group and copy id.
 PlaybackTarget liveTarget(
   CatalogRepository repo,
   LiveChannel channel, {
   List<CopyGroup<LiveChannel>> groups = const [],
   EpgGuide? guide,
   void Function(LiveChannel channel)? onPlayed,
+  bool manual = false,
+  Map<int, int> rememberedCopyIds = const {},
+  void Function(int groupId, int copyId)? onSourceConfirmed,
+  void Function(int groupId, int copyId)? onSourceForgotten,
 }) {
   final played = onPlayed;
-  // The representative of each group: the picked copy for its own
-  // group, the best copy for the rest.
-  final representatives = <LiveChannel>[];
-  for (final group in groups) {
-    representatives.add(
-      group.copies.any((copy) => copy.id == channel.id) ? channel : group.best,
-    );
-  }
-  List<String> guideIdsOf(LiveChannel c) {
-    for (final group in groups) {
-      if (group.copies.any((copy) => copy.id == c.id)) {
-        return [
-          for (final copy in group.copies)
-            if (copy.epgChannelId case final id? when id.isNotEmpty) id,
+  final effectiveGroups = groups.isEmpty
+      ? [
+          CopyGroup([channel]),
+        ]
+      : groups.any((g) => g.copies.any((c) => c.id == channel.id))
+      ? groups
+      : [
+          CopyGroup([channel]),
+          ...groups,
         ];
-      }
+
+  CopyGroup<LiveChannel> groupOf(LiveChannel c) => effectiveGroups.firstWhere(
+    (g) => g.copies.any((copy) => copy.id == c.id),
+    orElse: () => CopyGroup([c]),
+  );
+
+  int groupIdOf(CopyGroup<LiveChannel> group) => group.best.id;
+
+  LiveChannel? rememberedOf(CopyGroup<LiveChannel> group) {
+    final rememberedId = rememberedCopyIds[groupIdOf(group)];
+    for (final copy in group.copies) {
+      if (copy.id == rememberedId) return copy;
     }
-    return [if (c.epgChannelId case final id? when id.isNotEmpty) id];
+    return null;
   }
 
-  PlaybackTarget build(LiveChannel c) => PlaybackTarget(
-    kind: PlaybackKind.live,
-    id: c.id,
-    title: cleanTitle(c.title),
-    subtitle: qualityOfTitle(c.title)?.label ?? 'Estándar',
-    imageUrl: c.logoUrl,
-    url: repo.liveUrl(c),
-    channelListBuilder: representatives.length < 2
-        ? null
-        : () => [for (final other in representatives) build(other)],
-    onChannelPlayed: played == null
-        ? null
-        : (target) {
-            for (final other in representatives) {
-              if (other.id == target.id) played(other);
-            }
-          },
-    epgChannelIds: guideIdsOf(c),
-    initialEpgGuide: guide,
-    epgGuideLoader: repo.liveGuide,
-    shortEpgLoader: () => repo.channelGuide(c),
-  );
-  return build(channel);
+  /// Trial order for [group] starting at [anchor]: the anchor, the
+  /// remembered copy next after a manual pick, then quality order.
+  List<LiveChannel> trialOrder(
+    CopyGroup<LiveChannel> group,
+    LiveChannel anchor, {
+    required bool manualAnchor,
+  }) {
+    final ordered = <LiveChannel>[anchor];
+    if (manualAnchor) {
+      final remembered = rememberedOf(group);
+      if (remembered != null && remembered.id != anchor.id) {
+        ordered.add(remembered);
+      }
+    }
+    for (final copy in group.copies) {
+      if (!ordered.any((c) => c.id == copy.id)) ordered.add(copy);
+    }
+    return ordered;
+  }
+
+  List<String> guideIdsOf(LiveChannel c) => [
+    for (final copy in groupOf(c).copies)
+      if (copy.epgChannelId case final id? when id.isNotEmpty) id,
+  ];
+
+  // Builds the target for copy [c] of the group anchored at
+  // [anchor] (the copy playback of that group starts from). Every
+  // copy of the group shares the anchor's trial order and channel
+  // list, so failover and zapping agree wherever they start.
+  PlaybackTarget build(
+    LiveChannel c, {
+    required LiveChannel anchor,
+    required bool manualAnchor,
+  }) {
+    final group = groupOf(anchor);
+    final groupId = groupIdOf(group);
+    return PlaybackTarget(
+      kind: PlaybackKind.live,
+      id: c.id,
+      title: cleanTitle(c.title),
+      subtitle: qualityOfTitle(c.title)?.label ?? 'Estándar',
+      imageUrl: c.logoUrl,
+      url: repo.liveUrl(c),
+      channelListBuilder: effectiveGroups.length < 2
+          ? null
+          : () => [
+              for (final otherGroup in effectiveGroups)
+                if (groupIdOf(otherGroup) == groupId)
+                  build(anchor, anchor: anchor, manualAnchor: manualAnchor)
+                else
+                  build(
+                    rememberedOf(otherGroup) ?? otherGroup.best,
+                    anchor: rememberedOf(otherGroup) ?? otherGroup.best,
+                    manualAnchor: false,
+                  ),
+            ],
+      onChannelPlayed: played == null
+          ? null
+          : (target) {
+              for (final anyGroup in effectiveGroups) {
+                for (final copy in anyGroup.copies) {
+                  if (copy.id == target.id) played(copy);
+                }
+              }
+            },
+      epgChannelIds: guideIdsOf(c),
+      initialEpgGuide: guide,
+      epgGuideLoader: repo.liveGuide,
+      shortEpgLoader: () => repo.channelGuide(c),
+      sourceGroupId: groupId,
+      sourceCopiesBuilder: () => [
+        for (final copy in trialOrder(
+          group,
+          anchor,
+          manualAnchor: manualAnchor,
+        ))
+          build(copy, anchor: anchor, manualAnchor: manualAnchor),
+      ],
+      manualSource: manualAnchor && c.id == anchor.id,
+      rememberedSource: rememberedCopyIds[groupId] == c.id,
+      onSourceConfirmed: onSourceConfirmed == null
+          ? null
+          : (target) => onSourceConfirmed(groupId, target.id),
+      onSourceForgotten: onSourceForgotten == null
+          ? null
+          : (target) => onSourceForgotten(groupId, target.id),
+    );
+  }
+
+  return build(channel, anchor: channel, manualAnchor: manual);
 }
 
 /// Target for a movie.

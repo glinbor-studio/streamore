@@ -24,10 +24,12 @@ Future<void> showChannelList(
   required int currentId,
   required void Function(PlaybackTarget channel) onPick,
   Map<int, EpgProgramme> programmes = const {},
+  int? currentGroupId,
 }) {
   Widget content(BuildContext panelContext) => ChannelListPanel(
     channels: channels,
     currentId: currentId,
+    currentGroupId: currentGroupId,
     programmes: programmes,
     onPick: (channel) {
       Navigator.pop(panelContext);
@@ -48,6 +50,7 @@ class ChannelListPanel extends StatefulWidget {
     required this.currentId,
     required this.onPick,
     this.programmes = const {},
+    this.currentGroupId,
     super.key,
   });
 
@@ -56,6 +59,16 @@ class ChannelListPanel extends StatefulWidget {
 
   /// Id of the channel playing now.
   final int currentId;
+
+  /// Group of the channel playing now. After a source failover the
+  /// playing copy is not the list representative, but its group
+  /// still marks the row as current.
+  final int? currentGroupId;
+
+  /// Whether [channel] is the one playing, by copy or by group.
+  bool isCurrent(PlaybackTarget channel) =>
+      channel.id == currentId ||
+      (currentGroupId != null && channel.sourceGroupId == currentGroupId);
 
   /// Starts the picked channel.
   final void Function(PlaybackTarget channel) onPick;
@@ -74,7 +87,7 @@ class _ChannelListPanelState extends State<ChannelListPanel> {
   );
 
   double get _initialOffset {
-    final index = widget.channels.indexWhere((c) => c.id == widget.currentId);
+    final index = widget.channels.indexWhere(widget.isCurrent);
     if (index < 3) return 0;
     return (index - 2) * _rowExtent;
   }
@@ -109,7 +122,7 @@ class _ChannelListPanelState extends State<ChannelListPanel> {
               return _ChannelRow(
                 channel: channel,
                 programme: widget.programmes[channel.id],
-                selected: channel.id == widget.currentId,
+                selected: widget.isCurrent(channel),
                 onTap: () => widget.onPick(channel),
               );
             },

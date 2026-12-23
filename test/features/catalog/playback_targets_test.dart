@@ -179,5 +179,137 @@ void main() {
     expect(target.shortEpgLoader, isNotNull);
     final programmes = await target.shortEpgLoader!();
     expect(programmes, isNotEmpty);
+    expect(target.sourceGroupId, channel.id);
+    expect(target.sourceCopies.map((c) => c.id), [channel.id]);
   });
+
+  group('source failover targets', () {
+    final uhd = LiveChannel(id: 1, title: 'Nova 1 4K', directUrl: 'demo');
+    final fhd = LiveChannel(id: 2, title: 'Nova 1 Full HD', directUrl: 'demo');
+    final hd = LiveChannel(id: 3, title: 'Nova 1 HD', directUrl: 'demo');
+    final otherBest = LiveChannel(
+      id: 4,
+      title: 'Aurora Full HD',
+      directUrl: 'demo',
+    );
+    final otherHd = LiveChannel(id: 5, title: 'Aurora HD', directUrl: 'demo');
+    final groups = [
+      CopyGroup([uhd, fhd, hd]),
+      CopyGroup([otherBest, otherHd]),
+    ];
+
+    test('copies ride in trial order from the remembered copy', () {
+      final target = liveTarget(
+        repo,
+        hd,
+        groups: groups,
+        rememberedCopyIds: const {1: 3, 4: 5},
+      );
+
+      expect(target.sourceGroupId, 1);
+      expect(target.rememberedSource, isTrue);
+      expect(target.manualSource, isFalse);
+      expect(target.sourceCopies.map((c) => c.id), [3, 1, 2]);
+      expect(target.sourceCopies.map((c) => c.subtitle), [
+        'HD',
+        '4K',
+        'Full HD',
+      ]);
+      expect(target.sourceCopies.map((c) => c.rememberedSource), [
+        true,
+        false,
+        false,
+      ]);
+      // Every copy knows the same trial order and group.
+      expect(target.sourceCopies[1].sourceCopies.map((c) => c.id), [3, 1, 2]);
+      expect(target.sourceCopies[1].sourceGroupId, 1);
+    });
+
+    test('a manual pick leads, then the remembered copy, then quality', () {
+      final target = liveTarget(
+        repo,
+        fhd,
+        groups: groups,
+        manual: true,
+        rememberedCopyIds: const {1: 3},
+      );
+
+      expect(target.manualSource, isTrue);
+      expect(target.rememberedSource, isFalse);
+      expect(target.sourceCopies.map((c) => c.id), [2, 3, 1]);
+      expect(target.sourceCopies.map((c) => c.manualSource), [
+        true,
+        false,
+        false,
+      ]);
+    });
+
+    test('zapping recognises the group of a failover copy', () {
+      final target = liveTarget(
+        repo,
+        uhd,
+        groups: groups,
+        rememberedCopyIds: const {4: 5},
+      );
+      final failoverCopy = target.sourceCopies[1];
+      expect(failoverCopy.id, 2);
+
+      // The list representative is the anchor copy, not the failover
+      // one, and the other group is represented by its remembered
+      // copy.
+      expect(failoverCopy.channelList.map((c) => c.id), [1, 5]);
+      expect(zapTarget(failoverCopy, 1)?.id, 5);
+      expect(zapTarget(failoverCopy, -1)?.id, 5);
+      final other = zapTarget(failoverCopy, 1)!;
+      expect(other.rememberedSource, isTrue);
+      expect(other.sourceCopies.map((c) => c.id), [5, 4]);
+      // Zapping back lands on the group representative again.
+      expect(zapTarget(other, 1)?.id, 1);
+    });
+
+    test('confirmed and forgotten callbacks carry group and copy', () {
+      final confirmed = <(int, int)>[];
+      final forgotten = <(int, int)>[];
+      final target = liveTarget(
+        repo,
+        hd,
+        groups: groups,
+        rememberedCopyIds: const {1: 3},
+        onSourceConfirmed: (group, copy) => confirmed.add((group, copy)),
+        onSourceForgotten: (group, copy) => forgotten.add((group, copy)),
+      );
+
+      target.onSourceForgotten?.call(target);
+      final next = target.sourceCopies[1];
+      next.onSourceConfirmed?.call(next);
+
+      expect(forgotten, [(1, 3)]);
+      expect(confirmed, [(1, 1)]);
+    });
+
+    test('copy targets are built lazily', () {
+      final counting = _CountingRepository();
+      final target = liveTarget(counting, uhd, groups: groups);
+      expect(counting.liveUrlCalls, 1);
+
+      expect(target.sourceCopies, hasLength(3));
+      expect(counting.liveUrlCalls, greaterThan(1));
+    });
+  });
+}
+
+class _CountingRepository extends DemoCatalogRepository {
+  new()
+    : super(
+        () =>
+            Future.syncValue(File('assets/demo/demo.json').readAsStringSync()),
+      );
+
+  int liveUrlCalls = 0;
+
+  @override
+  String liveUrl(LiveChannel channel) {
+    liveUrlCalls++;
+    return super.liveUrl(channel);
+  }
 }
