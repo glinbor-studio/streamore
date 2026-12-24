@@ -24,8 +24,16 @@ permissions:
   pull-requests: write
   issues: write
 
+# Every comment on the PR starts this workflow, even when the job is skipped.
+# Only a valid /apk (same condition as the job below) shares the PR group and
+# replaces a running build; any other comment gets a group of its own.
 concurrency:
-  group: pr-apk-${{ github.event.issue.number }}
+  group: >-
+    pr-apk-${{ github.event.issue.number }}-${{
+    github.event.comment.body == '/apk' &&
+    contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
+    github.event.comment.author_association) &&
+    'build' || github.run_id }}
   cancel-in-progress: true
 
 env:
