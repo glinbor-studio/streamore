@@ -219,6 +219,21 @@ jobs:
               hour: '2-digit',
               minute: '2-digit',
             }).format(new Date());
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              per_page: 100,
+            });
+            const previous = comments.filter((comment) =>
+              comment.body?.startsWith(marker),
+            );
+            // A Downloader code is generated once per pull request (the
+            // service has no API) and stored in a hidden marker in this
+            // comment; preserve it across /apk reruns.
+            const downloaderCode = previous[0]?.body?.match(
+              /<!-- downloader-code: (\d+) -->/,
+            )?.[1];
             const body =
               process.env.JOB_STATUS === 'success'
                 ? [
@@ -226,6 +241,16 @@ jobs:
                     `📱 **APK de la PR #${prNumber} listo**`,
                     '',
                     `[![Descargar APK PR ${prNumber}](${badge})](${process.env.APK_ARM64_URL})`,
+                    ...(downloaderCode
+                      ? [
+                          '',
+                          `<!-- downloader-code: ${downloaderCode} -->`,
+                          `**Código Downloader:** \`${downloaderCode}\``,
+                          '',
+                          'En Android TV o Fire TV, abre Downloader y teclea ' +
+                            'ese código para descargar este APK.',
+                        ]
+                      : []),
                     '',
                     'Toca el botón y se descarga el APK directamente (arm64, el de ' +
                       'casi cualquier móvil actual). ' +
@@ -245,19 +270,13 @@ jobs:
                   ].join('\n')
                 : [
                     marker,
+                    ...(downloaderCode
+                      ? [`<!-- downloader-code: ${downloaderCode} -->`]
+                      : []),
                     `❌ **La compilación del APK de la PR #${prNumber} ha fallado.**`,
                     '',
                     `Revisa el [registro de la ejecución](${runUrl}) y comenta \`/apk\` para reintentarlo.`,
                   ].join('\n');
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber,
-              per_page: 100,
-            });
-            const previous = comments.filter((comment) =>
-              comment.body?.startsWith(marker),
-            );
             // Keep a single result comment: delete any duplicates left by
             // earlier runs, then edit the remaining one in place.
             // Also remove legacy badge-only comments posted by hand before
