@@ -7,9 +7,10 @@ A free player for your own IPTV subscription on **Android** and **Windows** (And
 > No content is bundled. Try it right away with **Demo Mode** (fictional catalog; streams are open Blender Foundation films), or sign in with your own Xtream account or M3U playlist.
 
 ## Features
-- **Live TV, movies and series** from your own Xtream-compatible provider or M3U playlist, with category filters, search, EPG and detail pages.
+- **Live TV, movies and series** from your own Xtream-compatible provider or M3U playlist, with search, detail pages, EPG on channel cards and in the player, channel zapping and a picker to choose which categories are shown.
+- **M3U playlists:** sign in with an M3U/M3U8 URL and an optional XMLTV guide URL. Movies and series are recognised from strong playlist signals; anything that cannot be classified confidently stays visible in Live TV, and live-only playlists say so in the Movies and Series tabs.
 - **Continue watching** and a **My list** with your own folders (rename, reorder, delete).
-- **Audio and subtitle picker** that names tracks by language, and a player that recovers from dropped streams without leaving the screen.
+- **Audio and subtitle picker** that names tracks by language, and a player that recovers from dropped streams without leaving the screen, automatically trying another copy of the same channel when one fails and remembering the copy that worked.
 - **Spoiler-aware episodes:** the synopsis and still of unwatched episodes stay hidden until you reveal them.
 - **Android and Windows** layouts: bottom navigation on phones, labelled navigation rail and wider grids on desktop, plus picture-in-picture on Android.
 - **Accessible:** visible keyboard focus ring and text contrast covered by tests (WCAG AA).
