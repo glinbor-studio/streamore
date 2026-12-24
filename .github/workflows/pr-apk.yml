@@ -3,8 +3,12 @@ name: PR APK
 # Builds the pull request as a release-signed APK when someone with write access
 # comments /apk on it, publishes the APKs as assets of a per-PR prerelease
 # (tag pr-<number>, recreated on every /apk) and answers on the PR with a
-# direct download link to the .apk asset. The build mirrors the Android job of the Release workflow (same Flutter, JDK, signing and
-# TMDB dart-define), so the APK installs over the Play Store build and keeps its
+# direct download link to the .apk asset. The result is a single comment per
+# pull request (hidden marker below), edited in place on every /apk with the
+# built commit and generation time; duplicate result comments are deleted.
+# The build mirrors the Android job of the Release workflow (same Flutter,
+# JDK, signing and TMDB dart-define), so the APK installs over the Play
+# Store build and keeps its
 # data; the launcher label is "Streamore PR<number>" so it can be told apart.
 # Only collaborators can trigger it, and the PR must be open and come from this
 # repository: a fork head is never checked out, so no outside code is ever built
@@ -198,6 +202,23 @@ jobs:
               'https://img.shields.io/badge/' +
               `Descargar_APK_PR_${prNumber}` +
               '-2ea44f?style=for-the-badge&logo=android&logoColor=white';
+            let commitTitle = '';
+            try {
+              const { data: commit } = await github.rest.repos.getCommit({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref: process.env.HEAD_SHA,
+              });
+              commitTitle = commit.commit.message.split('\n')[0];
+            } catch {}
+            const generatedAt = new Intl.DateTimeFormat('es-ES', {
+              timeZone: 'Europe/Madrid',
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            }).format(new Date());
             const body =
               process.env.JOB_STATUS === 'success'
                 ? [
@@ -214,7 +235,13 @@ jobs:
                       `y se ve como **Streamore PR${prNumber}**. ` +
                       'Comenta `/apk` otra vez para compilar una versión nueva.',
                     '',
-                    `Rama \`${process.env.HEAD_REF}\` en \`${process.env.HEAD_SHA.slice(0, 7)}\` · [Ejecución](${runUrl})`,
+                    `APK del commit \`${process.env.HEAD_SHA.slice(0, 7)}\`` +
+                      (commitTitle ? ` — ${commitTitle}` : '') +
+                      ` (rama \`${process.env.HEAD_REF}\`).`,
+                    '',
+                    `Generado el ${generatedAt}. Si comentas \`/apk\` otra vez, ` +
+                      'este mismo comentario se actualiza con el commit nuevo · ' +
+                      `[Ejecución](${runUrl})`,
                   ].join('\n')
                 : [
                     marker,
@@ -228,12 +255,28 @@ jobs:
               issue_number: prNumber,
               per_page: 100,
             });
-            const previous = comments.find((comment) => comment.body?.startsWith(marker));
-            if (previous) {
+            const previous = comments.filter((comment) =>
+              comment.body?.startsWith(marker),
+            );
+            // Keep a single result comment: delete any duplicates left by
+            // earlier runs, then edit the remaining one in place.
+            // Also remove legacy badge-only comments posted by hand before
+            // this single-comment result existed.
+            const legacy = comments.filter((comment) =>
+              comment.body?.startsWith(`[![Descargar APK PR ${prNumber}]`),
+            );
+            for (const duplicate of [...previous.slice(1), ...legacy]) {
+              await github.rest.issues.deleteComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: duplicate.id,
+              });
+            }
+            if (previous[0]) {
               await github.rest.issues.updateComment({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                comment_id: previous.id,
+                comment_id: previous[0].id,
                 body,
               });
             } else {
