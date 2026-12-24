@@ -2,7 +2,7 @@
 
 <h1 align="center">Streamore</h1>
 
-A free player for your own IPTV subscription on **Android** and **Windows**. It works with any Xtream-compatible provider or M3U playlist URL (live TV, movies and series) and has a Netflix-style interface. Built with Flutter.
+A free player for your own IPTV subscription on **Android** and **Windows** (Android TV support is in development). It works with any Xtream-compatible provider or M3U playlist URL (live TV, movies and series) and has a Netflix-style interface. Built with Flutter.
 
 > No content is bundled. Try it right away with **Demo Mode** (fictional catalog; streams are open Blender Foundation films), or sign in with your own Xtream account or M3U playlist.
 
@@ -11,33 +11,25 @@ A free player for your own IPTV subscription on **Android** and **Windows**. It 
 - **Continue watching** and a **My list** with your own folders (rename, reorder, delete).
 - **Audio and subtitle picker** that names tracks by language, and a player that recovers from dropped streams without leaving the screen.
 - **Spoiler-aware episodes:** the synopsis and still of unwatched episodes stay hidden until you reveal them.
-- **Android and Windows** layouts: bottom navigation on phones, labelled navigation rail and wider grids on desktop.
+- **Android and Windows** layouts: bottom navigation on phones, labelled navigation rail and wider grids on desktop, plus picture-in-picture on Android.
 - **Accessible:** visible keyboard focus ring and text contrast covered by tests (WCAG AA).
 - **Private by default:** no telemetry or analytics, credentials stay on the device.
 
 ## Screenshots
-Rendered from the real app code with the bundled **Demo Mode** catalog (fictional titles, generated artwork). They are produced in CI by [`test/screenshots`](test/screenshots/screenshots_test.dart), so they always match the current UI. Layouts shown: Windows (1280x800, labelled navigation rail) and Android phone (412x892, bottom navigation). The interface is in Spanish.
+Rendered from the real app UI with a fully fictional catalog, using the same captures as the Microsoft Store listing in [`docs/screenshots/store`](docs/screenshots/store/README.md). The interface is in Spanish.
 
-### Windows
-| Movies | Movie detail |
+| Live TV with EPG | Movies and trending |
 |---|---|
-| ![Movies](docs/screenshots/windows-2-movies.png) | ![Movie detail](docs/screenshots/windows-3-movie-detail.png) |
-| **Series** | **Live TV** |
-| ![Series](docs/screenshots/windows-5-series.png) | ![Live TV](docs/screenshots/windows-6-live.png) |
-
-**My list** (own folders, remove button inside each poster):
-
-![My list](docs/screenshots/windows-13-library.png)
-
-### Android
-| Login | Movies | Movie detail | Series | Live TV |
-|---|---|---|---|---|
-| ![Login](docs/screenshots/android-1-login.png) | ![Movies](docs/screenshots/android-2-movies.png) | ![Movie detail](docs/screenshots/android-3-movie-detail.png) | ![Series](docs/screenshots/android-5-series.png) | ![Live TV](docs/screenshots/android-6-live.png) |
+| ![Live TV with the current programme on every channel](docs/screenshots/store/01-directo-epg.png) | ![Movies with trending titles and recent additions](docs/screenshots/store/03-peliculas-tendencias.png) |
+| **Movie detail** | **Series** |
+| ![Movie detail page with synopsis and actions](docs/screenshots/store/04-ficha-pelicula.png) | ![Series with trending titles and recent additions](docs/screenshots/store/05-series.png) |
+| **Player and channel list** | **My list** |
+| ![Player with the channel list open for zapping](docs/screenshots/store/02-reproductor-lista-canales.png) | ![My list with custom folders](docs/screenshots/store/06-mi-lista.png) |
 
 > Demo Mode streams open Blender Foundation films (CC BY) as placeholders for every title.
 
 ## Download
-Installable builds are published in [GitHub Releases](../../releases):
+Streamore is available on the [Microsoft Store](https://apps.microsoft.com/detail/9NHR5R59ZSVC) for Windows. Installable builds are also published in [GitHub Releases](../../releases):
 - `streamore-android-vX.Y.Z.apk` (most phones) and `streamore-android-legacy-vX.Y.Z.apk` (older 32-bit phones)
 - `streamore-windows-vX.Y.Z-setup.exe` (Windows installer)
 
