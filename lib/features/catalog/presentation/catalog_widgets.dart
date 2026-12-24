@@ -5,6 +5,7 @@ import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/category_picker.dart';
+import 'package:streamora/shared/widgets/directional_text_field.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
 /// Small gap below the app bar before the catalog controls.
@@ -49,31 +50,7 @@ class _SearchFieldState extends State<SearchField> {
     text: widget.initialText,
   );
 
-  /// A remote must be able to leave the field: down always exits to
-  /// the content below, and left/right exit at the text edges, while
-  /// arrows inside the text keep moving the cursor as usual.
-  late final FocusNode _focusNode = FocusNode(onKeyEvent: _onKey);
-
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    final selection = _controller.selection;
-    final direction = switch (event.logicalKey) {
-      LogicalKeyboardKey.arrowDown => TraversalDirection.down,
-      LogicalKeyboardKey.arrowUp => TraversalDirection.up,
-      LogicalKeyboardKey.arrowRight
-          when selection.isCollapsed &&
-              selection.baseOffset >= _controller.text.length =>
-        TraversalDirection.right,
-      LogicalKeyboardKey.arrowLeft
-          when selection.isCollapsed && selection.baseOffset <= 0 =>
-        TraversalDirection.left,
-      _ => null,
-    };
-    if (direction == null) return KeyEventResult.ignored;
-    return node.focusInDirection(direction)
-        ? KeyEventResult.handled
-        : KeyEventResult.ignored;
-  }
+  late final FocusNode _focusNode = directionalTextFocusNode(_controller);
 
   @override
   void didUpdateWidget(SearchField oldWidget) {

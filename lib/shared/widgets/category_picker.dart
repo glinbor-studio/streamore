@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/text_normalizer.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/directional_text_field.dart';
 import 'package:streamora/shared/widgets/focus_ring.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 import 'package:streamora/shared/widgets/selector_tile.dart';
@@ -169,6 +170,17 @@ class _CategorySheet extends StatefulWidget {
 
 class _CategorySheetState extends State<_CategorySheet> {
   String _query = '';
+  final _searchController = TextEditingController();
+  late final FocusNode _searchFocus = directionalTextFocusNode(
+    _searchController,
+  );
+
+  @override
+  void dispose() {
+    _searchFocus.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -196,6 +208,8 @@ class _CategorySheetState extends State<_CategorySheet> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
               child: TextField(
                 key: const Key('category-search'),
+                controller: _searchController,
+                focusNode: _searchFocus,
                 onChanged: (v) => setState(() => _query = v),
                 decoration: const InputDecoration(
                   hintText: 'Buscar categoría',
@@ -216,6 +230,7 @@ class _CategorySheetState extends State<_CategorySheet> {
                   final tiles = [
                     if (needle.isEmpty)
                       SelectorTile(
+                        autofocus: widget.selectedId == null,
                         key: const Key('category-all'),
                         label: 'Todas',
                         selected: widget.selectedId == null,
@@ -225,6 +240,7 @@ class _CategorySheetState extends State<_CategorySheet> {
                       ),
                     for (final e in shown)
                       SelectorTile(
+                        autofocus: e.id == widget.selectedId,
                         key: Key('category-${e.id}'),
                         label: e.label,
                         selected: e.id == widget.selectedId,

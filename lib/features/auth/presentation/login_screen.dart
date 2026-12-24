@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/auth/domain/auth_failure.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/directional_text_field.dart';
 import 'package:streamora/shared/widgets/logo.dart';
 import 'package:streamora/shared/widgets/selector_tile.dart';
 
@@ -26,8 +27,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _busy = false;
   String? _error;
 
+  // One directional focus node per field, so a remote can always
+  // leave a field with down/up instead of staying trapped in the
+  // on-screen keyboard.
+  late final FocusNode _serverFocus = directionalTextFocusNode(_server);
+  late final FocusNode _usernameFocus = directionalTextFocusNode(_username);
+  late final FocusNode _passwordFocus = directionalTextFocusNode(_password);
+  late final FocusNode _playlistFocus = directionalTextFocusNode(_playlistUrl);
+  late final FocusNode _epgFocus = directionalTextFocusNode(_epgUrl);
+
   @override
   void dispose() {
+    _serverFocus.dispose();
+    _usernameFocus.dispose();
+    _passwordFocus.dispose();
+    _playlistFocus.dispose();
+    _epgFocus.dispose();
     _server.dispose();
     _username.dispose();
     _playlistUrl.dispose();
@@ -117,6 +132,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     children: [
                       Expanded(
                         child: SelectorTile(
+                          autofocus: true,
                           key: const Key('source-xtream'),
                           label: 'Xtream',
                           icon: Icons.dns_outlined,
@@ -151,7 +167,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextFormField(
                       key: const Key('playlist-url'),
                       controller: _playlistUrl,
+                      focusNode: _playlistFocus,
                       keyboardType: TextInputType.url,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.url],
                       decoration: const InputDecoration(
                         labelText: 'URL de la lista M3U',
                         hintText: 'https://example.com/lista.m3u',
@@ -162,7 +181,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextFormField(
                       key: const Key('epg-url'),
                       controller: _epgUrl,
+                      focusNode: _epgFocus,
                       keyboardType: TextInputType.url,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.url],
                       decoration: const InputDecoration(
                         labelText: 'URL de la guía EPG (opcional)',
                         hintText: 'https://example.com/guia.xml',
@@ -173,7 +195,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextFormField(
                       key: const Key('server'),
                       controller: _server,
+                      focusNode: _serverFocus,
                       keyboardType: TextInputType.url,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.url],
                       decoration: const InputDecoration(
                         labelText: 'Servidor',
                         hintText: 'example.com:8080',
@@ -184,6 +209,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextFormField(
                       key: const Key('username'),
                       controller: _username,
+                      focusNode: _usernameFocus,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.username],
                       decoration: const InputDecoration(labelText: 'Usuario'),
                       validator: _required,
                     ),
@@ -191,6 +219,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextFormField(
                       key: const Key('password'),
                       controller: _password,
+                      focusNode: _passwordFocus,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.password],
                       obscureText: true,
                       decoration: const InputDecoration(
                         labelText: 'Contraseña',

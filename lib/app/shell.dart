@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/continue_watching.dart';
 import 'package:streamora/app/library_screen.dart';
+import 'package:streamora/app/library_widgets.dart';
 import 'package:streamora/app/session_cleanup.dart';
 import 'package:streamora/features/catalog/presentation/live_screen.dart';
 import 'package:streamora/features/catalog/presentation/movies_screen.dart';
@@ -79,7 +80,10 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       if (context == null || !candidate.canRequestFocus) continue;
       var inCard = false;
       context.visitAncestorElements((element) {
-        if (element.widget is ChannelCard || element.widget is PosterCard) {
+        if (element.widget is ChannelCard ||
+            element.widget is PosterCard ||
+            element.widget is FolderTile ||
+            element.widget is FolderRow) {
           inCard = true;
         }
         return !inCard;
@@ -126,7 +130,10 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     bool isCardBody(BuildContext context) {
       var inCard = false;
       context.visitAncestorElements((element) {
-        if (element.widget is ChannelCard || element.widget is PosterCard) {
+        if (element.widget is ChannelCard ||
+            element.widget is PosterCard ||
+            element.widget is FolderTile ||
+            element.widget is FolderRow) {
           inCard = true;
         }
         return !inCard;

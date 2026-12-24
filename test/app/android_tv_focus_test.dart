@@ -20,7 +20,11 @@ import 'package:streamora/shared/widgets/cards.dart';
 import '../features/auth/fakes.dart';
 import 'download_fakes.dart';
 
-Future<void> _pumpDemoTv(WidgetTester tester) async {
+Future<void> _pumpDemoTv(
+  WidgetTester tester, {
+  bool enterDemo = true,
+  String? libraryBlob,
+}) async {
   tester.view
     ..physicalSize = const Size(1920, 1080)
     ..devicePixelRatio = 1;
@@ -38,7 +42,7 @@ Future<void> _pumpDemoTv(WidgetTester tester) async {
         ),
         libraryRepositoryProvider.overrideWithValue(
           PrefsLibraryRepository(
-            reader: Future.value,
+            reader: () async => libraryBlob,
             writer: (_) => Future.value(),
           ),
         ),
@@ -60,8 +64,10 @@ Future<void> _pumpDemoTv(WidgetTester tester) async {
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('demo')));
-  await tester.pumpAndSettle();
+  if (enterDemo) {
+    await tester.tap(find.byKey(const Key('demo')));
+    await tester.pumpAndSettle();
+  }
 }
 
 /// Key of the focused tappable: the focus node sits inside it, so
@@ -69,9 +75,19 @@ Future<void> _pumpDemoTv(WidgetTester tester) async {
 Object? _focusedKey() {
   final context = FocusManager.instance.primaryFocus?.context;
   if (context == null) return null;
-  Object? key = context.widget.key;
+  Object? key;
+  void consider(Key? candidate) {
+    if (key == null &&
+        candidate is ValueKey<String> &&
+        candidate != const Key('focus-ring') &&
+        candidate != const Key('hover-glow')) {
+      key = candidate;
+    }
+  }
+
+  consider(context.widget.key);
   context.visitAncestorElements((element) {
-    key ??= element.widget.key;
+    consider(element.widget.key);
     return key == null;
   });
   return key;
@@ -246,5 +262,89 @@ void main() {
     expect(await tester.binding.handlePopRoute(), isTrue);
     await tester.pumpAndSettle();
     expect(FocusManager.instance.primaryFocus!.context, rememberedPoster);
+  });
+
+  testWidgets('login walks with D-pad and text fields let focus leave', (
+    tester,
+  ) async {
+    await _pumpDemoTv(tester, enterDemo: false);
+
+    // Initial focus on the selected source; right picks M3U with OK.
+    expect(_focusedKey(), const Key('source-xtream'));
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusedKey(), const Key('source-m3u'));
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.byKey(const Key('playlist-url')), findsOneWidget);
+
+    // Down enters the playlist field; a long pasted URL stays put and
+    // down still leaves the field instead of trapping the remote.
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusedKey(), const Key('playlist-url'));
+    await tester.enterText(
+      find.byKey(const Key('playlist-url')),
+      'https://example.com/${'a' * 120}.m3u',
+    );
+    await tester.pumpAndSettle();
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusedKey(), const Key('epg-url'));
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusedKey(), const Key('login'));
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusedKey(), const Key('demo'));
+    await _key(tester, LogicalKeyboardKey.arrowUp);
+    expect(_focusedKey(), const Key('login'));
+  });
+
+  testWidgets('My List folders and titles walk with D-pad and menu key', (
+    tester,
+  ) async {
+    await _pumpDemoTv(
+      tester,
+      libraryBlob:
+          '{"folders":[],"items":['
+          '{"key":"movie:2","kind":"movie","id":2,'
+          '"folderId":"movies","addedAtMs":2},'
+          '{"key":"movie:1","kind":"movie","id":1,'
+          '"folderId":"movies","addedAtMs":1}]}',
+    );
+
+    // Rail down to Mi lista, OK opens it, right enters the first folder.
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusedKey(), const Key('nav-library'));
+    await _key(tester, LogicalKeyboardKey.enter);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusedKey(), const Key('library-folder-movies'));
+
+    // Right walks folder to folder; the menu key opens folder options.
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusedKey(), const Key('library-folder-series'));
+    await _key(tester, LogicalKeyboardKey.arrowLeft);
+    expect(_focusedKey(), const Key('library-folder-movies'));
+    await _key(tester, LogicalKeyboardKey.contextMenu);
+    expect(find.byKey(const Key('library-folder-sort')), findsOneWidget);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(_focusedKey(), const Key('library-folder-movies'));
+
+    // OK opens the folder on its first title; menu key opens its options.
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(_focusIn<PosterCard>(tester), isTrue);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusIn<PosterCard>(tester), isTrue);
+    await _key(tester, LogicalKeyboardKey.contextMenu);
+    expect(find.byKey(const Key('library-item-remove')), findsOneWidget);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+
+    // Back closes the folder and restores its tile; back again to rail.
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(_focusedKey(), const Key('library-folder-movies'));
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(_focusedKey(), const Key('nav-library'));
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusedKey(), const Key('library-folder-movies'));
   });
 }
