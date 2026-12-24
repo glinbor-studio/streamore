@@ -46,7 +46,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
   }
 
   /// Right from the rail enters the content where it was left, or on
-  /// its first channel card: landing in the search box would open the
+  /// its first card: landing in the search box would open the
   /// on-screen keyboard before the user asked to type.
   KeyEventResult _railKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent ||
@@ -54,11 +54,23 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       return KeyEventResult.ignored;
     }
     final remembered = _bodyScope.focusedChild;
-    if (remembered != null && remembered.context != null) {
-      remembered.requestFocus();
-      return KeyEventResult.handled;
+    final rememberedContext = remembered?.context;
+    if (remembered != null && rememberedContext != null) {
+      // The memory may point into a section that is no longer on
+      // display after switching with the rail; only restore focus
+      // that is still visible.
+      var hidden = false;
+      rememberedContext.visitAncestorElements((element) {
+        final widget = element.widget;
+        if (widget is ExcludeFocus && widget.excluding) hidden = true;
+        return !hidden;
+      });
+      if (!hidden) {
+        remembered.requestFocus();
+        return KeyEventResult.handled;
+      }
     }
-    // First channel card on screen, topmost then leftmost: the
+    // First card on screen, topmost then leftmost: the
     // traversal order alone lands in the grid below the rows.
     FocusNode? first;
     Offset? firstAt;
@@ -67,7 +79,9 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       if (context == null || !candidate.canRequestFocus) continue;
       var inCard = false;
       context.visitAncestorElements((element) {
-        if (element.widget is ChannelCard) inCard = true;
+        if (element.widget is ChannelCard || element.widget is PosterCard) {
+          inCard = true;
+        }
         return !inCard;
       });
       final box = context.findRenderObject();
@@ -90,7 +104,8 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     return KeyEventResult.ignored;
   }
 
-  /// Arrows move card to card in Live: the default directional
+  /// Arrows move card to card in Live and in the poster
+  /// sections: the default directional
   /// traversal stops on the star and quality chip inside each card,
   /// which makes a remote walk feel broken. Tab still reaches those
   /// buttons, and quality also opens on long press.
@@ -111,7 +126,9 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     bool isCardBody(BuildContext context) {
       var inCard = false;
       context.visitAncestorElements((element) {
-        if (element.widget is ChannelCard) inCard = true;
+        if (element.widget is ChannelCard || element.widget is PosterCard) {
+          inCard = true;
+        }
         return !inCard;
       });
       final box = context.findRenderObject();

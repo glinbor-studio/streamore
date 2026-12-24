@@ -78,15 +78,31 @@ Object? _focusedKey() {
 }
 
 /// Whether the primary focus sits inside a channel card.
-bool _focusInChannelCard(WidgetTester tester) {
+bool _focusInChannelCard(WidgetTester tester) => _focusIn<ChannelCard>(tester);
+
+bool _focusIn<T extends Widget>(WidgetTester tester) {
   final context = FocusManager.instance.primaryFocus?.context;
   if (context == null) return false;
   var found = false;
   context.visitAncestorElements((element) {
-    if (element.widget is ChannelCard) found = true;
+    if (element.widget is T) found = true;
     return !found;
   });
   return found;
+}
+
+String? _focusedText() {
+  final context = FocusManager.instance.primaryFocus?.context;
+  if (context == null) return null;
+  String? text;
+  void visit(Element element) {
+    final widget = element.widget;
+    if (widget is Text && text == null) text = widget.data;
+    element.visitChildren(visit);
+  }
+
+  context.visitChildElements(visit);
+  return text;
 }
 
 Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
@@ -153,5 +169,82 @@ void main() {
     expect(_focusedKey(), const Key('nav-live'));
     await _key(tester, LogicalKeyboardKey.arrowRight);
     expect(FocusManager.instance.primaryFocus!.context, rememberedContext);
+  });
+
+  testWidgets('Movies walk with D-pad and detail restores the poster', (
+    tester,
+  ) async {
+    await _pumpDemoTv(tester);
+    expect(_focusedKey(), const Key('nav-movies'));
+
+    // Right enters Movies on the first poster, not the search box.
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusIn<PosterCard>(tester), isTrue);
+    final firstPoster = FocusManager.instance.primaryFocus!.context;
+
+    // Right and down walk poster to poster; up returns toward the header.
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusIn<PosterCard>(tester), isTrue);
+    expect(FocusManager.instance.primaryFocus!.context, isNot(firstPoster));
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusIn<PosterCard>(tester), isTrue);
+    for (var i = 0; i < 8 && _focusIn<PosterCard>(tester); i++) {
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+    }
+    expect(_focusIn<PosterCard>(tester), isFalse);
+
+    // Header: right at the text edge reaches Categorías, down returns
+    // to a poster.
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusedKey(), const Key('category-picker'));
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    for (var i = 0; i < 3 && !_focusIn<PosterCard>(tester); i++) {
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+    }
+    expect(_focusIn<PosterCard>(tester), isTrue);
+    final rememberedPoster = FocusManager.instance.primaryFocus!.context;
+
+    // OK opens the detail with focus on Reproducir; right reaches
+    // Mi lista.
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.text('Reproducir'), findsOneWidget);
+    expect(_focusedText(), 'Reproducir');
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusedText(), 'Mi lista');
+
+    // Back returns to the same poster.
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(FocusManager.instance.primaryFocus!.context, rememberedPoster);
+  });
+
+  testWidgets('Series walk with D-pad and detail reaches episodes', (
+    tester,
+  ) async {
+    await _pumpDemoTv(tester);
+
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusedKey(), const Key('nav-series'));
+    await _key(tester, LogicalKeyboardKey.enter);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusIn<PosterCard>(tester), isTrue);
+    final rememberedPoster = FocusManager.instance.primaryFocus!.context;
+
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.byKey(const Key('series-play')), findsOneWidget);
+    expect(_focusIn<FilledButton>(tester), isTrue);
+
+    // Down walks through the actions toward seasons and episodes.
+    var reachedEpisode = false;
+    for (var i = 0; i < 10 && !reachedEpisode; i++) {
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      reachedEpisode = _focusIn<EpisodeCard>(tester);
+    }
+    expect(reachedEpisode, isTrue);
+    expect(tester.takeException(), isNull);
+
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(FocusManager.instance.primaryFocus!.context, rememberedPoster);
   });
 }
