@@ -1,6 +1,7 @@
 // Renders the browsing sections at television size with the remote
-// focus visible: Movies posters, Live rail and channel card, Series
-// posters and a series detail. Separate file so the screenshots
+// focus visible: banner, Movies and Series posters and details, Live
+// rail, search and categories, login, library, downloads and the
+// player panels. Separate file so the screenshots
 // action can
 // render the same walk on the base code for the before side.
 //
