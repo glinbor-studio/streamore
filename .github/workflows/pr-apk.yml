@@ -5,7 +5,8 @@ name: PR APK
 # (tag pr-<number>, recreated on every /apk) and answers on the PR with a
 # direct download link to the .apk asset. The result is a single comment per
 # pull request (hidden marker below), edited in place on every /apk with the
-# built commit and generation time; duplicate result comments are deleted.
+# built commit and generation time; duplicate result comments and the /apk
+# trigger comments are deleted, leaving only the single result comment.
 # The build mirrors the Android job of the Release workflow (same Flutter,
 # JDK, signing and TMDB dart-define), so the APK installs over the Play
 # Store build and keeps its
@@ -305,4 +306,29 @@ jobs:
                 issue_number: prNumber,
                 body,
               });
+            }
+            // Leave only the result comment: delete the /apk comment that
+            // triggered this run and any older /apk triggers left on the
+            // pull request. The result comment above is never matched: its
+            // body starts with the hidden marker, not with the command.
+            const triggerIds = new Set(
+              comments
+                .filter((comment) => comment.body?.trim() === '/apk')
+                .map((comment) => comment.id),
+            );
+            if (context.payload.comment?.id) {
+              triggerIds.add(context.payload.comment.id);
+            }
+            for (const commentId of triggerIds) {
+              try {
+                await github.rest.issues.deleteComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: commentId,
+                });
+              } catch (error) {
+                core.warning(
+                  `Could not delete /apk trigger comment ${commentId}: ${error.message}`,
+                );
+              }
             }
