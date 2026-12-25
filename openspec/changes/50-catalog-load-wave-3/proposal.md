@@ -1,7 +1,7 @@
 # 50-catalog-load-wave-3: propuesta
 
-Fase 1 de #173: menos descargas y menos trabajo repetido al cargar
-el catálogo, sin cambios visibles.
+Cierra las fases 1 a 3 de #173: abrir sin esperar al proveedor,
+catálogo inmediato desde el segundo arranque y menos descargas.
 
 ## Qué
 
@@ -14,6 +14,12 @@ el catálogo, sin cambios visibles.
 - Las descargas de listas y guías se acumulan como bytes, no como una
   lista de enteros, y ocupan bastante menos memoria.
 
+- Al abrir con una cuenta Xtream guardada se entra directamente. La
+  cuenta se comprueba por detrás: solo un rechazo claro o una cuenta
+  caducada llevan al acceso, con su mensaje. Sin red, se sigue dentro.
+- El catálogo Xtream se guarda en el dispositivo. El siguiente
+  arranque lo muestra al momento y lo actualiza por detrás.
+
 ## Cómo
 
 - `M3uPlaylistHandoff` entrega la lista validada a la primera carga
@@ -23,7 +29,17 @@ el catálogo, sin cambios visibles.
   consultas por canal y comparte la descarga en curso. El refresco de
   45 minutos sigue descargando.
 
+- `FileCatalogSnapshots` guarda un JSON versionado por lista y cuenta,
+  leído y escrito en un isolate. La carpeta usa el hash de cuenta que
+  ya existe. Cerrar sesión lo borra, y una descarga que termine
+  después no vuelve a escribir.
+- `CachedCatalogRepository` sirve lo guardado y avisa solo si la
+  descarga nueva es distinta; las pantallas conservan la lista
+  anterior mientras cambian.
+- Marcas de rendimiento nuevas en `docs/PERFORMANCE.md`.
+
 ## Fuera de alcance
 
-Mediciones y marcas (fase 0), arranque sin bloqueo (fase 2), catálogo
-en disco (fase 3), isolates (fase 4) y pósters (#56).
+- Guardar en disco catálogos M3U: sus URL pueden llevar credenciales.
+- Isolates para ordenar y agrupar (fase 4), pendientes de medir.
+- Pósters (#56).

@@ -21,3 +21,22 @@ refresh SHALL still download the guide.
 
 - **WHEN** the guide is loaded and a channel has no programme in it
 - **THEN** its guide is empty and nothing is downloaded
+
+## Requirement: saved Xtream catalog
+
+Xtream catalog lists SHALL be saved on the device per account. A later
+launch SHALL show the saved lists at once and download them again
+behind; a changed list SHALL replace the shown one without a loading
+state. A failed or empty download SHALL keep the saved list. Signing
+out SHALL delete the saved lists. Playback URLs and credentials SHALL
+NOT be saved, and M3U catalogs SHALL NOT be saved.
+
+### Scenario: opening offline
+
+- **WHEN** the app opens without network and a saved catalog exists
+- **THEN** the saved lists are shown
+
+### Scenario: signing out during a download
+
+- **WHEN** the user signs out while a list is downloading
+- **THEN** the saved lists are deleted and the download saves nothing

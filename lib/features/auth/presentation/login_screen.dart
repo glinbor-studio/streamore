@@ -27,6 +27,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    final rejection = ref.read(authControllerProvider.notifier).rejection;
+    if (rejection != null) _error = _message(rejection);
+  }
+
+  @override
   void dispose() {
     _server.dispose();
     _username.dispose();

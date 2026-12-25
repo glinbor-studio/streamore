@@ -10,6 +10,7 @@ import 'package:streamora/features/auth/domain/auth_repository.dart';
 import 'package:streamora/features/auth/domain/auth_session.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
+import 'package:streamora/features/catalog/data/file_catalog_snapshots.dart';
 import 'package:streamora/features/catalog/data/m3u_catalog_repository.dart';
 import 'package:streamora/features/catalog/data/m3u_playlist_loader.dart';
 import 'package:streamora/features/catalog/data/tmdb_trending_source.dart';
@@ -26,10 +27,18 @@ final m3uPlaylistHandoffProvider = Provider<M3uPlaylistHandoff>(
   (ref) => M3uPlaylistHandoff(),
 );
 
+/// Catalog lists kept on the device. Override in tests.
+final catalogSnapshotsProvider = Provider<FileCatalogSnapshots>(
+  (ref) => FileCatalogSnapshots(),
+);
+
 /// Builds the catalog repository that matches the current auth session.
+///
+/// Only Xtream catalogs are kept on the device: M3U entries carry
+/// playback URLs, which can embed credentials.
 CatalogRepository buildCatalogRepository(Ref ref) {
   final session = ref.watch(authControllerProvider).value;
-  return CachedCatalogRepository(switch (session) {
+  final repository = CachedCatalogRepository(switch (session) {
     XtreamSession(:final credentials) => XtreamCatalogRepository(credentials),
     M3uSession(:final source) => M3uCatalogRepository(
       playlistUrl: source.playlistUrl,
@@ -38,7 +47,20 @@ CatalogRepository buildCatalogRepository(Ref ref) {
     ),
     DemoSession() => DemoCatalogRepository(),
     null => throw StateError('No active session'),
+  }, snapshots: switch (session) {
+    XtreamSession(:final credentials) =>
+      ref
+          .watch(catalogSnapshotsProvider)
+          .forAccount(
+            hiddenLiveCategoriesAccountKey(
+              server: credentials.server,
+              username: credentials.username,
+            ),
+          ),
+    _ => null,
   });
+  ref.onDispose(repository.dispose);
+  return repository;
 }
 
 /// Whether the current session is an M3U playlist, for the catalog's
