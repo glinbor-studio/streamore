@@ -45,7 +45,11 @@ class TrendingMoviesRow extends ConsumerWidget {
     final movies = state.value ?? const <Movie>[];
     return _TrendingRow(
       // No source (no token, Demo Mode) means no row and no skeleton.
-      loading: state.isLoading && ref.watch(trendingSourceProvider) != null,
+      // A catalog refresh keeps the current row instead of the skeleton.
+      loading:
+          state.isLoading &&
+          !state.hasValue &&
+          ref.watch(trendingSourceProvider) != null,
       count: movies.length,
       card: (i, width) {
         final m = movies[i];
@@ -76,7 +80,11 @@ class TrendingSeriesRow extends ConsumerWidget {
     final state = ref.watch(trendingSeriesProvider);
     final series = state.value ?? const <Series>[];
     return _TrendingRow(
-      loading: state.isLoading && ref.watch(trendingSourceProvider) != null,
+      // A catalog refresh keeps the current row instead of the skeleton.
+      loading:
+          state.isLoading &&
+          !state.hasValue &&
+          ref.watch(trendingSourceProvider) != null,
       count: series.length,
       card: (i, width) {
         final s = series[i];

@@ -24,7 +24,10 @@ Without the flag, `perfMark` is a no-op and no marks are emitted.
 | `streamora.process.start` | binding initialized, before MediaKit |
 | `streamora.mediacit.ready` | MediaKit initialized, before `runApp` |
 | `streamora.first.frame` | first app frame rendered |
+| `streamora.session.restored` | stored session read, before the provider is asked |
 | `streamora.home.ready` | auth guard first allows the home shell |
+| `streamora.catalog.saved.<section>` | list served from disk |
+| `streamora.catalog.downloaded.<section>` | list downloaded from the provider (Xtream only) |
 
 The player's time-to-first-frame is not instrumented in this wave; measure it manually from `open()` to the first rendered frame if needed.
 

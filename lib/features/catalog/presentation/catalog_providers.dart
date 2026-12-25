@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:streamora/features/catalog/data/prefs_hidden_live_categories_repository.dart';
+import 'package:streamora/features/catalog/domain/cached_catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
+import 'package:streamora/features/catalog/domain/catalog_snapshot.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
@@ -21,14 +23,28 @@ final catalogRepositoryProvider = Provider<CatalogRepository>(
 /// Overridden by the app composition.
 final isM3uCatalogProvider = Provider<bool>((ref) => false);
 
+/// The current repository, reloading the calling provider when a list
+/// served from disk is replaced by a newer download. The previous list
+/// stays on screen meanwhile.
+CatalogRepository _repositoryFor(Ref ref, CatalogSection section) {
+  final repository = ref.watch(catalogRepositoryProvider);
+  if (repository is CachedCatalogRepository) {
+    final subscription = repository.refreshes
+        .where((refreshed) => refreshed == section)
+        .listen((_) => ref.invalidateSelf());
+    ref.onDispose(() => unawaited(subscription.cancel()));
+  }
+  return repository;
+}
+
 /// Live TV categories.
 final liveCategoriesProvider = FutureProvider<List<MediaCategory>>(
-  (ref) => ref.watch(catalogRepositoryProvider).liveCategories(),
+  (ref) => _repositoryFor(ref, CatalogSection.liveCategories).liveCategories(),
 );
 
 /// All live channels, in the order provided by the source.
 final liveChannelsProvider = FutureProvider<List<LiveChannel>>(
-  (ref) => ref.watch(catalogRepositoryProvider).liveChannels(),
+  (ref) => _repositoryFor(ref, CatalogSection.liveChannels).liveChannels(),
 );
 
 /// Guide plus the instant the cards should paint against, so the
@@ -105,12 +121,13 @@ final epgGuideProvider = AsyncNotifierProvider<EpgGuideNotifier, EpgState>(
 
 /// Movie categories.
 final movieCategoriesProvider = FutureProvider<List<MediaCategory>>(
-  (ref) => ref.watch(catalogRepositoryProvider).movieCategories(),
+  (ref) =>
+      _repositoryFor(ref, CatalogSection.movieCategories).movieCategories(),
 );
 
 /// All movies, most recently added to the provider's catalog first.
 final moviesProvider = FutureProvider<List<Movie>>((ref) async {
-  final movies = await ref.watch(catalogRepositoryProvider).movies();
+  final movies = await _repositoryFor(ref, CatalogSection.movies).movies();
   return sortEntriesByAddedAt(
     movies,
     (movie) => movie.addedAt,
@@ -120,12 +137,13 @@ final moviesProvider = FutureProvider<List<Movie>>((ref) async {
 
 /// Series categories.
 final seriesCategoriesProvider = FutureProvider<List<MediaCategory>>(
-  (ref) => ref.watch(catalogRepositoryProvider).seriesCategories(),
+  (ref) =>
+      _repositoryFor(ref, CatalogSection.seriesCategories).seriesCategories(),
 );
 
 /// All series, most recently added to the provider's catalog first.
 final seriesListProvider = FutureProvider<List<Series>>((ref) async {
-  final series = await ref.watch(catalogRepositoryProvider).series();
+  final series = await _repositoryFor(ref, CatalogSection.series).series();
   return sortEntriesByAddedAt(
     series,
     (item) => item.addedAt,
