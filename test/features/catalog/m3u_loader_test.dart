@@ -9,6 +9,7 @@ import 'package:streamora/features/catalog/data/m3u_playlist_loader.dart';
 import 'package:streamora/features/catalog/data/xmltv_parser.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/catalog/domain/m3u_playlist.dart';
+import 'package:streamora/features/catalog/domain/media.dart';
 
 const _text =
     '#EXTM3U url-tvg="https://example.com/epg.xml"\n'
@@ -194,6 +195,87 @@ void main() {
       );
       await expectLater(repo.liveChannels(), throwsException);
       expect(await repo.liveChannels(), hasLength(1));
+    });
+
+    test('channel guides reuse the guide already downloaded', () async {
+      var downloads = 0;
+      final start = DateTime.utc(2026, 12, 23, 12);
+      final repo = M3uCatalogRepository(
+        playlistUrl: 'https://example.com/list.m3u',
+        loadPlaylist: (_) async => M3uPlaylist.parse(_text),
+        loadGuide: (_) async {
+          downloads++;
+          return EpgGuide({
+            'nova.es': [
+              EpgProgramme(
+                channelId: 'nova.es',
+                title: 'Partido $downloads',
+                start: start,
+                end: start.add(const Duration(hours: 1)),
+              ),
+            ],
+          });
+        },
+      );
+      final nova = (await repo.liveChannels()).single;
+      final unlisted = LiveChannel(id: 2, title: 'Sin guía');
+
+      await repo.liveGuide();
+      expect((await repo.channelGuide(nova)).single.title, 'Partido 1');
+      expect(await repo.channelGuide(unlisted), isEmpty);
+      expect(downloads, 1);
+
+      // The scheduled refresh still downloads, and channels follow it.
+      await repo.liveGuide();
+      expect((await repo.channelGuide(nova)).single.title, 'Partido 2');
+      expect(downloads, 2);
+    });
+
+    test('simultaneous guide requests share one download', () async {
+      var downloads = 0;
+      final repo = M3uCatalogRepository(
+        playlistUrl: 'https://example.com/list.m3u',
+        loadPlaylist: (_) async => M3uPlaylist.parse(_text),
+        loadGuide: (_) async {
+          downloads++;
+          return EpgGuide.empty;
+        },
+      );
+      await Future.wait([repo.liveGuide(), repo.liveGuide()]);
+      expect(downloads, 1);
+
+      // An empty guide is not kept, so the next request retries.
+      await repo.liveGuide();
+      expect(downloads, 2);
+    });
+  });
+
+  group('M3uPlaylistHandoff', () {
+    late int downloads;
+    late M3uPlaylistHandoff handoff;
+
+    setUp(() {
+      downloads = 0;
+      handoff = M3uPlaylistHandoff(
+        load: (_) async {
+          downloads++;
+          return M3uPlaylist.parse(_text);
+        },
+      );
+    });
+
+    test('reuses the validated playlist once, then downloads', () async {
+      await handoff.validate('https://example.com/list.m3u');
+      await handoff.load('https://example.com/list.m3u');
+      expect(downloads, 1);
+      await handoff.load('https://example.com/list.m3u');
+      expect(downloads, 2);
+    });
+
+    test('never serves the playlist of another url', () async {
+      await handoff.validate('https://example.com/list.m3u');
+      await handoff.load('https://example.com/other.m3u');
+      expect(downloads, 2);
     });
   });
 }

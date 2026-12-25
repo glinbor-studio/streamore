@@ -28,7 +28,7 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
-  cached_network_image: ^4.1.1
+  cached_network_image: ^4.1.2
   cupertino_icons: ^2.0.0
   flutter:
     sdk: flutter
@@ -44,7 +44,7 @@ dependencies:
   media_kit_libs_video: ^1.0.7
   media_kit_video: ^2.0.1
   meta: ^1.19.0
-  path_provider: ^2.1.6
+  path_provider: ^2.1.7
   screen_brightness: ^2.1.12
   shared_preferences: ^2.5.6
   skeletonizer: ^3.0.0

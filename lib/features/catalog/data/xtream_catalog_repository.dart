@@ -56,8 +56,8 @@ class XtreamCatalogRepository implements CatalogRepository {
 
   @override
   Future<MovieDetail> movieDetail(Movie movie) async {
-    final item = _vodById[movie.id];
-    if (item == null) return const MovieDetail();
+    // A catalog restored from disk has no raw items yet: the id is enough.
+    final item = _vodById[movie.id] ?? x.VodItem(streamId: movie.id);
     return XtreamMappers.movieDetail(await _client.vodInfoData(item));
   }
 
@@ -76,10 +76,7 @@ class XtreamCatalogRepository implements CatalogRepository {
 
   @override
   Future<SeriesDetail> seriesDetail(Series series) async {
-    final item = _seriesById[series.id];
-    if (item == null) {
-      return SeriesDetail(series: series, episodesBySeason: const {});
-    }
+    final item = _seriesById[series.id] ?? x.SeriesItem(seriesId: series.id);
     return XtreamMappers.seriesDetail(
       series,
       await _client.seriesInfoData(item),

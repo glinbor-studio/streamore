@@ -37,6 +37,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   late final FocusNode _epgFocus = directionalTextFocusNode(_epgUrl);
 
   @override
+  void initState() {
+    super.initState();
+    final rejection = ref.read(authControllerProvider.notifier).rejection;
+    if (rejection != null) _error = _message(rejection);
+  }
+
+  @override
   void dispose() {
     _serverFocus.dispose();
     _usernameFocus.dispose();

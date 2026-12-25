@@ -43,18 +43,14 @@ class XtreamAuthRepository implements AuthRepository {
   @override
   Future<AuthSession?> restore() async {
     final m3u = await _store.readM3u();
-    // No network check: a temporary provider failure must not delete
-    // the stored playlist URL. The catalog load shows the error with
-    // retry, and signing out stays available from the shell.
     if (m3u != null) return M3uSession(m3u);
     final credentials = await _store.read();
-    if (credentials == null) return null;
-    try {
-      await _checker(credentials);
-    } on Object {
-      return null;
-    }
-    return XtreamSession(credentials);
+    return credentials == null ? null : XtreamSession(credentials);
+  }
+
+  @override
+  Future<void> verify(AuthSession session) async {
+    if (session is XtreamSession) await _checker(session.credentials);
   }
 
   @override
