@@ -5,6 +5,7 @@ import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/category_picker.dart';
+import 'package:streamora/shared/widgets/directional_text_field.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
 /// Small gap below the app bar before the catalog controls.
@@ -49,6 +50,8 @@ class _SearchFieldState extends State<SearchField> {
     text: widget.initialText,
   );
 
+  late final FocusNode _focusNode = directionalTextFocusNode(_controller);
+
   @override
   void didUpdateWidget(SearchField oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -59,6 +62,7 @@ class _SearchFieldState extends State<SearchField> {
 
   @override
   void dispose() {
+    _focusNode.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -102,6 +106,7 @@ class _SearchFieldState extends State<SearchField> {
       valueListenable: _controller,
       builder: (context, value, _) => TextFormField(
         controller: _controller,
+        focusNode: _focusNode,
         onChanged: widget.onChanged,
         decoration: InputDecoration(
           hintText: widget.hint,
