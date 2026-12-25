@@ -32,7 +32,7 @@ Windows QA: see `docs/WINDOWS_QA.md`. Smart App Control blocks unsigned local bu
 
 ## Things to know
 - Notices with an action (a SnackBar with "Deshacer") stay on screen forever in this Flutter version unless told otherwise. Use `showUndoSnackBar` in `lib/shared/widgets/undo_snackbar.dart`.
-- Signing out wipes credentials, progress, watched marks, My list and the artwork cache on purpose (`lib/app/session_cleanup.dart`).
+- Signing out wipes credentials, progress, watched marks, My list, the saved Xtream catalog and the artwork cache on purpose (`lib/app/session_cleanup.dart`).
 - The search field follows the query state, so clearing the query from outside empties the box.
 - `media_kit_video` 2.0.1 does not rebuild its controls when the theme changes, so player labels go through a `ValueNotifier`. Do not copy or patch third-party code.
 - Mobile gestures (volume, brightness) only work while the controls are hidden. Windows uses the desktop controls instead.
