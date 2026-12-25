@@ -28,6 +28,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // The home rows are the provider categories; the whole catalog
+      // grid is behind "Todas" in the category picker.
+      await tester.tap(find.byKey(const Key('category-picker')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('category-all')));
+      await tester.pumpAndSettle();
+
       final cards = find.byType(PosterCard);
       expect(cards, findsWidgets);
       expect(tester.widget<PosterCard>(cards.at(0)).subtitle, contains('2025'));

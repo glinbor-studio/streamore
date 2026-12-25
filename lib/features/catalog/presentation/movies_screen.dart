@@ -80,7 +80,7 @@ class _MoviesContent extends ConsumerWidget {
                     categories: categories,
                     selectedId: query.categoryId,
                     showingAll: query.browseAll,
-                    onSelected: notifier.selectCategory,
+                    onSelected: notifier.pickCategory,
                   ),
                 ),
                 const SizedBox(height: 4),

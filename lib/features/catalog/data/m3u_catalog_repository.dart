@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:streamora/features/catalog/data/m3u_playlist_loader.dart';
@@ -50,6 +51,9 @@ class M3uCatalogRepository implements CatalogRepository {
   Future<({M3uPlaylist playlist, M3uCatalog catalog})>? _loading;
   ({M3uPlaylist playlist, M3uCatalog catalog})? _lastGood;
 
+  Future<EpgGuide>? _guideLoading;
+  EpgGuide? _lastGuide;
+
   Future<({M3uPlaylist playlist, M3uCatalog catalog})> _catalog() {
     return _loading ??= () async {
       try {
@@ -74,23 +78,34 @@ class M3uCatalogRepository implements CatalogRepository {
   Future<List<LiveChannel>> liveChannels() async =>
       (await _catalog()).catalog.liveChannels;
 
+  /// Always downloads, because callers refresh on their own schedule;
+  /// calls made while a download is running share it.
   @override
-  Future<EpgGuide> liveGuide() async {
+  Future<EpgGuide> liveGuide() =>
+      _guideLoading ??= _fetchGuide().whenComplete(() {
+        _guideLoading = null;
+      });
+
+  Future<EpgGuide> _fetchGuide() async {
     try {
       final manual = epgUrl?.trim();
       final urls = (manual != null && manual.isNotEmpty)
           ? [manual]
           : (await _catalog()).playlist.epgUrls;
       if (urls.isEmpty) return EpgGuide.empty;
-      return await _loadGuide(urls);
+      final guide = await _loadGuide(urls);
+      if (!guide.isEmpty) _lastGuide = guide;
+      return guide;
     } on Object {
       return EpgGuide.empty;
     }
   }
 
+  /// A playlist has no per-channel guide, so this reads the last whole
+  /// guide instead of downloading it again for every channel.
   @override
   Future<List<EpgProgramme>> channelGuide(LiveChannel channel) async =>
-      (await liveGuide()).programmesFor([channel.epgChannelId]);
+      (_lastGuide ?? await liveGuide()).programmesFor([channel.epgChannelId]);
 
   @override
   Future<List<MediaCategory>> movieCategories() async =>
@@ -162,14 +177,9 @@ Future<Map<String, List<EpgProgramme>>?> _oneGuide(
         .send(http.Request('GET', uri))
         .timeout(const Duration(seconds: 30));
     if (response.statusCode != 200) return null;
-    final bytes = <int>[];
-    await for (final chunk in response.stream.timeout(
-      const Duration(seconds: 30),
-    )) {
-      bytes.addAll(chunk);
-      if (bytes.length > 128 * 1024 * 1024) return null;
-    }
-    var data = bytes;
+    final bytes = await _readGuide(response);
+    if (bytes == null) return null;
+    List<int> data = bytes;
     if (data.length > 2 && data[0] == 0x1f && data[1] == 0x8b) {
       data = gzip.decode(data);
     }
@@ -180,6 +190,19 @@ Future<Map<String, List<EpgProgramme>>?> _oneGuide(
   } on Object {
     return null;
   }
+}
+
+/// The body of [response], or null when it exceeds the guide limit.
+Future<Uint8List?> _readGuide(http.StreamedResponse response) async {
+  // A plain List<int> takes several times the size of the download.
+  final bytes = BytesBuilder(copy: false);
+  await for (final chunk in response.stream.timeout(
+    const Duration(seconds: 30),
+  )) {
+    bytes.add(chunk);
+    if (bytes.length > 128 * 1024 * 1024) return null;
+  }
+  return bytes.takeBytes();
 }
 
 String _decodeText(List<int> data) {

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:streamora/app/composition.dart';
 import 'package:streamora/app/downloads.dart';
 import 'package:streamora/app/library.dart';
 import 'package:streamora/app/watched.dart';
@@ -16,7 +17,8 @@ final imageCacheClearerProvider = Provider<Future<void> Function()>(
 /// Signs out and removes per-account local data.
 ///
 /// Credentials are removed first and any failure there aborts the cleanup
-/// (fails closed). Clearing progress, downloads and artwork is best effort
+/// (fails closed). Clearing progress, downloads, the saved catalog and
+/// artwork is best effort
 /// afterwards. The hidden live categories are kept on purpose: they are
 /// stored per account (key derived from server+username, no password)
 /// so the same account finds its selection when it signs back in.
@@ -62,4 +64,9 @@ Future<void> signOut(ProviderContainer container) async {
     // this account stays for when it signs back in.
     ..invalidate(hiddenLiveCategoriesProvider)
     ..invalidate(downloadsProvider);
+  try {
+    await container.read(catalogSnapshotsProvider).clear();
+  } on Object {
+    // Best effort: credentials are already gone.
+  }
 }
