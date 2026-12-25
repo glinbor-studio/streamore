@@ -60,8 +60,6 @@ Future<void> showActionSheet(
             itemBuilder: (_, i) {
               final action = actions[i];
               return SelectorTile(
-                autofocus:
-                    action.enabled && actions.indexWhere((a) => a.enabled) == i,
                 key: action.key,
                 icon: action.icon,
                 label: action.label,

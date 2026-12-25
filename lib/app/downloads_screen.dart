@@ -48,7 +48,6 @@ class DownloadsScreen extends ConsumerWidget {
           child: Row(
             children: [
               IconButton(
-                autofocus: true,
                 key: const Key('library-back'),
                 tooltip: 'Volver a Mi lista',
                 icon: const Icon(Icons.arrow_back),

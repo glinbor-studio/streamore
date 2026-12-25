@@ -110,8 +110,6 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     FilledButton.icon(
-                      // A remote lands on Play, not on the back arrow.
-                      autofocus: true,
                       onPressed: () => play(
                         context,
                         movieTarget(ref.read(catalogRepositoryProvider), movie),

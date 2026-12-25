@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
@@ -33,12 +32,10 @@ import 'package:streamora/features/player/presentation/playback_error_banner.dar
 import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
-import 'package:streamora/features/player/presentation/remote_shortcuts.dart';
 import 'package:streamora/features/player/presentation/source_failover_notice.dart';
 import 'package:streamora/features/player/presentation/track_choices.dart';
 import 'package:streamora/features/player/presentation/track_picker_sheet.dart';
 import 'package:streamora/shared/user_agent_client.dart';
-import 'package:streamora/shared/widgets/action_sheet.dart';
 import 'package:volume_controller/volume_controller.dart';
 
 /// Full-screen video player for live TV, movies and episodes.
@@ -110,13 +107,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   static const PictureInPictureChannel _pip = PictureInPictureChannel();
   bool _playing = false;
   bool _inPip = false;
-
-  /// Television: back leaves instead of floating, no PiP button.
-  bool _isTelevision = false;
-
-  /// Brief pill confirming a remote action over the video.
-  String? _remoteNotice;
-  Timer? _remoteNoticeTimer;
   bool _allowPop = false;
   int? _videoWidth;
   int? _videoHeight;
@@ -166,13 +156,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         onPlayPause: () => unawaited(_player.playOrPause()),
         onPrevious: _previous,
         onNext: _next,
-        // The media session (remote, lock screen, Bluetooth).
-        onPlay: () => unawaited(_player.play()),
-        onPause: () => unawaited(_player.pause()),
-        onStop: () => unawaited(_player.pause()),
-        onSeek: (position) => unawaited(_player.seek(position)),
       );
-      unawaited(_loadTelevision());
     }
     if (widget.target.kind == PlaybackKind.live) {
       _startFailover(widget.target);
@@ -645,118 +629,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _container.invalidate(continueWatchingProvider);
   }
 
-  /// Brief confirmation pill for a remote action, never in PiP.
-  void _notice(String text) {
-    if (_inPip || !mounted) return;
-    _remoteNoticeTimer?.cancel();
-    setState(() => _remoteNotice = text);
-    _remoteNoticeTimer = Timer(const Duration(milliseconds: 1400), () {
-      if (mounted) setState(() => _remoteNotice = null);
-    });
-  }
-
-  /// OK on the remote: toggle pause and the controls together. The
-  /// controls are media_kit's, shown and hidden by tapping the
-  /// video, so a tap is synthesised on an empty area above the
-  /// centre button: the centre third, where a double tap does not
-  /// seek.
-  void _remotePlayOrPause() {
-    final size = MediaQuery.sizeOf(context);
-    final position = Offset(size.width / 2, size.height * 0.18);
-    GestureBinding.instance
-      ..handlePointerEvent(PointerDownEvent(position: position))
-      ..handlePointerEvent(PointerUpEvent(position: position));
-    unawaited(_player.playOrPause());
-    _notice(_playing ? 'Pausa' : 'Reproducir');
-  }
-
-  /// Player options for the remote menu key: every control that is
-  /// a button on touch stays reachable with the D-pad here. Audio
-  /// and subtitles follow the same rule as the control bar: hidden
-  /// when there is a single track.
-  void _showRemoteOptions() {
-    final choices = _trackChoices.value;
-    unawaited(
-      showActionSheet(
-        context,
-        title: _target.title,
-        actions: [
-          if (_isLive)
-            SheetAction(
-              key: const Key('player-option-channels'),
-              icon: Icons.live_tv,
-              label: 'Canales',
-              onTap: () => unawaited(_showChannels()),
-            ),
-          if (_isLive)
-            SheetAction(
-              key: const Key('player-option-guide'),
-              icon: Icons.calendar_view_day_outlined,
-              label: 'Guía',
-              onTap: () => unawaited(_showGuide()),
-            ),
-          if (choices.audio)
-            SheetAction(
-              key: const Key('player-option-audio'),
-              icon: Icons.graphic_eq,
-              label: 'Audio',
-              onTap: () => unawaited(_showAudioTracks()),
-            ),
-          if (choices.subtitles)
-            SheetAction(
-              key: const Key('player-option-subtitles'),
-              icon: Icons.subtitles_outlined,
-              label: 'Subtítulos',
-              onTap: () => unawaited(_showSubtitleTracks()),
-            ),
-          SheetAction(
-            key: const Key('player-option-fit'),
-            icon: Icons.fit_screen_outlined,
-            label: 'Ajustar imagen',
-            onTap: () => unawaited(_toggleVideoFit()),
-          ),
-          if (_pipAvailable && !_isTelevision)
-            SheetAction(
-              key: const Key('player-option-pip'),
-              icon: Icons.picture_in_picture_alt_outlined,
-              label: 'Ventana flotante',
-              onTap: () => unawaited(_enterPip()),
-            ),
-        ],
-      ),
-    );
-  }
-
-  RemotePlayerActions get _remoteActions => RemotePlayerActions(
-    play: () => unawaited(_player.play()),
-    pause: () => unawaited(_player.pause()),
-    playOrPause: _remotePlayOrPause,
-    stop: () {
-      unawaited(_player.pause());
-      _notice('Pausa');
-    },
-    seek: (delta) {
-      unawaited(_seekBy(delta));
-      _notice(delta.isNegative ? '−10 s' : '+10 s');
-    },
-    volume: (delta) {
-      final next = (_player.state.volume + delta).clamp(0.0, 100.0);
-      unawaited(_player.setVolume(next));
-      _notice('Volumen ${next.round()} %');
-    },
-    next: () {
-      _next();
-      _notice(_target.title);
-    },
-    previous: () {
-      _previous();
-      _notice(_target.title);
-    },
-    showChannels: () => unawaited(_showChannels()),
-    showGuide: () => unawaited(_showGuide()),
-    showOptions: _showRemoteOptions,
-  );
-
   Future<void> _seekBy(Duration delta) =>
       _player.seek(seekBy(_position, delta, _duration));
 
@@ -1052,11 +924,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
     WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
-    _remoteNoticeTimer?.cancel();
-    // Clear the media session and the keep-screen-on flag.
-    unawaited(
-      _pip.setPlaying(playing: false, aspectRatio: _pipAspect, title: ''),
-    );
     _failoverTimer?.cancel();
     _noticeTimer?.cancel();
     _epgTick?.cancel();
@@ -1083,34 +950,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   double get _pipAspect =>
       pipAspectRatio(width: _videoWidth, height: _videoHeight);
 
-  Future<void> _loadTelevision() async {
-    if (!_pipAvailable) return;
-    final television = await _pip.isTelevision();
-    if (!mounted || television == _isTelevision) return;
-    setState(() => _isTelevision = television);
-    _syncPip();
-  }
-
   void _syncPip() {
     if (!_pipAvailable) return;
     unawaited(
-      _pip.setAutoEnter(
-        enabled: _playing && !_failed && !_isTelevision,
-        aspectRatio: _pipAspect,
-      ),
+      _pip.setAutoEnter(enabled: _playing && !_failed, aspectRatio: _pipAspect),
     );
     // The pause/play button follows the playback state; series also
-    // get previous/next episode buttons, like YouTube. The same call
-    // carries the media session metadata and keeps the screen on
-    // while playing.
+    // get previous/next episode buttons, like YouTube.
     unawaited(
       _pip.setPlaying(
         playing: _playing,
         aspectRatio: _pipAspect,
         hasPrevious: _hasPreviousEpisode,
         hasNext: _hasNextEpisode,
-        title: _target.title,
-        subtitle: _target.subtitle,
       ),
     );
   }
@@ -1219,7 +1071,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     };
 
     final backAction = playerBackAction(
-      isAndroid: _pipAvailable && !_isTelevision,
+      isAndroid: _pipAvailable,
       isPlaying: _playing && !_inPip,
     );
     return PopScope(
@@ -1236,106 +1088,70 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           }),
         );
       },
-      child: RemotePlayerShortcuts(
-        actions: _remoteActions,
-        isLive: _isLive,
-        child: Scaffold(
-          backgroundColor: Colors.black,
-          body: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (_inPip)
-                // Inside the floating window: just the video, no controls.
-                Video(controller: _controller, fit: fit, controls: null)
-              else if (_isDesktop)
-                Video(
-                  controller: _controller,
-                  fit: fit,
-                  controls: _desktopControls,
-                )
-              else if (_gestureStart case final start?)
-                MobilePlayerControls(
-                  labels: _labels,
-                  isLive: _isLive,
-                  canZap: _target.canZap,
-                  choices: _trackChoices,
-                  onBack: _exitPlayer,
-                  onChannels: () => unawaited(_showChannels()),
-                  guide: _isLive ? _liveGuide : null,
-                  onGuide: _isLive ? () => unawaited(_showGuide()) : null,
-                  onPreviousChannel: () => _zap(-1),
-                  onNextChannel: () => _zap(1),
-                  onSubtitles: () => unawaited(_showSubtitleTracks()),
-                  onAudio: () => unawaited(_showAudioTracks()),
-                  onToggleFit: () => unawaited(_toggleVideoFit()),
-                  download: _downloadSlot(),
-                  initialVolume: start.volume,
-                  initialBrightness: start.brightness,
-                  onVolumeChanged: (value) => unawaited(_setVolume(value)),
-                  onBrightnessChanged: (value) =>
-                      unawaited(_setBrightness(value)),
-                  onPictureInPicture: _pipAvailable && !_isTelevision
-                      ? () => unawaited(_enterPip())
-                      : null,
-                  child: Video(controller: _controller, fit: fit),
-                ),
-              if (_showNotice && !_inPip && !_failed)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: SafeArea(
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: Padding(
-                          // Below the top control bar, over the video.
-                          padding: const EdgeInsets.only(top: 64),
-                          child: SourceFailoverNotice(
-                            qualityLabel: _noticeQuality,
-                          ),
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (_inPip)
+              // Inside the floating window: just the video, no controls.
+              Video(controller: _controller, fit: fit, controls: null)
+            else if (_isDesktop)
+              Video(
+                controller: _controller,
+                fit: fit,
+                controls: _desktopControls,
+              )
+            else if (_gestureStart case final start?)
+              MobilePlayerControls(
+                labels: _labels,
+                isLive: _isLive,
+                canZap: _target.canZap,
+                choices: _trackChoices,
+                onBack: _exitPlayer,
+                onChannels: () => unawaited(_showChannels()),
+                guide: _isLive ? _liveGuide : null,
+                onGuide: _isLive ? () => unawaited(_showGuide()) : null,
+                onPreviousChannel: () => _zap(-1),
+                onNextChannel: () => _zap(1),
+                onSubtitles: () => unawaited(_showSubtitleTracks()),
+                onAudio: () => unawaited(_showAudioTracks()),
+                onToggleFit: () => unawaited(_toggleVideoFit()),
+                download: _downloadSlot(),
+                initialVolume: start.volume,
+                initialBrightness: start.brightness,
+                onVolumeChanged: (value) => unawaited(_setVolume(value)),
+                onBrightnessChanged: (value) =>
+                    unawaited(_setBrightness(value)),
+                onPictureInPicture: _pipAvailable
+                    ? () => unawaited(_enterPip())
+                    : null,
+                child: Video(controller: _controller, fit: fit),
+              ),
+            if (_showNotice && !_inPip && !_failed)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: SafeArea(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: Padding(
+                        // Below the top control bar, over the video.
+                        padding: const EdgeInsets.only(top: 64),
+                        child: SourceFailoverNotice(
+                          qualityLabel: _noticeQuality,
                         ),
                       ),
                     ),
                   ),
                 ),
-              if (_failed)
-                PlaybackErrorBanner(
-                  message: _errorMessage,
-                  onRetry: _retry,
-                  onBack: _exitPlayer,
-                ),
-              if (_remoteNotice case final notice? when !_inPip)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: SafeArea(
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 64),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.72),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 8,
-                              ),
-                              child: Text(
-                                notice,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+              ),
+            if (_failed)
+              PlaybackErrorBanner(
+                message: _errorMessage,
+                onRetry: _retry,
+                onBack: _exitPlayer,
+              ),
+          ],
         ),
       ),
     );

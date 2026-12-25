@@ -1,8 +1,7 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 
-/// Draws a 3 px ring around [child] while it, or a descendant, has keyboard
+/// Draws a 2 px ring around [child] while it, or a descendant, has keyboard
 /// focus.
 ///
 /// The ring is skipped for pointer and touch focus, so tapping a card does not
@@ -48,44 +47,11 @@ class _FocusRingState extends State<FocusRing> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(widget.borderRadius),
           border: _focused && _keyboard
-              ? Border.all(color: widget.color, width: 3)
+              ? Border.all(color: widget.color, width: 2)
               : null,
         ),
         child: widget.child,
       ),
     );
   }
-}
-
-/// Opens [onMenu] with the remote menu key while [child] has focus.
-///
-/// Long press does not exist on a television remote, so the menu
-/// button is how folder and title options stay reachable there.
-/// The wrapper never takes focus itself.
-class MenuKeyFocus extends StatelessWidget {
-  /// Creates the wrapper around [child].
-  const new({required this.child, this.onMenu, super.key});
-
-  /// The focusable content.
-  final Widget child;
-
-  /// Opens the options, like a long press; null disables the key.
-  final VoidCallback? onMenu;
-
-  @override
-  Widget build(BuildContext context) => Focus(
-    canRequestFocus: false,
-    skipTraversal: true,
-    onKeyEvent: (node, event) {
-      if (onMenu == null || event is! KeyDownEvent) {
-        return KeyEventResult.ignored;
-      }
-      if (event.logicalKey == LogicalKeyboardKey.contextMenu) {
-        onMenu!();
-        return KeyEventResult.handled;
-      }
-      return KeyEventResult.ignored;
-    },
-    child: child,
-  );
 }

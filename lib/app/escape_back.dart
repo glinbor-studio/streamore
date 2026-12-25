@@ -22,12 +22,6 @@ class EscapeGoesBack extends StatelessWidget {
     bindings: {
       const SingleActivator(LogicalKeyboardKey.escape): () =>
           navigatorKey.currentState?.maybePop(),
-      // A television remote's back key, when it reaches Dart as a
-      // key event instead of a system pop.
-      const SingleActivator(LogicalKeyboardKey.goBack): () =>
-          navigatorKey.currentState?.maybePop(),
-      const SingleActivator(LogicalKeyboardKey.browserBack): () =>
-          navigatorKey.currentState?.maybePop(),
     },
     child: child,
   );

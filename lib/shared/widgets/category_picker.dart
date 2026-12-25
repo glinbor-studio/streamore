@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/text_normalizer.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
-import 'package:streamora/shared/widgets/directional_text_field.dart';
-import 'package:streamora/shared/widgets/focus_ring.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 import 'package:streamora/shared/widgets/selector_tile.dart';
 
@@ -54,78 +52,75 @@ class CategoryPicker extends StatelessWidget {
     final active = index >= 0 || showingAll;
     final radius = BorderRadius.circular(14);
 
-    return FocusRing(
-      borderRadius: 14,
-      child: Material(
-        color: active
-            ? AppColors.accent.withValues(alpha: 0.18)
-            : AppColors.text.withValues(alpha: 0.07),
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(
-            color: active
-                ? AppColors.accent
-                : AppColors.text.withValues(alpha: 0.12),
-          ),
+    return Material(
+      color: active
+          ? AppColors.accent.withValues(alpha: 0.18)
+          : AppColors.text.withValues(alpha: 0.07),
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(
+          color: active
+              ? AppColors.accent
+              : AppColors.text.withValues(alpha: 0.12),
         ),
-        clipBehavior: Clip.antiAlias,
-        child: SizedBox(
-          height: 48,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              InkWell(
-                key: const Key('category-picker'),
-                onTap: () => unawaited(_open(context, labels)),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(14, 0, active ? 6 : 10, 0),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 140),
-                        child: Text(
-                          index >= 0
-                              ? labels[index]
-                              : showingAll
-                              ? 'Todas'
-                              : 'Categorías',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.text,
-                            fontWeight: active
-                                ? FontWeight.w700
-                                : FontWeight.w600,
-                          ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        height: 48,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InkWell(
+              key: const Key('category-picker'),
+              onTap: () => unawaited(_open(context, labels)),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(14, 0, active ? 6 : 10, 0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 140),
+                      child: Text(
+                        index >= 0
+                            ? labels[index]
+                            : showingAll
+                            ? 'Todas'
+                            : 'Categorías',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontWeight: active
+                              ? FontWeight.w700
+                              : FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.expand_more, size: 20),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.expand_more, size: 20),
+                  ],
                 ),
               ),
-              if (active) ...[
-                Container(
-                  width: 1,
-                  height: 28,
-                  color: AppColors.accent.withValues(alpha: 0.4),
+            ),
+            if (active) ...[
+              Container(
+                width: 1,
+                height: 28,
+                color: AppColors.accent.withValues(alpha: 0.4),
+              ),
+              SizedBox(
+                width: 44,
+                height: 48,
+                child: IconButton(
+                  key: const Key('category-clear'),
+                  tooltip: 'Quitar categoría',
+                  iconSize: 18,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => onSelected(null),
                 ),
-                SizedBox(
-                  width: 44,
-                  height: 48,
-                  child: IconButton(
-                    key: const Key('category-clear'),
-                    tooltip: 'Quitar categoría',
-                    iconSize: 18,
-                    icon: const Icon(Icons.close),
-                    onPressed: () => onSelected(null),
-                  ),
-                ),
-              ],
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -170,17 +165,6 @@ class _CategorySheet extends StatefulWidget {
 
 class _CategorySheetState extends State<_CategorySheet> {
   String _query = '';
-  final _searchController = TextEditingController();
-  late final FocusNode _searchFocus = directionalTextFocusNode(
-    _searchController,
-  );
-
-  @override
-  void dispose() {
-    _searchFocus.dispose();
-    _searchController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -208,8 +192,6 @@ class _CategorySheetState extends State<_CategorySheet> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
               child: TextField(
                 key: const Key('category-search'),
-                controller: _searchController,
-                focusNode: _searchFocus,
                 onChanged: (v) => setState(() => _query = v),
                 decoration: const InputDecoration(
                   hintText: 'Buscar categoría',
@@ -230,7 +212,6 @@ class _CategorySheetState extends State<_CategorySheet> {
                   final tiles = [
                     if (needle.isEmpty)
                       SelectorTile(
-                        autofocus: widget.selectedId == null,
                         key: const Key('category-all'),
                         label: 'Todas',
                         selected: widget.selectedId == null,
@@ -240,7 +221,6 @@ class _CategorySheetState extends State<_CategorySheet> {
                       ),
                     for (final e in shown)
                       SelectorTile(
-                        autofocus: e.id == widget.selectedId,
                         key: Key('category-${e.id}'),
                         label: e.label,
                         selected: e.id == widget.selectedId,

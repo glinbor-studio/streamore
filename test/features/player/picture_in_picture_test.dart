@@ -54,9 +54,7 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
             calls.add(call);
-            return call.method == 'enter' || call.method == 'isTelevision'
-                ? true
-                : null;
+            return call.method == 'enter' ? true : null;
           });
     });
 
@@ -110,24 +108,14 @@ void main() {
           'aspectRatio': 4 / 3,
           'hasPrevious': true,
           'hasNext': false,
-          'title': null,
-          'subtitle': null,
         },
         {
           'playing': false,
           'aspectRatio': 4 / 3,
           'hasPrevious': false,
           'hasNext': false,
-          'title': null,
-          'subtitle': null,
         },
       ]);
-    });
-
-    test('isTelevision asks Android for the device type', () async {
-      const pip = PictureInPictureChannel();
-      expect(await pip.isTelevision(), isTrue);
-      expect(calls.single.method, 'isTelevision');
     });
 
     test('the centred button tap reaches the player', () async {

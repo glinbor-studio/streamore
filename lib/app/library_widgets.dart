@@ -88,7 +88,6 @@ class FolderRow extends StatelessWidget {
     this.icon = Icons.folder_outlined,
     this.iconKey,
     this.menuKey,
-    this.autofocus = false,
     super.key,
   });
 
@@ -116,82 +115,75 @@ class FolderRow extends StatelessWidget {
   /// Key of the menu button, for tests.
   final Key? menuKey;
 
-  /// Whether the folder takes the remote focus when it appears.
-  final bool autofocus;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return FocusRing(
       borderRadius: 12,
-      child: MenuKeyFocus(
-        onMenu: onMenu,
-        child: InkWell(
-          autofocus: autofocus,
-          onTap: onTap,
-          onLongPress: onMenu,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 64,
-                  height: 64,
-                  child: FolderMosaic(
-                    covers: covers,
-                    radius: 8,
-                    placeholder: icon,
-                  ),
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onMenu,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 64,
+                height: 64,
+                child: FolderMosaic(
+                  covers: covers,
+                  radius: 8,
+                  placeholder: icon,
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            icon,
-                            key: iconKey,
-                            size: 18,
-                            color: AppColors.accent,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          icon,
+                          key: iconKey,
+                          size: 18,
+                          color: AppColors.accent,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 13,
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                if (onMenu != null)
-                  IconButton(
-                    key: menuKey,
-                    tooltip: 'Opciones de la carpeta',
-                    icon: const Icon(Icons.more_vert),
-                    onPressed: onMenu,
-                  ),
-              ],
-            ),
+              ),
+              if (onMenu != null)
+                IconButton(
+                  key: menuKey,
+                  tooltip: 'Opciones de la carpeta',
+                  icon: const Icon(Icons.more_vert),
+                  onPressed: onMenu,
+                ),
+            ],
           ),
         ),
       ),
@@ -211,7 +203,6 @@ class FolderTile extends StatelessWidget {
     this.icon = Icons.folder_outlined,
     this.iconKey,
     this.menuKey,
-    this.autofocus = false,
     super.key,
   });
 
@@ -239,9 +230,6 @@ class FolderTile extends StatelessWidget {
   /// Key of the menu button, for tests.
   final Key? menuKey;
 
-  /// Whether the folder takes the remote focus when it appears.
-  final bool autofocus;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -249,69 +237,56 @@ class FolderTile extends StatelessWidget {
       borderRadius: 14,
       child: FocusRing(
         borderRadius: 14,
-        child: MenuKeyFocus(
-          onMenu: onMenu,
-          child: InkWell(
-            autofocus: autofocus,
-            onTap: onTap,
-            onLongPress: onMenu,
-            borderRadius: BorderRadius.circular(14),
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Stack(
-                    children: [
-                      FolderMosaic(
-                        covers: covers,
-                        radius: 12,
-                        placeholder: icon,
-                      ),
-                      if (onMenu != null)
-                        Positioned(
-                          top: 0,
-                          right: 0,
-                          child: _OverlayMenuButton(
-                            buttonKey: menuKey,
-                            onTap: onMenu!,
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Icon(
-                        icon,
-                        key: iconKey,
-                        size: 18,
-                        color: AppColors.accent,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onMenu,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
+                  children: [
+                    FolderMosaic(covers: covers, radius: 12, placeholder: icon),
+                    if (onMenu != null)
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        child: _OverlayMenuButton(
+                          buttonKey: menuKey,
+                          onTap: onMenu!,
                         ),
                       ),
-                    ],
-                  ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Icon(icon, key: iconKey, size: 18, color: AppColors.accent),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
+                  ],
+                ),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

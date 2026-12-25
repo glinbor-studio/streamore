@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
-import 'package:streamora/shared/widgets/focus_ring.dart';
 
 /// One selectable option, styled like the category tiles: a bordered card on
 /// the navy surface, tinted with the accent and checked when [selected].
@@ -20,7 +19,6 @@ class SelectorTile extends StatelessWidget {
     this.destructive = false,
     this.subtitleMaxLines = 1,
     this.footer,
-    this.autofocus = false,
     super.key,
   });
 
@@ -53,9 +51,6 @@ class SelectorTile extends StatelessWidget {
   /// programme running now in the guide panel.
   final Widget? footer;
 
-  /// Whether the tile takes the remote focus when it appears.
-  final bool autofocus;
-
   @override
   Widget build(BuildContext context) {
     final foreground = destructive ? AppColors.live : AppColors.text;
@@ -74,7 +69,6 @@ class SelectorTile extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        autofocus: autofocus,
         onTap: enabled ? onTap : null,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -121,8 +115,7 @@ class SelectorTile extends StatelessWidget {
         ),
       ),
     );
-    final ringed = FocusRing(borderRadius: 14, child: tile);
-    return enabled ? ringed : Opacity(opacity: 0.45, child: ringed);
+    return enabled ? tile : Opacity(opacity: 0.45, child: tile);
   }
 }
 

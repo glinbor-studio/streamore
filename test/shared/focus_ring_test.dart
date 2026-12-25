@@ -35,7 +35,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
 
-      expect(_ringBorder(tester, ring)!.top.width, 3);
+      expect(_ringBorder(tester, ring)!.top.width, 2);
       expect(_ringBorder(tester, ring)!.top.color, AppColors.accent);
     });
 

@@ -5,7 +5,6 @@ import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/adaptive_sheet.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
-import 'package:streamora/shared/widgets/focus_ring.dart';
 import 'package:streamora/shared/widgets/side_panel.dart';
 
 /// Height of one channel row, for scrolling the current one into view.
@@ -166,78 +165,74 @@ class _ChannelRow extends StatelessWidget {
           ),
         ),
         clipBehavior: Clip.antiAlias,
-        child: FocusRing(
-          borderRadius: 14,
-          child: InkWell(
-            autofocus: selected,
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 44,
-                    height: 36,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Artwork(
-                        title: channel.title,
-                        imageUrl: channel.imageUrl,
-                        showTitle: false,
-                        fit: BoxFit.contain,
-                      ),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 44,
+                  height: 36,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Artwork(
+                      title: channel.title,
+                      imageUrl: channel.imageUrl,
+                      showTitle: false,
+                      fit: BoxFit.contain,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        channel.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                      // The programme line keeps its height even
+                      // without guide data, like the channel cards.
+                      SizedBox(
+                        height: 16,
+                        child: programme == null
+                            ? null
+                            : Text(
+                                programme!.cardLine,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                      ),
+                      if (channel.subtitle case final quality?)
                         Text(
-                          channel.title,
+                          quality,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.text,
-                            fontWeight: selected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 12,
                           ),
                         ),
-                        // The programme line keeps its height even
-                        // without guide data, like the channel cards.
-                        SizedBox(
-                          height: 16,
-                          child: programme == null
-                              ? null
-                              : Text(
-                                  programme!.cardLine,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.textMuted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                        ),
-                        if (channel.subtitle case final quality?)
-                          Text(
-                            quality,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 12,
-                            ),
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
-                  if (selected)
-                    const Icon(Icons.check, size: 18, color: AppColors.accent),
-                ],
-              ),
+                ),
+                if (selected)
+                  const Icon(Icons.check, size: 18, color: AppColors.accent),
+              ],
             ),
           ),
         ),

@@ -6,8 +6,6 @@ import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/shared/text_normalizer.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
-import 'package:streamora/shared/widgets/directional_text_field.dart';
-import 'package:streamora/shared/widgets/focus_ring.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 import 'package:streamora/shared/widgets/selector_tile.dart';
 
@@ -46,17 +44,6 @@ class _HideLiveCategoriesSheet extends ConsumerStatefulWidget {
 class _HideLiveCategoriesSheetState
     extends ConsumerState<_HideLiveCategoriesSheet> {
   String _query = '';
-  final _searchController = TextEditingController();
-  late final FocusNode _searchFocus = directionalTextFocusNode(
-    _searchController,
-  );
-
-  @override
-  void dispose() {
-    _searchFocus.dispose();
-    _searchController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,8 +88,6 @@ class _HideLiveCategoriesSheetState
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
               child: TextField(
                 key: const Key('hide-category-search'),
-                controller: _searchController,
-                focusNode: _searchFocus,
                 onChanged: (v) => setState(() => _query = v),
                 decoration: const InputDecoration(
                   hintText: 'Buscar categoría',
@@ -129,7 +114,6 @@ class _HideLiveCategoriesSheetState
                         final visible =
                             !(hidden?.isHidden(category.id) ?? false);
                         return _CategorySwitchTile(
-                          autofocus: i == 0,
                           key: Key('hide-category-${category.id}'),
                           label: shown[i].label,
                           visible: visible,
@@ -179,54 +163,48 @@ class _CategorySwitchTile extends StatelessWidget {
     required this.label,
     required this.visible,
     required this.onChanged,
-    this.autofocus = false,
     super.key,
   });
 
-  final bool autofocus;
   final String label;
   final bool visible;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return FocusRing(
-      borderRadius: 14,
-      child: Material(
-        color: AppColors.surfaceHigh,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: AppColors.text.withValues(alpha: 0.08)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          autofocus: autofocus,
-          onTap: () => onChanged(!visible),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: visible ? AppColors.text : AppColors.textMuted,
-                      fontWeight: visible ? FontWeight.w600 : FontWeight.w500,
-                    ),
+    return Material(
+      color: AppColors.surfaceHigh,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: AppColors.text.withValues(alpha: 0.08)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => onChanged(!visible),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: visible ? AppColors.text : AppColors.textMuted,
+                    fontWeight: visible ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
-                Switch(
-                  value: visible,
-                  onChanged: onChanged,
-                  activeTrackColor: AppColors.accent,
-                  activeThumbColor: Colors.white,
-                  inactiveTrackColor: AppColors.background,
-                  inactiveThumbColor: Colors.white,
-                ),
-              ],
-            ),
+              ),
+              Switch(
+                value: visible,
+                onChanged: onChanged,
+                activeTrackColor: AppColors.accent,
+                activeThumbColor: Colors.white,
+                inactiveTrackColor: AppColors.background,
+                inactiveThumbColor: Colors.white,
+              ),
+            ],
           ),
         ),
       ),

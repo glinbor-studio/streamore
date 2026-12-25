@@ -20,7 +20,6 @@ import 'package:streamora/features/library/domain/library_sort.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/action_sheet.dart';
 import 'package:streamora/shared/widgets/cards.dart';
-import 'package:streamora/shared/widgets/directional_text_field.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 import 'package:streamora/shared/widgets/undo_snackbar.dart';
 
@@ -51,14 +50,6 @@ class LibraryScreen extends ConsumerStatefulWidget {
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   /// Folder being viewed, or null for the list of folders.
   String? _openId;
-
-  /// Folder whose tile regains focus when its view closes.
-  String? _restoreFolderId;
-
-  void _closeFolder() => setState(() {
-    _restoreFolderId = _openId;
-    _openId = null;
-  });
 
   /// Grid or list of folders; null follows the window width.
   bool? _gridOverride;
@@ -310,15 +301,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       return PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _closeFolder();
+          if (!didPop) setState(() => _openId = null);
         },
-        child: DownloadsScreen(onBack: _closeFolder),
+        child: DownloadsScreen(onBack: () => setState(() => _openId = null)),
       );
     }
     return PopScope(
       canPop: _openId == null,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _closeFolder();
+        if (!didPop) setState(() => _openId = null);
       },
       child: async.when(
         loading: () => const _LoadingView(),
@@ -337,7 +328,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               state: state,
               metaOf: metaOf,
               coverOf: coverOf,
-              onBack: _closeFolder,
+              onBack: () => setState(() => _openId = null),
               onPickSort: () =>
                   unawaited(_pickSort(folder, state.sortOf(folder.id))),
               onMenu: () => unawaited(
@@ -376,7 +367,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       MediaQuery.sizeOf(context).width >= desktopBreakpoint),
             ),
             onCreate: () => unawaited(_createFolder(state)),
-            autofocusFolderId: _restoreFolderId,
             onOpen: (id) => setState(() => _openId = id),
             onMenu: (folder) => unawaited(
               _openFolderMenu(
@@ -526,10 +516,8 @@ class _FoldersView extends StatelessWidget {
     required this.onCreate,
     required this.onOpen,
     required this.onMenu,
-    this.autofocusFolderId,
   });
 
-  final String? autofocusFolderId;
   final LibraryState state;
   final int downloadCount;
   final List<_Cover> downloadCovers;
@@ -605,7 +593,6 @@ class _FoldersView extends StatelessWidget {
               itemBuilder: (context, i) {
                 final e = entries[i];
                 return FolderTile(
-                  autofocus: e.id == autofocusFolderId,
                   key: Key('library-folder-${e.id}'),
                   name: e.name,
                   subtitle: e.subtitle,
@@ -627,7 +614,6 @@ class _FoldersView extends StatelessWidget {
               itemBuilder: (context, i) {
                 final e = entries[i];
                 return FolderRow(
-                  autofocus: e.id == autofocusFolderId,
                   key: Key('library-folder-${e.id}'),
                   name: e.name,
                   subtitle: e.subtitle,
@@ -769,16 +755,19 @@ class _FolderView extends StatelessWidget {
                   ? 'Película'
                   : 'Serie';
               final year = libraryYear(meta);
-              return PosterCard(
-                autofocus: index == 0,
+              return GestureDetector(
                 onLongPress: () => onItemMenu(item, meta.title),
-                title: meta.title,
-                imageUrl: coverOf(item)?.imageUrl,
-                subtitle: sort.isByYear ? '${year ?? 'Sin año'} · $type' : type,
-                onTap: () => onOpen(item),
-                onRemove: () => onRemove(item),
-                removeKey: Key('library-remove-${item.key}'),
-                removeTooltip: 'Quitar de Mi lista',
+                child: PosterCard(
+                  title: meta.title,
+                  imageUrl: coverOf(item)?.imageUrl,
+                  subtitle: sort.isByYear
+                      ? '${year ?? 'Sin año'} · $type'
+                      : type,
+                  onTap: () => onOpen(item),
+                  onRemove: () => onRemove(item),
+                  removeKey: Key('library-remove-${item.key}'),
+                  removeTooltip: 'Quitar de Mi lista',
+                ),
               );
             },
           ),
@@ -808,11 +797,9 @@ class _FolderNameDialog extends StatefulWidget {
 
 class _FolderNameDialogState extends State<_FolderNameDialog> {
   late final _controller = TextEditingController(text: widget.initialName);
-  late final FocusNode _focusNode = directionalTextFocusNode(_controller);
 
   @override
   void dispose() {
-    _focusNode.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -829,7 +816,6 @@ class _FolderNameDialogState extends State<_FolderNameDialog> {
       content: TextField(
         key: const Key('library-folder-name'),
         controller: _controller,
-        focusNode: _focusNode,
         autofocus: true,
         maxLength: 40,
         textCapitalization: TextCapitalization.sentences,

@@ -86,7 +86,6 @@ class EpgGuidePanel extends StatelessWidget {
     // line each so the list keeps scanning like the other selectors.
     final description = index < 2 ? programme.description?.trim() : null;
     return SelectorTile(
-      autofocus: isCurrent || index == 0,
       key: Key('epg-guide-$index'),
       label: programme.title,
       subtitle: [

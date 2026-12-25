@@ -18,6 +18,6 @@
       guía» y estado vacío sin guía en ningún canal.
 - [x] `flutter analyze --fatal-infos` limpio y `flutter test` en
       verde.
-- [ ] PR apilada sobre la #156 con capturas antes/después y APK
+- [ ] PR independiente de la #156 con capturas antes/después y APK
       para probar en móvil y Fire TV; sin mergear hasta revisión
       y sin release.
