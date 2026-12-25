@@ -15,10 +15,15 @@ abstract interface class AuthRepository {
   Future<AuthSession> loginM3u(M3uSource source);
 
   /// Restores a previous session from the stored source, or null.
-  /// A stored M3U session restores without a network check, so a
-  /// temporary provider failure never deletes it; the catalog load
-  /// surfaces the error with retry instead.
+  /// There is no network check, so opening the app never waits for the
+  /// provider and a temporary failure never asks to sign in again; the
+  /// catalog load surfaces the error with retry instead.
   Future<AuthSession?> restore();
+
+  /// Checks that the account of [session] is still accepted.
+  ///
+  /// Throws `AuthFailure` on error. Only Xtream accounts can be checked.
+  Future<void> verify(AuthSession session);
 
   /// Starts the offline demo session. Nothing is persisted.
   AuthSession startDemo();

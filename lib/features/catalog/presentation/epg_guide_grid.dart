@@ -1,0 +1,807 @@
+import 'dart:async';
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
+import 'package:streamora/features/catalog/domain/epg.dart';
+import 'package:streamora/features/catalog/domain/epg_grid.dart';
+import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/artwork.dart';
+import 'package:streamora/shared/widgets/focus_ring.dart';
+import 'package:streamora/shared/widgets/layout.dart';
+
+/// One row of the programme guide: a channel group, the copy that
+/// represents it and the programmes of the first copy whose guide
+/// covers now (or of the first copy with any guide).
+typedef EpgGuideRow = ({
+  CopyGroup<LiveChannel> group,
+  LiveChannel channel,
+  List<EpgProgramme> programmes,
+});
+
+/// Full programme guide of Live TV: channels in rows, time in
+/// columns, blocks as wide as each programme lasts.
+///
+/// The timeline spans 48 hours from two hours before now; rows are
+/// built lazily, so a category with thousands of channels only
+/// builds the visible ones. The channel column and the time header
+/// stay fixed while the grid scrolls under them.
+class EpgGuideGrid extends StatefulWidget {
+  /// Creates the guide for [rows], already filtered by category,
+  /// hidden categories and search.
+  const new({
+    required this.rows,
+    required this.now,
+    required this.guideLoaded,
+    required this.onWatch,
+    required this.onBackToChannels,
+    this.emptyMessage = 'Ningún canal coincide con tu búsqueda.',
+    super.key,
+  });
+
+  /// Channels to show, in visible order.
+  final List<EpgGuideRow> rows;
+
+  /// Instant the guide paints against; moves every minute.
+  final DateTime now;
+
+  /// Whether the guide download has settled. While it has not, an
+  /// empty guide reads as loading instead of blaming the provider.
+  final bool guideLoaded;
+
+  /// Plays the channel of a row.
+  final void Function(EpgGuideRow row) onWatch;
+
+  /// Returns to the channel grid, from the empty state.
+  final VoidCallback onBackToChannels;
+
+  /// Message when the filter leaves no channel at all.
+  final String emptyMessage;
+
+  @override
+  State<EpgGuideGrid> createState() => _EpgGuideGridState();
+}
+
+class _EpgGuideGridState extends State<EpgGuideGrid> {
+  static const _rowHeight = 64.0;
+  static const _timeline = Duration(hours: 48);
+
+  final _gridHorizontal = ScrollController();
+  final _headerHorizontal = ScrollController();
+  final _gridVertical = ScrollController();
+  final _channelVertical = ScrollController();
+  final _focusNodes = <String, FocusNode>{};
+
+  late final DateTime _origin;
+  bool _syncing = false;
+  bool _placed = false;
+  double _offset = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _origin = epgGridOrigin(widget.now);
+    _gridHorizontal.addListener(_onGridHorizontal);
+    _gridVertical.addListener(() => _syncVertical(_gridVertical));
+    _channelVertical.addListener(() => _syncVertical(_channelVertical));
+  }
+
+  @override
+  void dispose() {
+    _gridHorizontal.dispose();
+    _headerHorizontal.dispose();
+    _gridVertical.dispose();
+    _channelVertical.dispose();
+    for (final node in _focusNodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  void _onGridHorizontal() {
+    if (!_gridHorizontal.hasClients) return;
+    final offset = _gridHorizontal.offset;
+    if (_headerHorizontal.hasClients &&
+        (_headerHorizontal.offset - offset).abs() > 0.5) {
+      _headerHorizontal.jumpTo(offset);
+    }
+    // The day label and the sticky «Sin guía» blocks follow the
+    // window; rebuild only when the visible minute changes.
+    if ((offset - _offset).abs() > 2) {
+      setState(() => _offset = offset);
+    }
+  }
+
+  void _syncVertical(ScrollController source) {
+    if (_syncing || !source.hasClients) return;
+    final target = source == _gridVertical ? _channelVertical : _gridVertical;
+    if (!target.hasClients) return;
+    if ((target.offset - source.offset).abs() <= 0.5) return;
+    _syncing = true;
+    target.jumpTo(source.offset);
+    _syncing = false;
+  }
+
+  FocusNode _nodeFor(String key) => _focusNodes.putIfAbsent(key, FocusNode.new);
+
+  double _xOf(DateTime instant, double pxPerMinute) =>
+      instant.difference(_origin).inMinutes * pxPerMinute;
+
+  void _jumpTo(DateTime start, double pxPerMinute, {bool animate = true}) {
+    if (!_gridHorizontal.hasClients) return;
+    final target = _xOf(
+      start,
+      pxPerMinute,
+    ).clamp(0.0, _gridHorizontal.position.maxScrollExtent);
+    if (animate) {
+      _gridHorizontal.animateTo(
+        target,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _gridHorizontal.jumpTo(target);
+    }
+  }
+
+  /// Keeps a focused block on screen: the grid follows the focus,
+  /// never the other way round.
+  void _ensureBlockVisible(
+    int rowIndex,
+    double left,
+    double width,
+    double pxPerMinute,
+  ) {
+    if (_gridHorizontal.hasClients) {
+      final view = _gridHorizontal.position.viewportDimension;
+      final offset = _gridHorizontal.offset;
+      double? target;
+      if (left < offset + 8) {
+        target = left - 8;
+      } else if (left + width > offset + view - 8) {
+        target = left + width - view + 8;
+      }
+      if (target != null) {
+        _gridHorizontal.animateTo(
+          target.clamp(0.0, _gridHorizontal.position.maxScrollExtent),
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    }
+    if (_gridVertical.hasClients) {
+      final view = _gridVertical.position.viewportDimension;
+      final top = rowIndex * _rowHeight;
+      final offset = _gridVertical.offset;
+      double? target;
+      if (top < offset) {
+        target = top;
+      } else if (top + _rowHeight > offset + view) {
+        target = top + _rowHeight - view;
+      }
+      if (target != null) {
+        _gridVertical.animateTo(
+          target.clamp(0.0, _gridVertical.position.maxScrollExtent),
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    }
+  }
+
+  Future<void> _openDetail(EpgGuideRow row, EpgProgramme programme) async {
+    final watch = await showEpgProgrammeDetail(
+      context,
+      channel: row.channel,
+      programme: programme,
+      now: widget.now,
+    );
+    if (!mounted) return;
+    // Focus returns to the block the detail was opened from, so the
+    // remote walk continues where it left off.
+    final key = _blockKey(row, programme);
+    _focusNodes[key]?.requestFocus();
+    if (watch ?? false) widget.onWatch(row);
+  }
+
+  String _blockKey(EpgGuideRow row, EpgProgramme programme) =>
+      'epg-block-${row.channel.id}-${programme.start.millisecondsSinceEpoch}';
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = widget.rows;
+    if (rows.isEmpty) {
+      return EmptyView(icon: Icons.search_off, message: widget.emptyMessage);
+    }
+    final hasGuide = rows.any((row) => row.programmes.isNotEmpty);
+    if (!hasGuide) {
+      if (!widget.guideLoaded) {
+        return const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text(
+                'Cargando guía…',
+                style: TextStyle(color: AppColors.textMuted),
+              ),
+            ],
+          ),
+        );
+      }
+      return EmptyView(
+        key: const Key('epg-empty'),
+        icon: Icons.calendar_view_day_outlined,
+        message: 'Tu proveedor no trae guía para estos canales.',
+        actionLabel: 'Ver canales',
+        onAction: widget.onBackToChannels,
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < desktopBreakpoint;
+        final channelWidth = compact ? 64.0 : 184.0;
+        final timelineWidth = constraints.maxWidth - channelWidth;
+        // Mobile portrait fits about two hours; wider screens about
+        // three, never so stretched that a half hour swallows a row.
+        final pxPerMinute = (timelineWidth / (compact ? 120 : 180)).clamp(
+          2.0,
+          4.5,
+        );
+        final totalWidth = _timeline.inMinutes * pxPerMinute;
+        if (!_placed) {
+          _placed = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _jumpTo(
+              epgGridInitialStart(widget.now),
+              pxPerMinute,
+              animate: false,
+            );
+          });
+        }
+        final visibleStart = _origin.add(
+          Duration(minutes: (_offset / pxPerMinute).round()),
+        );
+        return Column(
+          key: const Key('epg-guide-grid'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _toolbar(context, visibleStart, pxPerMinute, compact: compact),
+            _timeHeader(channelWidth, totalWidth, pxPerMinute),
+            Expanded(
+              child: ScrollConfiguration(
+                // Mouse drag scrolls the timeline on Windows too,
+                // not only touch and the remote.
+                behavior: ScrollConfiguration.of(context).copyWith(
+                  dragDevices: {
+                    PointerDeviceKind.touch,
+                    PointerDeviceKind.mouse,
+                    PointerDeviceKind.trackpad,
+                    PointerDeviceKind.stylus,
+                  },
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: channelWidth,
+                      child: ListView.builder(
+                        controller: _channelVertical,
+                        itemExtent: _rowHeight,
+                        padding: const EdgeInsets.only(
+                          bottom: shellBottomPadding,
+                        ),
+                        itemCount: rows.length,
+                        itemBuilder: (context, i) =>
+                            _channelCell(rows[i], compact: compact),
+                      ),
+                    ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        controller: _gridHorizontal,
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(
+                          width: totalWidth,
+                          child: Stack(
+                            children: [
+                              ListView.builder(
+                                controller: _gridVertical,
+                                itemExtent: _rowHeight,
+                                padding: const EdgeInsets.only(
+                                  bottom: shellBottomPadding,
+                                ),
+                                itemCount: rows.length,
+                                itemBuilder: (context, i) => _programmeRow(
+                                  i,
+                                  rows[i],
+                                  pxPerMinute,
+                                  totalWidth,
+                                ),
+                              ),
+                              Positioned(
+                                left: _xOf(widget.now, pxPerMinute),
+                                top: 0,
+                                bottom: 0,
+                                child: IgnorePointer(
+                                  child: Container(
+                                    key: const Key('epg-now-line'),
+                                    width: 2,
+                                    color: AppColors.live,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _toolbar(
+    BuildContext context,
+    DateTime visibleStart,
+    double pxPerMinute, {
+    required bool compact,
+  }) {
+    Widget jump(String key, String label, DateTime start) => Expanded(
+      child: OutlinedButton(
+        key: Key(key),
+        onPressed: () => _jumpTo(start, pxPerMinute),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+    );
+    final clock =
+        '${visibleStart.toLocal().hour.toString().padLeft(2, '0')}:'
+        '${visibleStart.toLocal().minute.toString().padLeft(2, '0')}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${epgGridDayLabel(visibleStart, widget.now)} · $clock',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Row(
+              children: [
+                jump('epg-jump-now', 'Ahora', epgGridInitialStart(widget.now)),
+                const SizedBox(width: 8),
+                jump(
+                  'epg-jump-tonight',
+                  'Esta noche',
+                  epgTonightStart(widget.now),
+                ),
+                const SizedBox(width: 8),
+                jump(
+                  'epg-jump-tomorrow',
+                  'Mañana',
+                  epgTomorrowStart(widget.now),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _timeHeader(
+    double channelWidth,
+    double totalWidth,
+    double pxPerMinute,
+  ) {
+    final labels = <Widget>[];
+    for (var minutes = 0; minutes <= _timeline.inMinutes; minutes += 30) {
+      final instant = _origin.add(Duration(minutes: minutes));
+      final local = instant.toLocal();
+      final label =
+          '${local.hour.toString().padLeft(2, '0')}:'
+          '${local.minute.toString().padLeft(2, '0')}';
+      labels.addAll([
+        Positioned(
+          left: minutes * pxPerMinute + 6,
+          top: 6,
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        Positioned(
+          left: minutes * pxPerMinute,
+          top: 0,
+          bottom: 0,
+          child: Container(
+            width: 1,
+            color: AppColors.text.withValues(alpha: 0.08),
+          ),
+        ),
+      ]);
+    }
+    return SizedBox(
+      height: 30,
+      child: Row(
+        children: [
+          SizedBox(width: channelWidth),
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _headerHorizontal,
+              scrollDirection: Axis.horizontal,
+              physics: const NeverScrollableScrollPhysics(),
+              child: SizedBox(
+                width: totalWidth,
+                child: Stack(children: labels),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _channelCell(EpgGuideRow row, {required bool compact}) {
+    final channel = row.channel;
+    final logo = channel.logoUrl;
+    final hasLogo = logo != null && logo.isNotEmpty;
+    final title = cleanTitle(channel.title);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 3, 4, 3),
+      child: FocusRing(
+        borderRadius: 12,
+        child: Material(
+          color: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: AppColors.text.withValues(alpha: 0.08)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: Key('epg-channel-${channel.id}'),
+            focusNode: _nodeFor('epg-channel-${channel.id}'),
+            onTap: () => widget.onWatch(row),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: compact ? 36 : 44,
+                    height: 36,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: hasLogo
+                          ? ColoredBox(
+                              color: AppColors.surfaceHigh,
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Artwork(
+                                  title: title,
+                                  imageUrl: logo,
+                                  showTitle: false,
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            )
+                          : Artwork(title: title, showTitle: false),
+                    ),
+                  ),
+                  if (!compact) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _programmeRow(
+    int rowIndex,
+    EpgGuideRow row,
+    double pxPerMinute,
+    double totalWidth,
+  ) {
+    if (row.programmes.isEmpty) {
+      // Sticky at the visible window, so «Sin guía» is readable
+      // wherever the timeline has scrolled to.
+      return Stack(
+        children: [
+          Positioned(
+            left: _offset + 6,
+            top: 3,
+            bottom: 3,
+            width: 150,
+            child: _block(
+              rowIndex: rowIndex,
+              row: row,
+              key: 'epg-no-guide-${row.channel.id}',
+              left: _offset + 6,
+              width: 150,
+              pxPerMinute: pxPerMinute,
+              title: 'Sin guía',
+              subtitle: null,
+              phase: null,
+              progress: null,
+              onTap: () => widget.onWatch(row),
+            ),
+          ),
+        ],
+      );
+    }
+    final blocks = epgGridBlocks(
+      row.programmes,
+      windowStart: _origin,
+      windowEnd: _origin.add(_timeline),
+    );
+    return Stack(
+      children: [
+        for (final block in blocks)
+          Positioned(
+            left: block.startOffset.inMinutes * pxPerMinute,
+            top: 3,
+            bottom: 3,
+            width: block.duration.inMinutes * pxPerMinute,
+            child: _block(
+              rowIndex: rowIndex,
+              row: row,
+              key: _blockKey(row, block.programme),
+              left: block.startOffset.inMinutes * pxPerMinute,
+              width: block.duration.inMinutes * pxPerMinute,
+              pxPerMinute: pxPerMinute,
+              title: block.programme.title,
+              subtitle: block.programme.rangeLine,
+              phase: epgProgrammePhase(block.programme, widget.now),
+              progress: block.programme.isOnAt(widget.now)
+                  ? block.programme.progressAt(widget.now)
+                  : null,
+              onTap: () => block.programme.isOnAt(widget.now)
+                  ? widget.onWatch(row)
+                  : unawaited(_openDetail(row, block.programme)),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _block({
+    required int rowIndex,
+    required EpgGuideRow row,
+    required String key,
+    required double left,
+    required double width,
+    required double pxPerMinute,
+    required String title,
+    required String? subtitle,
+    required EpgProgrammePhase? phase,
+    required double? progress,
+    required VoidCallback onTap,
+  }) {
+    final current = phase == EpgProgrammePhase.current;
+    final past = phase == EpgProgrammePhase.past;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: FocusRing(
+        borderRadius: 12,
+        child: Material(
+          color: current
+              ? AppColors.accent.withValues(alpha: 0.2)
+              : AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: current
+                  ? AppColors.accent
+                  : AppColors.text.withValues(alpha: 0.08),
+              width: current ? 1.5 : 1,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: Key(key),
+            focusNode: _nodeFor(key),
+            onFocusChange: (focused) {
+              if (!focused) return;
+              _ensureBlockVisible(rowIndex, left, width, pxPerMinute);
+            },
+            onTap: onTap,
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: subtitle == null || width < 110 ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: current
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                          fontSize: 13,
+                          color: past ? AppColors.textMuted : AppColors.text,
+                        ),
+                      ),
+                      if (subtitle != null && width >= 110)
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 11,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (progress != null)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: LinearProgressIndicator(
+                      value: progress.clamp(0.04, 1.0),
+                      minHeight: 4,
+                      backgroundColor: Colors.black54,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Programme detail: bottom sheet on mobile, dialog on wide
+/// screens. Returns true when «Ver canal» was picked.
+Future<bool?> showEpgProgrammeDetail(
+  BuildContext context, {
+  required LiveChannel channel,
+  required EpgProgramme programme,
+  required DateTime now,
+}) {
+  final compact = MediaQuery.sizeOf(context).width < desktopBreakpoint;
+  final content = _ProgrammeDetail(
+    channel: channel,
+    programme: programme,
+    now: now,
+  );
+  if (compact) {
+    return showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => SafeArea(child: content),
+    );
+  }
+  return showDialog<bool>(
+    context: context,
+    builder: (context) => Dialog(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: content,
+      ),
+    ),
+  );
+}
+
+class _ProgrammeDetail extends StatelessWidget {
+  const new({
+    required this.channel,
+    required this.programme,
+    required this.now,
+  });
+
+  final LiveChannel channel;
+  final EpgProgramme programme;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final description = programme.description?.trim();
+    final current = programme.isOnAt(now);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  cleanTitle(channel.title),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              IconButton(
+                key: const Key('epg-detail-close'),
+                tooltip: 'Cerrar',
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.of(context).pop(false),
+              ),
+            ],
+          ),
+          Text(
+            programme.title,
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${epgGridDayLabel(programme.start, now)} · '
+            '${programme.rangeLine} · '
+            '${epgDurationLabel(programme.end.difference(programme.start))}',
+            style: const TextStyle(color: AppColors.textMuted),
+          ),
+          if (current) ...[
+            const SizedBox(height: 12),
+            LinearProgressIndicator(
+              value: programme.progressAt(now).clamp(0.04, 1.0),
+              minHeight: 5,
+              backgroundColor: AppColors.surfaceHigh,
+            ),
+          ],
+          if (description != null && description.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Flexible(child: SingleChildScrollView(child: Text(description))),
+          ],
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            key: const Key('epg-detail-watch'),
+            autofocus: true,
+            onPressed: () => Navigator.of(context).pop(true),
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('Ver canal'),
+          ),
+        ],
+      ),
+    );
+  }
+}

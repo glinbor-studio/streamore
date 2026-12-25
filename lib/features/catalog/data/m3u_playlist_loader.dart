@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:streamora/features/catalog/domain/m3u_playlist.dart';
@@ -42,6 +43,37 @@ class M3uLoadFailure implements Exception {
 
   @override
   String toString() => 'M3uLoadFailure(${kind.name})';
+}
+
+/// Hands the playlist downloaded to validate a sign-in over to the
+/// first catalog load, so signing in downloads it once.
+///
+/// The playlist is handed over a single time: retries and later
+/// sessions always go back to the provider.
+class M3uPlaylistHandoff {
+  /// Creates the handoff. [load] is injectable for tests.
+  new({Future<M3uPlaylist> Function(String url)? load})
+    : _load = load ?? M3uPlaylistLoader().load;
+
+  final Future<M3uPlaylist> Function(String url) _load;
+  ({String url, M3uPlaylist playlist})? _validated;
+
+  /// Downloads the playlist at [url] and keeps it for [load].
+  ///
+  /// Throws [M3uLoadFailure] when it cannot be used.
+  Future<void> validate(String url) async {
+    _validated = null;
+    final playlist = await _load(url);
+    _validated = (url: url, playlist: playlist);
+  }
+
+  /// The playlist just validated for [url], or a fresh download.
+  Future<M3uPlaylist> load(String url) async {
+    final validated = _validated;
+    _validated = null;
+    if (validated != null && validated.url == url) return validated.playlist;
+    return await _load(url);
+  }
 }
 
 /// Downloads and parses M3U playlists with safety limits: timeout,
@@ -92,7 +124,7 @@ class M3uPlaylistLoader {
     return playlist;
   }
 
-  Future<List<int>> _download(Uri uri) async {
+  Future<Uint8List> _download(Uri uri) async {
     final http.StreamedResponse response;
     try {
       response = await _client.send(http.Request('GET', uri)).timeout(timeout);
@@ -108,10 +140,11 @@ class M3uPlaylistLoader {
     if (response.statusCode != 200) {
       throw const M3uLoadFailure(M3uLoadFailureKind.network);
     }
-    final bytes = <int>[];
+    // A plain List<int> takes several times the size of the download.
+    final bytes = BytesBuilder(copy: false);
     try {
       await for (final chunk in response.stream.timeout(timeout)) {
-        bytes.addAll(chunk);
+        bytes.add(chunk);
         if (bytes.length > maxBytes) {
           throw const M3uLoadFailure(M3uLoadFailureKind.tooLarge);
         }
@@ -121,7 +154,7 @@ class M3uPlaylistLoader {
     } on Object {
       throw const M3uLoadFailure(M3uLoadFailureKind.network);
     }
-    return bytes;
+    return bytes.takeBytes();
   }
 
   static String _decode(List<int> bytes) {

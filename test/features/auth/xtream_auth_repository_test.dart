@@ -50,16 +50,20 @@ void main() {
     expect(await repo.restore(), isA<XtreamSession>());
   });
 
-  test('restore returns null without credentials or when they fail', () async {
+  test('restore returns null without credentials', () async {
     final repo = XtreamAuthRepository(store: store, checker: (_) async {});
     expect(await repo.restore(), isNull);
+  });
 
+  test('restore does not ask the server; verify does', () async {
     store.stored = credentials;
-    final failing = XtreamAuthRepository(
+    final repo = XtreamAuthRepository(
       store: store,
       checker: (_) async => throw const AuthFailure(AuthFailureType.network),
     );
-    expect(await failing.restore(), isNull);
+    final session = await repo.restore();
+    expect(session, isA<XtreamSession>());
+    await expectLater(repo.verify(session!), throwsA(isA<AuthFailure>()));
   });
 
   test('demo persists nothing and logout clears credentials', () async {

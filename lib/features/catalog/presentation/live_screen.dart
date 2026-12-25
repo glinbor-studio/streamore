@@ -6,12 +6,14 @@ import 'package:skeletonizer/skeletonizer.dart';
 import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/domain/channel_prefs.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
+import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
 import 'package:streamora/features/catalog/domain/live_categories.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
+import 'package:streamora/features/catalog/presentation/epg_guide_grid.dart';
 import 'package:streamora/features/catalog/presentation/hide_live_categories_sheet.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
@@ -58,11 +60,21 @@ class LiveScreen extends ConsumerWidget {
   }
 }
 
-class _LiveContent extends ConsumerWidget {
+class _LiveContent extends ConsumerStatefulWidget {
   const new();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_LiveContent> createState() => _LiveContentState();
+}
+
+class _LiveContentState extends ConsumerState<_LiveContent> {
+  /// Whether the programme guide replaces the channel grid. Both
+  /// views stay alive in an IndexedStack, so switching keeps the
+  /// category, the search and each view's scroll position.
+  bool _guide = false;
+
+  @override
+  Widget build(BuildContext context) {
     final query = ref.watch(liveQueryProvider);
     final notifier = ref.read(liveQueryProvider.notifier);
     final allCategories = sportsFirst(
@@ -239,141 +251,224 @@ class _LiveContent extends ConsumerWidget {
       );
     }
 
-    return CustomScrollView(
-      slivers: [
-        // Search and the category filter stay at hand while zapping
-        // through the grid.
-        PinnedHeaderSliver(
-          child: GlassHeader(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const TopPad(),
-                SearchField(
-                  initialText: query.text,
-                  onChanged: notifier.setText,
-                  hint: 'Buscar canales',
-                  trailing: DomainCategoryPicker(
-                    categories: categories,
-                    selectedId: effectiveQuery.categoryId,
-                    onSelected: notifier.selectCategory,
-                    onHideCategories: openHideCategories,
+    // The guide of a copy group: the first copy with a programme
+    // running wins, then the first with anything upcoming, then
+    // the first with any guide at all.
+    List<EpgProgramme> programmesOf(CopyGroup<LiveChannel> group) {
+      final candidates = [
+        for (final copy in group.copies)
+          guide?.programmesFor([copy.epgChannelId]) ?? const <EpgProgramme>[],
+      ];
+      for (final candidate in candidates) {
+        if (candidate.any((programme) => programme.isOnAt(now))) {
+          return candidate;
+        }
+      }
+      for (final candidate in candidates) {
+        if (candidate.any((programme) => programme.end.isAfter(now))) {
+          return candidate;
+        }
+      }
+      for (final candidate in candidates) {
+        if (candidate.isNotEmpty) return candidate;
+      }
+      return const [];
+    }
+
+    final guideRows = [
+      for (final group in filtered)
+        (
+          group: group,
+          channel: representativeOf(group),
+          programmes: programmesOf(group),
+        ),
+    ];
+    final allHidden =
+        allCategories.isNotEmpty &&
+        categories.isEmpty &&
+        effectiveQuery.text.trim().isEmpty;
+
+    return Column(
+      children: [
+        // Search, the category filter and the Canales | Guía
+        // selector stay at hand in both views.
+        GlassHeader(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const TopPad(),
+              SearchField(
+                initialText: query.text,
+                onChanged: notifier.setText,
+                hint: 'Buscar canales',
+                trailing: DomainCategoryPicker(
+                  categories: categories,
+                  selectedId: effectiveQuery.categoryId,
+                  onSelected: notifier.selectCategory,
+                  onHideCategories: openHideCategories,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: _LiveViewSelector(
+                      guide: _guide,
+                      onChanged: (guide) => setState(() => _guide = guide),
+                    ),
                   ),
                 ),
-                if (hiddenCount > 0)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: InkWell(
-                        key: const Key('hidden-categories-note'),
-                        onTap: openHideCategories,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 2,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.visibility_off_outlined,
-                                size: 14,
+              ),
+              if (hiddenCount > 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: InkWell(
+                      key: const Key('hidden-categories-note'),
+                      onTap: openHideCategories,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.visibility_off_outlined,
+                              size: 14,
+                              color: AppColors.textMuted,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              hiddenCount == 1
+                                  ? '1 categoría oculta'
+                                  : '$hiddenCount categorías ocultas',
+                              style: const TextStyle(
                                 color: AppColors.textMuted,
+                                fontSize: 12,
                               ),
-                              const SizedBox(width: 4),
-                              Text(
-                                hiddenCount == 1
-                                    ? '1 categoría oculta'
-                                    : '$hiddenCount categorías ocultas',
-                                style: const TextStyle(
-                                  color: AppColors.textMuted,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                  )
-                else
-                  const SizedBox(height: 4),
-              ],
-            ),
+                  ),
+                )
+              else
+                const SizedBox(height: 4),
+            ],
           ),
         ),
-        if (effectiveQuery.isEmpty) ...[
-          if (favorites.isNotEmpty)
-            SliverToBoxAdapter(
-              child: _ChannelRow(
-                title: 'Favoritos',
-                groups: favorites,
-                card: (g) => card(g, favorites),
-              ),
-            ),
-          if (recent.isNotEmpty)
-            SliverToBoxAdapter(
-              child: _ChannelRow(
-                title: 'Vistos hace poco',
-                groups: recent,
-                card: (g) => card(g, recent, removable: true),
-              ),
-            ),
-        ],
-        if (filtered.isEmpty)
-          if (allCategories.isNotEmpty &&
-              categories.isEmpty &&
-              effectiveQuery.text.trim().isEmpty)
-            // Every category hidden: say so and offer the way back,
-            // instead of looking like the provider lost its channels.
-            // Favourites and recents above keep working as usual.
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 48),
-                child: EmptyView(
-                  icon: Icons.visibility_off_outlined,
-                  message: 'Todas las categorías están ocultas.',
-                  actionLabel: 'Mostrar todas',
-                  onAction: () => unawaited(hiddenNotifier.showAll()),
+        Expanded(
+          child: IndexedStack(
+            index: _guide ? 1 : 0,
+            children: [
+              // The hidden view keeps its state but stays out of
+              // the remote's path, like the shell sections.
+              ExcludeFocus(
+                excluding: _guide,
+                child: CustomScrollView(
+                  slivers: [
+                    if (effectiveQuery.isEmpty) ...[
+                      if (favorites.isNotEmpty)
+                        SliverToBoxAdapter(
+                          child: _ChannelRow(
+                            title: 'Favoritos',
+                            groups: favorites,
+                            card: (g) => card(g, favorites),
+                          ),
+                        ),
+                      if (recent.isNotEmpty)
+                        SliverToBoxAdapter(
+                          child: _ChannelRow(
+                            title: 'Vistos hace poco',
+                            groups: recent,
+                            card: (g) => card(g, recent, removable: true),
+                          ),
+                        ),
+                    ],
+                    if (filtered.isEmpty)
+                      if (allHidden)
+                        // Every category hidden: say so and offer
+                        // the way back, instead of looking like the
+                        // provider lost its channels. Favourites and
+                        // recents above keep working as usual.
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 48),
+                            child: EmptyView(
+                              icon: Icons.visibility_off_outlined,
+                              message: 'Todas las categorías están ocultas.',
+                              actionLabel: 'Mostrar todas',
+                              onAction: () =>
+                                  unawaited(hiddenNotifier.showAll()),
+                            ),
+                          ),
+                        )
+                      else
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: EmptyView(
+                            icon: Icons.search_off,
+                            message: 'Ningún canal coincide con tu búsqueda.',
+                            actionLabel: 'Limpiar búsqueda',
+                            onAction: () => notifier
+                              ..setText('')
+                              ..selectCategory(null),
+                          ),
+                        )
+                    else ...[
+                      SliverToBoxAdapter(
+                        child: CatalogGridTitle(
+                          catalogGridTitle(
+                            all: 'Todos los canales',
+                            searching: effectiveQuery.text.trim().isNotEmpty,
+                            category: categoryLabelOf(
+                              categories,
+                              effectiveQuery.categoryId,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(
+                          16,
+                          12,
+                          16,
+                          shellBottomPadding,
+                        ),
+                        sliver: SliverGrid.builder(
+                          gridDelegate: channelGridDelegateFor(context),
+                          itemCount: filtered.length,
+                          itemBuilder: (context, i) =>
+                              card(filtered[i], filtered),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            )
-          else
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: EmptyView(
-                icon: Icons.search_off,
-                message: 'Ningún canal coincide con tu búsqueda.',
-                actionLabel: 'Limpiar búsqueda',
-                onAction: () => notifier
-                  ..setText('')
-                  ..selectCategory(null),
-              ),
-            )
-        else ...[
-          SliverToBoxAdapter(
-            child: CatalogGridTitle(
-              catalogGridTitle(
-                all: 'Todos los canales',
-                searching: effectiveQuery.text.trim().isNotEmpty,
-                category: categoryLabelOf(
-                  categories,
-                  effectiveQuery.categoryId,
+              ExcludeFocus(
+                excluding: !_guide,
+                child: EpgGuideGrid(
+                  rows: guideRows,
+                  now: now,
+                  guideLoaded: epg != null,
+                  emptyMessage: allHidden
+                      ? 'Todas las categorías están ocultas.'
+                      : 'Ningún canal coincide con tu búsqueda.',
+                  onWatch: (row) => watch(row.channel, filtered),
+                  onBackToChannels: () => setState(() => _guide = false),
                 ),
               ),
-            ),
+            ],
           ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, shellBottomPadding),
-            sliver: SliverGrid.builder(
-              gridDelegate: channelGridDelegateFor(context),
-              itemCount: filtered.length,
-              itemBuilder: (context, i) => card(filtered[i], filtered),
-            ),
-          ),
-        ],
+        ),
       ],
     );
   }
@@ -463,6 +558,88 @@ class _ChannelRow extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Canales | Guía selector of Live TV, with the navy surface, accent
+/// tint and border of the other selectors in the app.
+class _LiveViewSelector extends StatelessWidget {
+  const new({required this.guide, required this.onChanged});
+
+  final bool guide;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option({
+      required String key,
+      required IconData icon,
+      required String label,
+      required bool selected,
+      required VoidCallback onTap,
+    }) {
+      return Expanded(
+        child: Material(
+          color: selected
+              ? AppColors.accent.withValues(alpha: 0.18)
+              : AppColors.surfaceHigh,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(
+              color: selected
+                  ? AppColors.accent
+                  : AppColors.text.withValues(alpha: 0.08),
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: Key(key),
+            onTap: onTap,
+            child: SizedBox(
+              height: 42,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: 19,
+                    color: selected ? AppColors.accent : AppColors.textMuted,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        option(
+          key: 'live-view-channels',
+          icon: Icons.live_tv_outlined,
+          label: 'Canales',
+          selected: !guide,
+          onTap: () => onChanged(false),
+        ),
+        const SizedBox(width: 10),
+        option(
+          key: 'live-view-guide',
+          icon: Icons.calendar_view_day_outlined,
+          label: 'Guía',
+          selected: guide,
+          onTap: () => onChanged(true),
+        ),
+      ],
     );
   }
 }
