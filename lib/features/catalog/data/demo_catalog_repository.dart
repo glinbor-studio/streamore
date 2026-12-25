@@ -74,52 +74,96 @@ class DemoCatalogRepository implements CatalogRepository {
       now.hour,
       now.minute < 30 ? 0 : 30,
     );
-    // Now, next and upcoming per category, with a synopsis, so the
-    // player guide panel shows the same shape as a real guide. The
-    // first title is the one the channel cards have always shown.
+    // A full day and a bit per category, titles rotating with a
+    // per-channel offset, so the programme guide grid shows varied
+    // blocks instead of the same four titles in every row. The
+    // programme running now keeps the title the channel cards have
+    // always shown.
     const slots = {
       1: [
         'Boletín en directo',
         'El tiempo',
         'Reportajes',
         'Boletín de la noche',
+        'Entrevista en profundidad',
+        'Economía hoy',
+        'Cultura en directo',
+        'Resumen del día',
       ],
       2: [
         'Partido en directo',
         'Resumen del partido',
         'Rueda de prensa',
         'Previa del próximo partido',
+        'El vestuario',
+        'Goles de la jornada',
+        'Deporte base',
+        'La tertulia deportiva',
       ],
       3: [
         'Cine en directo',
         'Cine de sobremesa',
         'Clásicos del cine',
         'Cine de madrugada',
+        'Estreno de la semana',
+        'Cine familiar',
+        'Grandes directores',
+        'Sesión golfa',
       ],
       4: [
         'Dibujos en directo',
         'Aventuras animadas',
         'Cuentos para dormir',
         'Dibujos de la mañana',
+        'El taller de inventos',
+        'Canciones infantiles',
+        'La pandilla',
+        'Cine de animación',
       ],
       5: [
         'Sesión en directo',
         'Grandes éxitos',
         'Concierto acústico',
         'Sesión de madrugada',
+        'Videoclips',
+        'La lista de la semana',
+        'Directo en el estudio',
+        'Clásicos del pop',
       ],
-      6: ['Documental en directo', 'Planeta salvaje', 'Océanos', 'El universo'],
+      6: [
+        'Documental en directo',
+        'Planeta salvaje',
+        'Océanos',
+        'El universo',
+        'Historia viva',
+        'Ciencia cercana',
+        'Viajes imposibles',
+        'Naturaleza extrema',
+      ],
     };
-    const fallback = ['En directo', 'A continuación', 'Más tarde', 'De noche'];
+    const fallback = [
+      'En directo',
+      'A continuación',
+      'Más tarde',
+      'De noche',
+      'Magacín',
+      'Especial',
+      'Repetición',
+      'Cierre de emisión',
+    ];
     return EpgGuide({
       for (final channel in channels)
         if (channel.epgChannelId != null)
           channel.epgChannelId!: [
-            for (final (slot, title)
-                in (slots[channel.categoryId] ?? fallback).indexed)
+            for (var slot = -2; slot < 30; slot++)
               EpgProgramme(
                 channelId: channel.epgChannelId!,
-                title: title,
+                title: () {
+                  final titles = slots[channel.categoryId] ?? fallback;
+                  if (slot == 0) return titles.first;
+                  final offset = channel.id % titles.length;
+                  return titles[(slot + offset) % titles.length];
+                }(),
                 start: start.add(Duration(hours: slot)),
                 end: start.add(Duration(hours: slot + 1)),
                 description:
