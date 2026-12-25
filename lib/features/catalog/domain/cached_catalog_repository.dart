@@ -14,7 +14,7 @@ import 'package:streamora/shared/perf/perf_metrics.dart';
 /// served at once and downloaded again behind them; [refreshes] tells
 /// when a list changed.
 class CachedCatalogRepository implements CatalogRepository {
-  /// Wraps [_inner], optionally keeping its lists in [snapshots].
+  /// Wraps [_inner], optionally keeping its lists in a snapshot store.
   new(this._inner, {this._snapshots});
 
   final CatalogRepository _inner;
