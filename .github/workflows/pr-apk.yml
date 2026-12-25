@@ -3,8 +3,13 @@ name: PR APK
 # Builds the pull request as a release-signed APK when someone with write access
 # comments /apk on it, publishes the APKs as assets of a per-PR prerelease
 # (tag pr-<number>, recreated on every /apk) and answers on the PR with a
-# direct download link to the .apk asset. The build mirrors the Android job of the Release workflow (same Flutter, JDK, signing and
-# TMDB dart-define), so the APK installs over the Play Store build and keeps its
+# direct download link to the .apk asset. The result is a single comment per
+# pull request (hidden marker below), edited in place on every /apk with the
+# built commit and generation time; duplicate result comments and the /apk
+# trigger comments are deleted, leaving only the single result comment.
+# The build mirrors the Android job of the Release workflow (same Flutter,
+# JDK, signing and TMDB dart-define), so the APK installs over the Play
+# Store build and keeps its
 # data; the launcher label is "Streamore PR<number>" so it can be told apart.
 # Only collaborators can trigger it, and the PR must be open and come from this
 # repository: a fork head is never checked out, so no outside code is ever built
@@ -19,8 +24,16 @@ permissions:
   pull-requests: write
   issues: write
 
+# Every comment on the PR starts this workflow, even when the job is skipped.
+# Only a valid /apk (same condition as the job below) shares the PR group and
+# replaces a running build; any other comment gets a group of its own.
 concurrency:
-  group: pr-apk-${{ github.event.issue.number }}
+  group: >-
+    pr-apk-${{ github.event.issue.number }}-${{
+    github.event.comment.body == '/apk' &&
+    contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
+    github.event.comment.author_association) &&
+    'build' || github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -198,6 +211,38 @@ jobs:
               'https://img.shields.io/badge/' +
               `Descargar_APK_PR_${prNumber}` +
               '-2ea44f?style=for-the-badge&logo=android&logoColor=white';
+            let commitTitle = '';
+            try {
+              const { data: commit } = await github.rest.repos.getCommit({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref: process.env.HEAD_SHA,
+              });
+              commitTitle = commit.commit.message.split('\n')[0];
+            } catch {}
+            const generatedAt = new Intl.DateTimeFormat('es-ES', {
+              timeZone: 'Europe/Madrid',
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            }).format(new Date());
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              per_page: 100,
+            });
+            const previous = comments.filter((comment) =>
+              comment.body?.startsWith(marker),
+            );
+            // A Downloader code is generated once per pull request (the
+            // service has no API) and stored in a hidden marker in this
+            // comment; preserve it across /apk reruns.
+            const downloaderCode = previous[0]?.body?.match(
+              /<!-- downloader-code: (\d+) -->/,
+            )?.[1];
             const body =
               process.env.JOB_STATUS === 'success'
                 ? [
@@ -205,6 +250,16 @@ jobs:
                     `📱 **APK de la PR #${prNumber} listo**`,
                     '',
                     `[![Descargar APK PR ${prNumber}](${badge})](${process.env.APK_ARM64_URL})`,
+                    ...(downloaderCode
+                      ? [
+                          '',
+                          `<!-- downloader-code: ${downloaderCode} -->`,
+                          `**Código Downloader:** \`${downloaderCode}\``,
+                          '',
+                          'En Android TV o Fire TV, abre Downloader y teclea ' +
+                            'ese código para descargar este APK.',
+                        ]
+                      : []),
                     '',
                     'Toca el botón y se descarga el APK directamente (arm64, el de ' +
                       'casi cualquier móvil actual). ' +
@@ -214,26 +269,42 @@ jobs:
                       `y se ve como **Streamore PR${prNumber}**. ` +
                       'Comenta `/apk` otra vez para compilar una versión nueva.',
                     '',
-                    `Rama \`${process.env.HEAD_REF}\` en \`${process.env.HEAD_SHA.slice(0, 7)}\` · [Ejecución](${runUrl})`,
+                    `APK del commit \`${process.env.HEAD_SHA.slice(0, 7)}\`` +
+                      (commitTitle ? ` — ${commitTitle}` : '') +
+                      ` (rama \`${process.env.HEAD_REF}\`).`,
+                    '',
+                    `Generado el ${generatedAt}. Si comentas \`/apk\` otra vez, ` +
+                      'este mismo comentario se actualiza con el commit nuevo · ' +
+                      `[Ejecución](${runUrl})`,
                   ].join('\n')
                 : [
                     marker,
+                    ...(downloaderCode
+                      ? [`<!-- downloader-code: ${downloaderCode} -->`]
+                      : []),
                     `❌ **La compilación del APK de la PR #${prNumber} ha fallado.**`,
                     '',
                     `Revisa el [registro de la ejecución](${runUrl}) y comenta \`/apk\` para reintentarlo.`,
                   ].join('\n');
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber,
-              per_page: 100,
-            });
-            const previous = comments.find((comment) => comment.body?.startsWith(marker));
-            if (previous) {
+            // Keep a single result comment: delete any duplicates left by
+            // earlier runs, then edit the remaining one in place.
+            // Also remove legacy badge-only comments posted by hand before
+            // this single-comment result existed.
+            const legacy = comments.filter((comment) =>
+              comment.body?.startsWith(`[![Descargar APK PR ${prNumber}]`),
+            );
+            for (const duplicate of [...previous.slice(1), ...legacy]) {
+              await github.rest.issues.deleteComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: duplicate.id,
+              });
+            }
+            if (previous[0]) {
               await github.rest.issues.updateComment({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                comment_id: previous.id,
+                comment_id: previous[0].id,
                 body,
               });
             } else {
@@ -243,4 +314,29 @@ jobs:
                 issue_number: prNumber,
                 body,
               });
+            }
+            // Leave only the result comment: delete the /apk comment that
+            // triggered this run and any older /apk triggers left on the
+            // pull request. The result comment above is never matched: its
+            // body starts with the hidden marker, not with the command.
+            const triggerIds = new Set(
+              comments
+                .filter((comment) => comment.body?.trim() === '/apk')
+                .map((comment) => comment.id),
+            );
+            if (context.payload.comment?.id) {
+              triggerIds.add(context.payload.comment.id);
+            }
+            for (const commentId of triggerIds) {
+              try {
+                await github.rest.issues.deleteComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: commentId,
+                });
+              } catch (error) {
+                core.warning(
+                  `Could not delete /apk trigger comment ${commentId}: ${error.message}`,
+                );
+              }
             }
