@@ -63,7 +63,8 @@ class _AccountSnapshots implements CatalogSnapshotStore {
   @override
   Future<List<Object>?> read(CatalogSection section) async {
     if (_closed) return null;
-    return _readInBackground(await _files._path(_accountKey, section), section);
+    final path = await _files._path(_accountKey, section);
+    return await _readInBackground(path, section);
   }
 
   @override
@@ -71,7 +72,7 @@ class _AccountSnapshots implements CatalogSnapshotStore {
       _files._enqueue(() async {
         if (_closed) return false;
         final path = await _files._path(_accountKey, section);
-        return _writeInBackground(path, section, items);
+        return await _writeInBackground(path, section, items);
       });
 }
 

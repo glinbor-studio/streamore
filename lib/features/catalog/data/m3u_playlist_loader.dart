@@ -72,7 +72,7 @@ class M3uPlaylistHandoff {
     final validated = _validated;
     _validated = null;
     if (validated != null && validated.url == url) return validated.playlist;
-    return _load(url);
+    return await _load(url);
   }
 }
 

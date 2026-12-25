@@ -17,7 +17,8 @@ final imageCacheClearerProvider = Provider<Future<void> Function()>(
 /// Signs out and removes per-account local data.
 ///
 /// Credentials are removed first and any failure there aborts the cleanup
-/// (fails closed). Clearing progress, downloads, the saved catalog and artwork is best effort
+/// (fails closed). Clearing progress, downloads, the saved catalog and
+/// artwork is best effort
 /// afterwards. The hidden live categories are kept on purpose: they are
 /// stored per account (key derived from server+username, no password)
 /// so the same account finds its selection when it signs back in.

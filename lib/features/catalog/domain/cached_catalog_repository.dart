@@ -15,7 +15,7 @@ import 'package:streamora/shared/perf/perf_metrics.dart';
 /// when a list changed.
 class CachedCatalogRepository implements CatalogRepository {
   /// Wraps [_inner], optionally keeping its lists in [snapshots].
-  new(this._inner, {CatalogSnapshotStore? snapshots}) : _snapshots = snapshots;
+  new(this._inner, {this._snapshots});
 
   final CatalogRepository _inner;
   final CatalogSnapshotStore? _snapshots;
@@ -91,7 +91,7 @@ class CachedCatalogRepository implements CatalogRepository {
       if (items.isEmpty) return;
       final changed = await _save(section, items, snapshots);
       if (!changed || _refreshes.isClosed) return;
-      _cache[section.name] = Future<List<T>>.value(items);
+      _cache[section.name] = Future<List<T>>.syncValue(items);
       _refreshes.add(section);
     } on Object {
       // Offline or provider down: the next launch tries again.
@@ -139,7 +139,8 @@ class CachedCatalogRepository implements CatalogRepository {
       _section(CatalogSection.movieCategories, _inner.movieCategories);
 
   @override
-  Future<List<Movie>> movies() => _section(CatalogSection.movies, _inner.movies);
+  Future<List<Movie>> movies() =>
+      _section(CatalogSection.movies, _inner.movies);
 
   @override
   Future<MovieDetail> movieDetail(Movie movie) =>
@@ -150,7 +151,8 @@ class CachedCatalogRepository implements CatalogRepository {
       _section(CatalogSection.seriesCategories, _inner.seriesCategories);
 
   @override
-  Future<List<Series>> series() => _section(CatalogSection.series, _inner.series);
+  Future<List<Series>> series() =>
+      _section(CatalogSection.series, _inner.series);
 
   @override
   Future<SeriesDetail> seriesDetail(Series series) =>
