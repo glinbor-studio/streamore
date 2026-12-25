@@ -155,13 +155,18 @@ void main() {
       expect(_focusInChannelCard(tester), isTrue);
     }
     expect(tester.takeException(), isNull);
-    // Up reaches the search box, right at the text edge reaches
-    // Categorías, and OK opens its panel; back closes the panel
-    // instead of leaving Live.
+    // Up reaches the Canales | Guía selector, then the search box;
+    // right at the text edge reaches Categorías, and OK opens its
+    // panel; back closes the panel instead of leaving Live.
     for (var i = 0; i < 8 && _focusInChannelCard(tester); i++) {
       await _key(tester, LogicalKeyboardKey.arrowUp);
     }
     expect(_focusInChannelCard(tester), isFalse);
+    expect(
+      _focusedKey(),
+      anyOf(const Key('live-view-channels'), const Key('live-view-guide')),
+    );
+    await _key(tester, LogicalKeyboardKey.arrowUp);
     await _key(tester, LogicalKeyboardKey.arrowRight);
     expect(_focusedKey(), const Key('category-picker'));
     await _key(tester, LogicalKeyboardKey.enter);
@@ -185,6 +190,30 @@ void main() {
     expect(_focusedKey(), const Key('nav-live'));
     await _key(tester, LogicalKeyboardKey.arrowRight);
     expect(FocusManager.instance.primaryFocus!.context, rememberedContext);
+
+    // Up to the selector, right to Guía and OK opens the programme
+    // guide; down walks into its blocks without leaving Live.
+    for (var i = 0; i < 8 && _focusInChannelCard(tester); i++) {
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+    }
+    if (_focusedKey() == const Key('category-picker')) {
+      // From Categorías: left to the search box, down to Canales.
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+    }
+    if (_focusedKey() == const Key('live-view-channels')) {
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+    }
+    expect(_focusedKey(), const Key('live-view-guide'));
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.byKey(const Key('epg-guide-grid')), findsOneWidget);
+    for (var i = 0; i < 4 && !'${_focusedKey()}'.contains('epg-block'); i++) {
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+    }
+    expect('${_focusedKey()}', contains('epg-'));
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect('${_focusedKey()}', contains('epg-'));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Movies walk with D-pad and detail restores the poster', (
