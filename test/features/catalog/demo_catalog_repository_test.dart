@@ -57,16 +57,22 @@ void main() {
     }
   });
 
-  test('the demo channel guide has now, next and a description', () async {
+  test('the demo channel guide spans a day with descriptions', () async {
     final channel = (await repo.liveChannels()).first;
     final programmes = await repo.channelGuide(channel);
     final now = DateTime.now();
 
-    expect(programmes.length, greaterThanOrEqualTo(3));
-    expect(programmes.first.isOnAt(now), isTrue);
-    expect(programmes.first.description, isNotNull);
-    // Now, next and upcoming are different programmes, like a real guide.
-    expect(programmes.map((p) => p.title).toSet(), hasLength(4));
+    expect(programmes.length, greaterThanOrEqualTo(24));
+    final current = programmes.where((p) => p.isOnAt(now)).toList();
+    expect(current, hasLength(1));
+    expect(current.first.description, isNotNull);
+    // A full day of varied programmes, like a real guide, with some
+    // already past so the guide grid shows its now line in context.
+    expect(programmes.first.end.isBefore(now), isTrue);
+    expect(
+      programmes.map((p) => p.title).toSet().length,
+      greaterThanOrEqualTo(6),
+    );
   });
 
   test('movies expose a playback url', () async {
