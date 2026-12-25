@@ -21,6 +21,11 @@ import 'package:streamora/features/catalog/domain/trending.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 
+/// Shares the playlist validated at sign-in with the first catalog load.
+final m3uPlaylistHandoffProvider = Provider<M3uPlaylistHandoff>(
+  (ref) => M3uPlaylistHandoff(),
+);
+
 /// Builds the catalog repository that matches the current auth session.
 CatalogRepository buildCatalogRepository(Ref ref) {
   final session = ref.watch(authControllerProvider).value;
@@ -29,6 +34,7 @@ CatalogRepository buildCatalogRepository(Ref ref) {
     M3uSession(:final source) => M3uCatalogRepository(
       playlistUrl: source.playlistUrl,
       epgUrl: source.epgUrl,
+      loadPlaylist: ref.watch(m3uPlaylistHandoffProvider).load,
     ),
     DemoSession() => DemoCatalogRepository(),
     null => throw StateError('No active session'),
@@ -78,12 +84,15 @@ String buildHiddenLiveCategoriesAccountKey(Ref ref) {
 
 /// Auth repository with the real M3U validation: the playlist is
 /// downloaded and parsed before a session is created, and loader
-/// failures become typed auth failures without the URL.
+/// failures become typed auth failures without the URL. The validated
+/// playlist is handed to the catalog so it is not downloaded twice.
 AuthRepository buildAuthRepository(Ref ref) => XtreamAuthRepository(
   store: const SecureCredentialStore(),
   validateM3u: (source) async {
     try {
-      await M3uPlaylistLoader().load(source.playlistUrl);
+      await ref
+          .read(m3uPlaylistHandoffProvider)
+          .validate(source.playlistUrl);
     } on M3uLoadFailure catch (failure) {
       throw AuthFailure(switch (failure.kind) {
         M3uLoadFailureKind.invalidUrl => AuthFailureType.invalidUrl,
