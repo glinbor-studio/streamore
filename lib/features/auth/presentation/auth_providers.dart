@@ -20,6 +20,12 @@ final authRepositoryProvider = Provider<AuthRepository>(
 final authControllerProvider =
     AsyncNotifierProvider<AuthController, AuthSession?>(AuthController.new);
 
+/// Wait before asking again about an account the provider has just
+/// rejected at startup. Override in tests.
+final sessionRecheckDelayProvider = Provider<Duration>(
+  (ref) => const Duration(seconds: 5),
+);
+
 /// Controls login, demo and logout.
 class AuthController extends AsyncNotifier<AuthSession?> {
   AuthRepository get _repo => ref.read(authRepositoryProvider);
@@ -37,25 +43,38 @@ class AuthController extends AsyncNotifier<AuthSession?> {
     return session;
   }
 
-  /// Checks the restored account while the app is already usable. Only a
-  /// clear rejection ends the session: with no network or a provider
+  /// Checks the restored account while the app is already usable. Only
+  /// two rejections in a row end the session, so a provider that fails
+  /// once never interrupts the user; with no network or a provider
   /// failure the user stays in.
   Future<void> _verify(AuthSession session) async {
+    // The session must be published before it can be withdrawn.
+    await future;
+    if (await _rejectionOf(session) == null || !ref.mounted) return;
+    await Future<void>.delayed(ref.read(sessionRecheckDelayProvider));
+    if (!ref.mounted || !identical(state.value, session)) return;
+    final rejection = await _rejectionOf(session);
+    if (rejection == null || !ref.mounted) return;
+    if (!identical(state.value, session)) return;
+    _rejection = rejection;
+    state = const AsyncData(null);
+  }
+
+  /// Why the provider turns the account away, or null when it accepts it
+  /// or the answer says nothing about the account.
+  Future<AuthFailureType?> _rejectionOf(AuthSession session) async {
     try {
-      // The session must be published before it can be withdrawn.
-      await future;
       await _repo.verify(session);
     } on AuthFailure catch (failure) {
-      final rejected =
-          failure.type == AuthFailureType.unauthorized ||
-          failure.type == AuthFailureType.expiredAccount;
-      if (!rejected || !ref.mounted) return;
-      if (!identical(state.value, session)) return;
-      _rejection = failure.type;
-      state = const AsyncData(null);
+      return switch (failure.type) {
+        AuthFailureType.unauthorized ||
+        AuthFailureType.expiredAccount => failure.type,
+        _ => null,
+      };
     } on Object {
-      // Anything else says nothing about the account.
+      return null;
     }
+    return null;
   }
 
   /// Logs in with raw form values. Returns the failure, or null on success.

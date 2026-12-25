@@ -15,8 +15,9 @@ catálogo inmediato desde el segundo arranque y menos descargas.
   lista de enteros, y ocupan bastante menos memoria.
 
 - Al abrir con una cuenta Xtream guardada se entra directamente. La
-  cuenta se comprueba por detrás: solo un rechazo claro o una cuenta
-  caducada llevan al acceso, con su mensaje. Sin red, se sigue dentro.
+  cuenta se comprueba por detrás: solo un rechazo o una cuenta
+  caducada, confirmados en un segundo intento, llevan al acceso, con
+  su mensaje. Sin red, se sigue dentro.
 - El catálogo Xtream se guarda en el dispositivo. El siguiente
   arranque lo muestra al momento y lo actualiza por detrás.
 

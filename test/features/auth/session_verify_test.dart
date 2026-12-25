@@ -19,6 +19,7 @@ const _credentials = Credentials(
 ProviderContainer _container(Future<void> Function(Credentials) checker) {
   final container = ProviderContainer(
     overrides: [
+      sessionRecheckDelayProvider.overrideWithValue(Duration.zero),
       authRepositoryProvider.overrideWithValue(
         XtreamAuthRepository(
           store: FakeCredentialStore()..stored = _credentials,
@@ -52,6 +53,18 @@ void main() {
       expect(container.read(authControllerProvider).value, isNull);
       expect(container.read(authControllerProvider.notifier).rejection, type);
     }
+  });
+
+  test('a single rejection keeps the session', () async {
+    var checks = 0;
+    final container = _container((_) async {
+      checks++;
+      if (checks == 1) throw const AuthFailure(AuthFailureType.unauthorized);
+    });
+    await container.read(authControllerProvider.future);
+    await pumpEventQueue();
+    expect(checks, 2);
+    expect(container.read(authControllerProvider).value, isA<XtreamSession>());
   });
 
   test('a network or provider failure keeps the session', () async {
