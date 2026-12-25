@@ -76,6 +76,23 @@ void main() {
       ]);
     });
 
+    test('reads each title a fixed number of times when sorting', () {
+      var reads = 0;
+      final movies = [
+        for (var i = 0; i < 64; i++)
+          Movie(id: i, title: i.isEven ? 'Dune HD' : 'Dune 4K'),
+      ];
+      groupCopies(
+        movies,
+        titleOf: (m) {
+          reads++;
+          return m.title;
+        },
+        yearOf: (m) => m.year,
+      );
+      expect(reads, 2 * movies.length);
+    });
+
     test('orders copies by quality, unknown last', () {
       final groups = _group([
         Movie(id: 1, title: 'Dune'),

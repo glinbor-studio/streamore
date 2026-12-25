@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:streamora/features/catalog/data/prefs_hidden_live_categories_repository.dart';
+import 'package:streamora/features/catalog/domain/cached_catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
+import 'package:streamora/features/catalog/domain/catalog_snapshot.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
@@ -21,14 +23,28 @@ final catalogRepositoryProvider = Provider<CatalogRepository>(
 /// Overridden by the app composition.
 final isM3uCatalogProvider = Provider<bool>((ref) => false);
 
+/// The current repository, reloading the calling provider when a list
+/// served from disk is replaced by a newer download. The previous list
+/// stays on screen meanwhile.
+CatalogRepository _repositoryFor(Ref ref, CatalogSection section) {
+  final repository = ref.watch(catalogRepositoryProvider);
+  if (repository is CachedCatalogRepository) {
+    final subscription = repository.refreshes
+        .where((refreshed) => refreshed == section)
+        .listen((_) => ref.invalidateSelf());
+    ref.onDispose(() => unawaited(subscription.cancel()));
+  }
+  return repository;
+}
+
 /// Live TV categories.
 final liveCategoriesProvider = FutureProvider<List<MediaCategory>>(
-  (ref) => ref.watch(catalogRepositoryProvider).liveCategories(),
+  (ref) => _repositoryFor(ref, CatalogSection.liveCategories).liveCategories(),
 );
 
 /// All live channels, in the order provided by the source.
 final liveChannelsProvider = FutureProvider<List<LiveChannel>>(
-  (ref) => ref.watch(catalogRepositoryProvider).liveChannels(),
+  (ref) => _repositoryFor(ref, CatalogSection.liveChannels).liveChannels(),
 );
 
 /// Guide plus the instant the cards should paint against, so the
@@ -105,12 +121,13 @@ final epgGuideProvider = AsyncNotifierProvider<EpgGuideNotifier, EpgState>(
 
 /// Movie categories.
 final movieCategoriesProvider = FutureProvider<List<MediaCategory>>(
-  (ref) => ref.watch(catalogRepositoryProvider).movieCategories(),
+  (ref) =>
+      _repositoryFor(ref, CatalogSection.movieCategories).movieCategories(),
 );
 
 /// All movies, most recently added to the provider's catalog first.
 final moviesProvider = FutureProvider<List<Movie>>((ref) async {
-  final movies = await ref.watch(catalogRepositoryProvider).movies();
+  final movies = await _repositoryFor(ref, CatalogSection.movies).movies();
   return sortEntriesByAddedAt(
     movies,
     (movie) => movie.addedAt,
@@ -120,12 +137,13 @@ final moviesProvider = FutureProvider<List<Movie>>((ref) async {
 
 /// Series categories.
 final seriesCategoriesProvider = FutureProvider<List<MediaCategory>>(
-  (ref) => ref.watch(catalogRepositoryProvider).seriesCategories(),
+  (ref) =>
+      _repositoryFor(ref, CatalogSection.seriesCategories).seriesCategories(),
 );
 
 /// All series, most recently added to the provider's catalog first.
 final seriesListProvider = FutureProvider<List<Series>>((ref) async {
-  final series = await ref.watch(catalogRepositoryProvider).series();
+  final series = await _repositoryFor(ref, CatalogSection.series).series();
   return sortEntriesByAddedAt(
     series,
     (item) => item.addedAt,
@@ -213,6 +231,17 @@ class CatalogQueryNotifier extends Notifier<CatalogQuery> {
 
   /// Shows the whole catalog as a grid.
   void browseAll() => state = state.withBrowseAll();
+
+  /// Picks a category from the Movies/Series picker: "Todas" (null)
+  /// on the home rows opens the whole catalog grid, since no fixed
+  /// row leads there any more; elsewhere null clears back home.
+  void pickCategory(int? id) {
+    if (id == null && state.isEmpty) {
+      browseAll();
+    } else {
+      selectCategory(id);
+    }
+  }
 }
 
 /// Filter of the Live TV section.
@@ -409,7 +438,7 @@ final filteredSeriesGroupsProvider =
           .whenData((items) => dedupeCopies(items, (s) => index[s.id]));
     });
 
-/// Movies home rows: recently added, then one row per category.
+/// Movies home rows: one per non-empty provider category.
 final movieShelvesProvider = Provider<List<CatalogShelf<Movie>>>((ref) {
   final movies = ref.watch(moviesProvider).value ?? const <Movie>[];
   final categories =
@@ -423,7 +452,7 @@ final movieShelvesProvider = Provider<List<CatalogShelf<Movie>>>((ref) {
   );
 });
 
-/// Series home rows: recently added, then one row per category.
+/// Series home rows: one per non-empty provider category.
 final seriesShelvesProvider = Provider<List<CatalogShelf<Series>>>((ref) {
   final series = ref.watch(seriesListProvider).value ?? const <Series>[];
   final categories =
@@ -437,16 +466,18 @@ final seriesShelvesProvider = Provider<List<CatalogShelf<Series>>>((ref) {
   );
 });
 
-/// One home row: a title, the category it previews (null for "recent")
-/// and its titles.
+/// One home row: a title, the category it previews (null for the
+/// fallback row) and its titles.
 typedef CatalogShelf<T> = ({
   String title,
   int? categoryId,
   List<CopyGroup<T>> items,
 });
 
-/// Home rows for [items] (already in display order): "Recién añadidas"
-/// with the first [perShelf] titles, then one row per non-empty category.
+/// Home rows for [items] (already in display order): one row per
+/// non-empty category, in the provider's order, each with its first
+/// [perShelf] titles. When no category holds titles, a single
+/// "Recién añadidas" fallback row keeps the section from going empty.
 List<CatalogShelf<T>> buildShelves<T>(
   List<T> items,
   List<MediaCategory> categories, {
@@ -465,12 +496,13 @@ List<CatalogShelf<T>> buildShelves<T>(
     list.take(perShelf * 3).toList(),
     groupOf,
   ).take(perShelf).toList();
-  return [
-    (title: 'Recién añadidas', categoryId: null, items: first(items)),
+  final shelves = <CatalogShelf<T>>[
     for (var i = 0; i < categories.length; i++)
       if (byCategory[categories[i].id] case final list?)
         (title: labels[i], categoryId: categories[i].id, items: first(list)),
   ];
+  if (shelves.isNotEmpty) return shelves;
+  return [(title: 'Recién añadidas', categoryId: null, items: first(items))];
 }
 
 /// [items] as copy groups, each group once, in the order of [items].

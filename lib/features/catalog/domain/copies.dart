@@ -93,9 +93,8 @@ List<CopyGroup<T>> groupCopies<T>(
   final byKey = <String, List<int>>{};
   for (final item in items) {
     final title = titleOf(item);
-    final key = trendingMatchKey(title).isEmpty
-        ? title.trim().toLowerCase()
-        : trendingMatchKey(title);
+    final matchKey = trendingMatchKey(title);
+    final key = matchKey.isEmpty ? title.trim().toLowerCase() : matchKey;
     final given = yearOf(item)?.trim();
     final year = (given == null || given.isEmpty) ? yearInTitle(title) : given;
     final candidates = byKey[key] ?? const <int>[];
@@ -142,11 +141,19 @@ List<CopyGroup<T>> groupChannelCopies<T>(
 
 /// [copies] best quality first, keeping their order within a quality.
 List<T> _byQuality<T>(List<T> copies, String Function(T item) titleOf) {
-  final indexed = [for (var i = 0; i < copies.length; i++) (i, copies[i])]
-    ..sort((a, b) {
-      final byRank = _rank(qualityOfTitle(titleOf(a.$2)))
-          .compareTo(_rank(qualityOfTitle(titleOf(b.$2))));
-      return byRank != 0 ? byRank : a.$1.compareTo(b.$1);
-    });
-  return [for (final (_, c) in indexed) c];
+  // Most titles have a single copy: skip the quality patterns for them.
+  if (copies.length < 2) return copies;
+  // Ranks are read once per copy; the comparator runs many more times.
+  final ranked = [
+    for (var i = 0; i < copies.length; i++)
+      (
+        index: i,
+        rank: _rank(qualityOfTitle(titleOf(copies[i]))),
+        copy: copies[i],
+      ),
+  ]..sort((a, b) {
+    final byRank = a.rank.compareTo(b.rank);
+    return byRank != 0 ? byRank : a.index.compareTo(b.index);
+  });
+  return [for (final entry in ranked) entry.copy];
 }
