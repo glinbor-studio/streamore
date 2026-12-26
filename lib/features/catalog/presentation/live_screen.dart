@@ -7,15 +7,19 @@ import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/domain/channel_prefs.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
+import 'package:streamora/features/catalog/domain/epg_grid.dart';
 import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
 import 'package:streamora/features/catalog/domain/live_categories.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/features/catalog/domain/programme_reminder.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
 import 'package:streamora/features/catalog/presentation/epg_guide_grid.dart';
 import 'package:streamora/features/catalog/presentation/hide_live_categories_sheet.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
+import 'package:streamora/features/catalog/presentation/programme_reminders.dart';
+import 'package:streamora/features/catalog/presentation/programme_reminders_sheet.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/glass_header.dart';
@@ -32,7 +36,16 @@ class LiveScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Start the guide download alongside the channels; the grid never
     // waits for it.
-    ref.watch(epgGuideProvider);
+    ref
+      ..watch(epgGuideProvider)
+      ..listen(epgGuideProvider, (previous, next) {
+        // The provider also ticks every minute with the same guide.
+        final guide = next.value?.guide;
+        if (guide == null || identical(guide, previous?.value?.guide)) return;
+        unawaited(
+          ref.read(programmeRemindersProvider.notifier).followSchedule(guide),
+        );
+      });
     final all = ref.watch(liveChannelsProvider);
     return all.when(
       loading: () => Skeletonizer(
@@ -72,6 +85,37 @@ class _LiveContentState extends ConsumerState<_LiveContent> {
   /// views stay alive in an IndexedStack, so switching keeps the
   /// category, the search and each view's scroll position.
   bool _guide = false;
+
+  /// Adds the reminder of [programme], or removes [existing].
+  Future<void> _toggleReminder(
+    LiveChannel channel,
+    EpgProgramme programme,
+    ProgrammeReminder? existing,
+  ) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final notifier = ref.read(programmeRemindersProvider.notifier);
+    if (existing != null) {
+      await notifier.remove(existing);
+      showUndoSnackBar(
+        messenger,
+        message: 'Recordatorio quitado',
+        onUndo: () => notifier.restore(existing),
+      );
+      return;
+    }
+    final alarms = ref.read(programmeReminderAlarmsProvider);
+    final reminder = await notifier.add(channel, programme);
+    final allowed = await alarms.requestPermission();
+    final at = 'Te avisaremos a las ${epgClock(reminder.notifyAt)}';
+    showUndoSnackBar(
+      messenger,
+      // Say it when the notice needs the app to be open.
+      message: alarms.worksInBackground && allowed
+          ? at
+          : '$at si tienes Streamore abierta',
+      onUndo: () => notifier.remove(reminder),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -283,6 +327,20 @@ class _LiveContentState extends ConsumerState<_LiveContent> {
           programmes: programmesOf(group),
         ),
     ];
+    final reminders =
+        ref.watch(programmeRemindersProvider).value ??
+        const <ProgrammeReminder>[];
+    // Any copy of the channel counts: the one shown can change.
+    ProgrammeReminder? reminderOf(EpgGuideRow row, EpgProgramme programme) {
+      for (final reminder in reminders) {
+        if (reminder.start.isAtSameMomentAs(programme.start) &&
+            row.group.copies.any((copy) => copy.id == reminder.channelId)) {
+          return reminder;
+        }
+      }
+      return null;
+    }
+
     final allHidden =
         allCategories.isNotEmpty &&
         categories.isEmpty &&
@@ -464,6 +522,18 @@ class _LiveContentState extends ConsumerState<_LiveContent> {
                       : 'Ningún canal coincide con tu búsqueda.',
                   onWatch: (row) => watch(row.channel, filtered),
                   onBackToChannels: () => setState(() => _guide = false),
+                  isReminded: (row, programme) =>
+                      reminderOf(row, programme) != null,
+                  onToggleReminder: (row, programme) => unawaited(
+                    _toggleReminder(
+                      row.channel,
+                      programme,
+                      reminderOf(row, programme),
+                    ),
+                  ),
+                  reminderCount: reminders.length,
+                  onShowReminders: () =>
+                      unawaited(showProgrammeRemindersSheet(context)),
                 ),
               ),
             ],

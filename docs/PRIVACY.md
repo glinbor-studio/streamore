@@ -1,6 +1,6 @@
 # Política de privacidad — Streamore
 
-**Última actualización:** 2026-12-25
+**Última actualización:** 2026-12-26
 
 Streamore es un reproductor OTT genérico desarrollado por Guillermo Linares Borrego («el desarrollador»). Esta política describe qué datos manejan las apps de Windows y Android.
 
@@ -25,6 +25,7 @@ El **Modo demo** no requiere cuenta ni guarda credenciales.
 - **Marcadores de visto** (solo identificadores locales, por ejemplo `episode:42`): se guardan en las preferencias locales para mostrar qué películas y episodios has terminado. No contienen título, URL ni credencial y se eliminan al cerrar sesión.
 - **Mi lista** guarda las películas y series que añades, organizadas en las carpetas integradas de Películas y Series y en las carpetas que crees. Solo se conservan identificadores locales, nombres de carpetas y fechas; los títulos y las carátulas se leen del catálogo al abrir la lista. La lista se elimina al cerrar sesión.
 - **Catálogo guardado** (solo con cuentas Xtream): los nombres de categorías, canales, películas y series, sus identificadores, sinopsis y direcciones de carátulas se guardan en el almacenamiento privado de la app para mostrarlos al abrirla. No contiene tu usuario, tu contraseña ni direcciones de reproducción, y se elimina al cerrar sesión.
+- **Recordatorios de programas**: el canal, el título y la hora de los programas que pides recordar, y un identificador de tu cuenta del que no se pueden leer tu usuario ni tu servidor. En Android se programan como avisos del propio sistema, sin pasar por ningún servidor. Se eliminan al quitarlos, al mostrarse o al cerrar sesión.
 - **Preferencia de ajuste de vídeo** (llenar la pantalla o mostrar la imagen completa): se guarda en las preferencias locales. No contiene datos de cuenta, contenido ni red.
 - El reproductor y la caché de imágenes pueden guardar datos multimedia localmente para acelerar la reproducción.
 

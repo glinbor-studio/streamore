@@ -1,0 +1,233 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
+import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/features/catalog/domain/programme_reminder.dart';
+import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
+import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
+import 'package:streamora/features/catalog/presentation/playback_targets.dart';
+import 'package:streamora/features/catalog/presentation/programme_reminders.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/layout.dart';
+
+/// Announces programme reminders while the app is open and opens the
+/// channel of a tapped notice.
+///
+/// It wraps the home shell, which stays alive under the player, so a
+/// notice also shows over a video.
+class ProgrammeReminderHost extends ConsumerStatefulWidget {
+  /// Wraps [child].
+  const new({required this.child, super.key});
+
+  /// The home shell.
+  final Widget child;
+
+  @override
+  ConsumerState<ProgrammeReminderHost> createState() =>
+      _ProgrammeReminderHostState();
+}
+
+class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
+  late final ProgrammeReminderAlarms _alarms;
+  late final AppLifecycleListener _lifecycle;
+  Timer? _next;
+
+  @override
+  void initState() {
+    super.initState();
+    _alarms = ref.read(programmeReminderAlarmsProvider)
+      ..onOpened = (id) => unawaited(_open(id));
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_announce()));
+    unawaited(_start());
+  }
+
+  @override
+  void dispose() {
+    _next?.cancel();
+    _lifecycle.dispose();
+    _alarms.onOpened = null;
+    super.dispose();
+  }
+
+  Future<void> _start() async {
+    await _announce();
+    if (!mounted) return;
+    // Loaded before this widget listened, when signing in again.
+    _schedule(ref.read(programmeRemindersProvider).value ?? const []);
+    await ref.read(programmeRemindersProvider.notifier).resync();
+    final opened = await _alarms.takeOpened();
+    if (opened != null && mounted) await _open(opened);
+  }
+
+  /// Waits for the soonest reminder.
+  void _schedule(List<ProgrammeReminder> reminders) {
+    _next?.cancel();
+    _next = null;
+    DateTime? soonest;
+    for (final reminder in reminders) {
+      if (soonest == null || reminder.notifyAt.isBefore(soonest)) {
+        soonest = reminder.notifyAt;
+      }
+    }
+    if (soonest == null) return;
+    final wait = soonest.difference(DateTime.now());
+    _next = Timer(
+      wait.isNegative ? Duration.zero : wait,
+      () => unawaited(_announce()),
+    );
+  }
+
+  /// In the background the system notification does the job, where there
+  /// is one; coming back to the app catches up.
+  bool get _canAnnounce {
+    if (!_alarms.worksInBackground) return true;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    return lifecycle == null || lifecycle == AppLifecycleState.resumed;
+  }
+
+  Future<void> _announce() async {
+    if (!mounted || !_canAnnounce) return;
+    final now = DateTime.now();
+    final due = await ref
+        .read(programmeRemindersProvider.notifier)
+        .takeDue(now);
+    if (!mounted || due.isEmpty) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final wide = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
+    for (final reminder in due) {
+      messenger?.showSnackBar(
+        SnackBar(
+          key: Key('reminder-notice-${reminder.id}'),
+          // On a wide screen a full-width bar would look stretched.
+          width: wide ? 520 : null,
+          showCloseIcon: true,
+          content: _Notice(reminder: reminder, now: now),
+          duration: const Duration(seconds: 12),
+          persist: false,
+          action: SnackBarAction(
+            label: 'Ver canal',
+            onPressed: () => unawaited(_open(reminder.id)),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _open(String id) async {
+    final target = parseReminderId(id);
+    if (target == null) return;
+    // The notification may be from an account that is no longer active.
+    if (target.accountKey != ref.read(hiddenLiveCategoriesAccountKeyProvider)) {
+      return;
+    }
+    LiveChannel? channel;
+    var channels = const <LiveChannel>[];
+    try {
+      channels = await ref.read(liveChannelsProvider.future);
+    } on Object {
+      // Reported below, like a channel that is gone.
+    }
+    for (final candidate in channels) {
+      if (candidate.id == target.channelId) channel = candidate;
+    }
+    if (!mounted) return;
+    if (channel == null) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('No se pudo abrir el canal.')),
+      );
+      return;
+    }
+    // Leave the current player first, and let it finish closing, so two
+    // of them never overlap.
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.popUntil((route) => route.isFirst);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      if (!mounted) return;
+    }
+    _watch(channel, channels);
+  }
+
+  void _watch(LiveChannel channel, List<LiveChannel> channels) {
+    final groups = groupChannelCopies(channels, titleOf: (c) => c.title);
+    final prefs = ref.read(channelPrefsProvider.notifier);
+    void markWatched(LiveChannel played) {
+      final group = groups.firstWhere(
+        (group) => group.copies.any((copy) => copy.id == played.id),
+      );
+      unawaited(
+        prefs.markWatchedGroup(played.id, [
+          for (final copy in group.copies) copy.id,
+        ]),
+      );
+    }
+
+    markWatched(channel);
+    play(
+      context,
+      liveTarget(
+        ref.read(catalogRepositoryProvider),
+        channel,
+        groups: groups,
+        onPlayed: markWatched,
+        rememberedCopyIds:
+            ref.read(channelPrefsProvider).value?.rememberedCopyIds() ??
+            const {},
+        onSourceConfirmed: (groupId, copyId) =>
+            unawaited(prefs.rememberCopy(groupId, copyId)),
+        onSourceForgotten: (groupId, copyId) =>
+            unawaited(prefs.forgetCopy(groupId, copyId)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(programmeRemindersProvider, (_, next) {
+      final reminders = next.value;
+      if (reminders != null) _schedule(reminders);
+    });
+    return widget.child;
+  }
+}
+
+/// Content of the notice: the programme, and when and where it is on.
+class _Notice extends StatelessWidget {
+  const new({required this.reminder, required this.now});
+
+  final ProgrammeReminder reminder;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      const Icon(Icons.notifications_active, color: AppColors.accent),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              reminder.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.text,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              reminder.noticeLineAt(now),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
