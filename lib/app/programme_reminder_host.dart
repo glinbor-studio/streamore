@@ -38,7 +38,7 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
   void initState() {
     super.initState();
     _alarms = ref.read(programmeReminderAlarmsProvider)
-      ..onOpened = (id) => unawaited(_open(id));
+      ..listenOpened((id) => unawaited(_open(id)));
     _lifecycle = AppLifecycleListener(onResume: () => unawaited(_announce()));
     unawaited(_start());
   }
@@ -47,7 +47,7 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
   void dispose() {
     _next?.cancel();
     _lifecycle.dispose();
-    _alarms.onOpened = null;
+    _alarms.listenOpened(null);
     super.dispose();
   }
 

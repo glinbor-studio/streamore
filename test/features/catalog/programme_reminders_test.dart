@@ -193,7 +193,7 @@ void main() {
       expect(container.read(programmeRemindersProvider).value, isEmpty);
     });
 
-    test('one missed until the programme ended is dropped in silence', () async {
+    test('one missed until the end is dropped in silence', () async {
       final container = open();
       final notifier = container.read(programmeRemindersProvider.notifier);
       final reminder = await notifier.add(channel, programme);

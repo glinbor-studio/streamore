@@ -74,7 +74,7 @@ class AndroidReminderAlarms implements ProgrammeReminderAlarms {
   }
 
   @override
-  set onOpened(void Function(String id)? handler) {
+  void listenOpened(void Function(String id)? handler) {
     _channel.setMethodCallHandler(
       handler == null
           ? null

@@ -5,8 +5,11 @@ class FakeAlarms implements ProgrammeReminderAlarms {
   Set<String> scheduled = {};
   String? opened;
 
-  @override
+  /// Simulates tapping a notification.
   void Function(String id)? onOpened;
+
+  @override
+  void listenOpened(void Function(String id)? handler) => onOpened = handler;
 
   @override
   bool get worksInBackground => true;

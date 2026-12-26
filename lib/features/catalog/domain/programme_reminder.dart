@@ -233,8 +233,9 @@ abstract interface class ProgrammeReminderAlarms {
   /// Id of the notification that opened the app, once.
   Future<String?> takeOpened();
 
-  /// Hears about notifications tapped while the app is open.
-  set onOpened(void Function(String id)? handler);
+  /// Hears about notifications tapped while the app is open; null
+  /// stops listening.
+  void listenOpened(void Function(String id)? handler);
 }
 
 /// Platforms without background notices: only the one inside the app.
@@ -258,5 +259,5 @@ class NoReminderAlarms implements ProgrammeReminderAlarms {
   Future<String?> takeOpened() async => null;
 
   @override
-  set onOpened(void Function(String id)? handler) {}
+  void listenOpened(void Function(String id)? handler) {}
 }

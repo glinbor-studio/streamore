@@ -25,8 +25,8 @@ class _Repository extends DemoCatalogRepository {
   ];
 
   @override
-  Uri liveUrl(LiveChannel channel) =>
-      Uri.parse('https://example.com/${channel.id}.m3u8');
+  String liveUrl(LiveChannel channel) =>
+      'https://example.com/${channel.id}.m3u8';
 }
 
 Future<ProviderContainer> _pump(WidgetTester tester, FakeAlarms alarms) async {
