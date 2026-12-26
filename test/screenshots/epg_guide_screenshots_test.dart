@@ -95,6 +95,15 @@ void _guideSuite(
 
     if (detail && await _openFutureDetail(tester)) {
       await shotScreenshot(tester, '$platform-34-epg-guide-detail', dpr);
+      final remind = find.byKey(const Key('epg-detail-reminder'));
+      // Base code without reminders: these shots only exist after.
+      if (remind.evaluate().isEmpty) return;
+      await tester.tap(remind);
+      await tester.pumpAndSettle();
+      await shotScreenshot(tester, '$platform-35-epg-reminder-set', dpr);
+      await tester.tap(find.byKey(const Key('epg-reminders')));
+      await tester.pumpAndSettle();
+      await shotScreenshot(tester, '$platform-35-epg-reminders', dpr);
     }
   });
 }

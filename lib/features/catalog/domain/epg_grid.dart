@@ -212,3 +212,11 @@ String epgDurationLabel(Duration duration) {
   if (minutes == 0) return '$hours h';
   return '$hours h $minutes min';
 }
+
+/// Local time of [instant], like «21:05».
+String epgClock(DateTime instant) {
+  final local = instant.toLocal();
+  final hour = local.hour.toString().padLeft(2, '0');
+  final minute = local.minute.toString().padLeft(2, '0');
+  return '$hour:$minute';
+}
