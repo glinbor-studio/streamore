@@ -101,6 +101,7 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
         SnackBar(
           key: Key('reminder-notice-${reminder.id}'),
           // On a wide screen a full-width bar would look stretched.
+          behavior: SnackBarBehavior.floating,
           width: wide ? 520 : null,
           showCloseIcon: true,
           content: _Notice(reminder: reminder, now: now),
