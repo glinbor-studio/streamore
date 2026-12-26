@@ -197,7 +197,12 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.surfaceHigh,
-        contentTextStyle: const TextStyle(color: AppColors.text),
+        contentTextStyle: base.textTheme.bodyMedium?.copyWith(
+          color: AppColors.text,
+        ),
+        // The default is a dark blue, hard to read on this surface.
+        actionTextColor: AppColors.accent,
+        closeIconColor: AppColors.textMuted,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
