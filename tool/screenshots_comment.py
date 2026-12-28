@@ -97,10 +97,10 @@ def group(names):
     }
 
 
-def details(title, count, is_open):
+def details(title, count, is_open, tag='b'):
     # The blank line after the summary lets GitHub read Markdown inside.
     state = ' open' if is_open else ''
-    return f'<details{state}><summary><b>{title}</b> ({count})</summary>\n'
+    return f'<details{state}><summary><{tag}>{title} ({count})</{tag}></summary>\n'
 
 
 def comment(changed, before, *, pr, sha, base_sha, repo):
@@ -129,7 +129,8 @@ def comment(changed, before, *, pr, sha, base_sha, repo):
     )
     for device, sections in group(changed).items():
         total = sum(len(names) for names in sections.values())
-        lines += ['', details(device, total, is_open)]
+        # Big title and indented content, to tell a device from its sections.
+        lines += ['', details(device, total, is_open, 'h2'), '<blockquote>', '']
         for section, names in sections.items():
             lines += [details(section, len(names), is_open)]
             for name in names:
@@ -144,7 +145,7 @@ def comment(changed, before, *, pr, sha, base_sha, repo):
                     '',
                 ]
             lines += ['</details>', '']
-        lines.append('</details>')
+        lines += ['</blockquote>', '</details>']
     return '\n'.join(lines)
 
 
