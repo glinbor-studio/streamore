@@ -406,15 +406,3 @@ jobs:
                 );
               }
             }
-        run: |
-          set -euo pipefail
-          CHANNEL=prueba
-          VERSION=
-          if [[ "$COMMENT_BODY" =~ ^/apk\ v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
-            CHANNEL=github
-            VERSION="${BASH_REMATCH[1]}"
-          fi
-          flutter build apk --release --split-per-abi \
-            --dart-define=TMDB_READ_TOKEN=$TMDB_READ_TOKEN \
-            --dart-define=STREAMORE_VERSION="$VERSION" \
-            --dart-define=STREAMORE_CHANNEL="$CHANNEL"
