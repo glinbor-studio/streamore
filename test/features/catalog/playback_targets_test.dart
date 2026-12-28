@@ -110,6 +110,32 @@ void main() {
     expect(playbackQueue(first), [first]);
   });
 
+  test('asking canZap does not rebuild the whole channel list', () {
+    // The player asks canZap several times per build, and builds
+    // again on every position update. Entering from a reminder the
+    // source list is every channel of the provider, so rebuilding
+    // it per question saturated the main thread and Android showed
+    // the not-responding dialog over and over.
+    final counting = _CountingRepository();
+    final channels = [
+      for (var i = 0; i < 300; i++)
+        LiveChannel(id: i, title: 'Channel $i', directUrl: 'demo'),
+    ];
+    final target = liveTarget(
+      counting,
+      channels.first,
+      groups: [
+        for (final c in channels) CopyGroup([c]),
+      ],
+    );
+    for (var i = 0; i < 20; i++) {
+      expect(target.canZap, isTrue);
+    }
+    expect(target.channelList, hasLength(300));
+    // The starting target plus one build of the list, not one per ask.
+    expect(counting.liveUrlCalls, lessThanOrEqualTo(301));
+  });
+
   test('no source list, nowhere to zap', () async {
     final channel = (await repo.liveChannels()).first;
     final target = liveTarget(repo, channel);

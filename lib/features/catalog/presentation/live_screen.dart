@@ -159,7 +159,9 @@ class _LiveContentState extends ConsumerState<_LiveContent> {
     final prefsNotifier = ref.read(channelPrefsProvider.notifier);
     // Favourites and recent channels are groups, not copies: one card
     // per channel even when several qualities were starred or watched.
-    final allGroups = groupChannelCopies(all, titleOf: (c) => c.title);
+    final allGroups =
+        ref.watch(liveGroupsProvider).value ??
+        groupChannelCopies(all, titleOf: (c) => c.title);
     final groupById = {
       for (final g in allGroups)
         for (final c in g.copies) c.id: g,

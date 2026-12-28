@@ -97,8 +97,20 @@ class PlaybackTarget {
   final List<PlaybackTarget> Function()? channelListBuilder;
 
   /// Source channels for zapping; empty outside live TV.
-  List<PlaybackTarget> get channelList =>
-      channelListBuilder?.call() ?? const [];
+  ///
+  /// Built once per target and remembered: the player asks [canZap]
+  /// several times per build and rebuilds on every position update,
+  /// and with a provider-sized list rebuilding it per question
+  /// saturated the main thread until Android showed the
+  /// not-responding dialog. The cache lives in an [Expando] so the
+  /// target itself stays immutable and const-constructible.
+  List<PlaybackTarget> get channelList {
+    final builder = channelListBuilder;
+    if (builder == null) return const [];
+    return _channelLists[this] ??= builder();
+  }
+
+  static final _channelLists = Expando<List<PlaybackTarget>>();
 
   /// Whether previous/next channel buttons make sense.
   bool get canZap => kind == PlaybackKind.live && channelList.length > 1;
@@ -134,9 +146,15 @@ class PlaybackTarget {
   final List<PlaybackTarget> Function()? sourceCopiesBuilder;
 
   /// Copies of this channel in trial order; just itself outside
-  /// live TV or when the channel has a single copy.
-  List<PlaybackTarget> get sourceCopies =>
-      sourceCopiesBuilder?.call() ?? [this];
+  /// live TV or when the channel has a single copy. Built once per
+  /// target, like [channelList].
+  List<PlaybackTarget> get sourceCopies {
+    final builder = sourceCopiesBuilder;
+    if (builder == null) return [this];
+    return _sourceCopies[this] ??= builder();
+  }
+
+  static final _sourceCopies = Expando<List<PlaybackTarget>>();
 
   /// Whether the user picked this copy by hand. A manual pick leads
   /// the trial order; the automatic walk still covers the rest.

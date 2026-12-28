@@ -198,7 +198,12 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
     List<LiveChannel> channels,
     Map<int, int> rememberedCopyIds,
   ) {
-    final groups = groupChannelCopies(channels, titleOf: (c) => c.title);
+    // Grouped once by the provider while Live is alive underneath;
+    // regrouping every channel here would land on the main thread
+    // in the middle of the cold start.
+    final groups =
+        ref.read(liveGroupsProvider).value ??
+        groupChannelCopies(channels, titleOf: (c) => c.title);
     final prefs = ref.read(channelPrefsProvider.notifier);
     // The same copy a tap in Live plays: the remembered one when
     // there is one, otherwise the best. The stored copy only says
