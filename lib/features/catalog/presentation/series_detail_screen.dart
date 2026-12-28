@@ -164,6 +164,8 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                     if (next != null && detail.value != null)
                       FilledButton.icon(
                         key: const Key('series-play'),
+                        // A remote lands on Play, not on the back arrow.
+                        autofocus: true,
                         onPressed: () => play(
                           context,
                           episodeTarget(

@@ -1,6 +1,7 @@
 package dev.streamora.streamora
 
 import android.app.PendingIntent
+import android.app.UiModeManager
 import android.app.PictureInPictureParams
 import android.app.RemoteAction
 import android.content.BroadcastReceiver
@@ -10,8 +11,12 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.drawable.Icon
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.Build
 import android.util.Rational
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -24,9 +29,16 @@ import io.flutter.plugin.common.MethodChannel
  * Tapping the window shows the system controls (settings top-left,
  * close top-right, expand centred) plus our actions in the bottom
  * row: pause/play, flanked by previous/next episode for series.
+ *
+ * The same channel carries the media session (title, play/pause,
+ * previous/next and seek for the television remote, lock screen and
+ * Bluetooth), keeps the screen on while playing, and reports
+ * whether this is a television, where back leaves the player
+ * instead of floating it.
  */
 class MainActivity : FlutterActivity() {
     private var pipChannel: MethodChannel? = null
+    private var mediaSession: MediaSession? = null
 
     // Armed by Dart while a video plays: leaving the app floats it.
     private var pipAutoEnter = false
@@ -90,6 +102,7 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(null)
                     }
+                    "isTelevision" -> result.success(isTelevision())
                     "setPlaying" -> {
                         pipPlaying = call.argument<Boolean>("playing") ?: pipPlaying
                         pipHasPrevious =
@@ -108,12 +121,96 @@ class MainActivity : FlutterActivity() {
                                 // the next enter picks the icon up.
                             }
                         }
+                        updateMediaSession(
+                            pipPlaying,
+                            call.argument<String>("title"),
+                            call.argument<String>("subtitle"),
+                        )
                         result.success(null)
                     }
                     else -> result.notImplemented()
                 }
             }
         }
+    }
+
+    private fun isTelevision(): Boolean {
+        val uiMode = getSystemService(UiModeManager::class.java)
+        return uiMode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+    }
+
+    private fun updateMediaSession(
+        playing: Boolean,
+        title: String?,
+        subtitle: String?,
+    ) {
+        if (playing) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        if (title.isNullOrEmpty()) {
+            mediaSession?.isActive = false
+            return
+        }
+        val session = mediaSession ?: MediaSession(this, "Streamore").also {
+            it.setCallback(object : MediaSession.Callback() {
+                override fun onPlay() {
+                    pipChannel?.invokeMethod("play", null)
+                }
+
+                override fun onPause() {
+                    pipChannel?.invokeMethod("pause", null)
+                }
+
+                override fun onStop() {
+                    pipChannel?.invokeMethod("stop", null)
+                }
+
+                override fun onSkipToNext() {
+                    pipChannel?.invokeMethod("next", null)
+                }
+
+                override fun onSkipToPrevious() {
+                    pipChannel?.invokeMethod("previous", null)
+                }
+
+                override fun onSeekTo(pos: Long) {
+                    pipChannel?.invokeMethod("seek", pos.toInt())
+                }
+            })
+            mediaSession = it
+        }
+        session.setMetadata(
+            MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle)
+                .build(),
+        )
+        session.setPlaybackState(
+            PlaybackState.Builder()
+                .setActions(
+                    PlaybackState.ACTION_PLAY or
+                        PlaybackState.ACTION_PAUSE or
+                        PlaybackState.ACTION_PLAY_PAUSE or
+                        PlaybackState.ACTION_STOP or
+                        PlaybackState.ACTION_SKIP_TO_NEXT or
+                        PlaybackState.ACTION_SKIP_TO_PREVIOUS or
+                        PlaybackState.ACTION_SEEK_TO,
+                )
+                .setState(
+                    if (playing) {
+                        PlaybackState.STATE_PLAYING
+                    } else {
+                        PlaybackState.STATE_PAUSED
+                    },
+                    PlaybackState.PLAYBACK_POSITION_UNKNOWN,
+                    if (playing) 1f else 0f,
+                )
+                .build(),
+        )
+        session.isActive = true
     }
 
     private fun pipParams(): PictureInPictureParams {
@@ -204,6 +301,9 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        mediaSession?.release()
+        mediaSession = null
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         try {
             unregisterReceiver(pipActionReceiver)
         } catch (e: IllegalArgumentException) {

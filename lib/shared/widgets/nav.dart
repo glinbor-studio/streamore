@@ -281,7 +281,7 @@ class IconRail extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: _RailButton(
-                key: Key('nav-${items[i].id}'),
+                buttonKey: Key('nav-${items[i].id}'),
                 label: items[i].label,
                 icon: i == selectedIndex
                     ? items[i].selectedIcon
@@ -293,7 +293,7 @@ class IconRail extends StatelessWidget {
             ),
           const Spacer(),
           _RailButton(
-            key: const Key('logout'),
+            buttonKey: const Key('logout'),
             label: 'Cerrar sesión',
             icon: Icons.logout,
             selected: false,
@@ -309,13 +309,16 @@ class IconRail extends StatelessWidget {
 
 class _RailButton extends StatelessWidget {
   const new({
+    required this.buttonKey,
     required this.label,
     required this.icon,
     required this.selected,
     required this.extended,
     required this.onTap,
-    super.key,
   });
+
+  /// Key of the tappable itself, so tests can see it take focus.
+  final Key buttonKey;
 
   final String label;
   final IconData icon;
@@ -345,6 +348,10 @@ class _RailButton extends StatelessWidget {
     return FocusRing(
       borderRadius: 16,
       child: InkWell(
+        key: buttonKey,
+        // The selected section is where a remote starts: without an
+        // initial focus a television shows no cursor at all.
+        autofocus: selected,
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: AnimatedContainer(
