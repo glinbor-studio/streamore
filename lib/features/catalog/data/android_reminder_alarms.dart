@@ -2,7 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:streamora/features/catalog/domain/programme_reminder.dart';
+
+const _askedExactKey = 'programme_reminders_asked_exact';
 
 /// Talks to the reminder alarms in `ProgrammeReminders.kt`.
 ///
@@ -44,9 +47,12 @@ class AndroidReminderAlarms implements ProgrammeReminderAlarms {
   }
 
   @override
-  Future<Set<String>?> pending() async {
+  Future<Map<String, DateTime>?> pending() async {
     try {
-      return (await _channel.invokeListMethod<String>('pending'))?.toSet();
+      final waiting = await _channel.invokeMapMethod<String, int>('pending');
+      return waiting?.map(
+        (id, ms) => MapEntry(id, DateTime.fromMillisecondsSinceEpoch(ms)),
+      );
     } on Object {
       return null;
     }
@@ -61,6 +67,28 @@ class AndroidReminderAlarms implements ProgrammeReminderAlarms {
           NotificationPermission.granted;
     } on Object {
       return false;
+    }
+  }
+
+  @override
+  Future<bool> shouldAskExact() async {
+    try {
+      if (await FlutterForegroundTask.canScheduleExactAlarms) return false;
+      final prefs = SharedPreferencesAsync();
+      if (await prefs.getBool(_askedExactKey) ?? false) return false;
+      await prefs.setBool(_askedExactKey, true);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> openExactSettings() async {
+    try {
+      await FlutterForegroundTask.openAlarmsAndRemindersSettings();
+    } on Object {
+      // No such settings here (some televisions): notices stay inexact.
     }
   }
 

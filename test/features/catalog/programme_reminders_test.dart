@@ -33,15 +33,26 @@ EpgGuide _guide(List<EpgProgramme> programmes) =>
 
 void main() {
   group('ProgrammeReminder', () {
-    test('is announced ten minutes early, or at the start when late', () {
-      expect(
-        _reminder('Partido', const Duration(hours: 1)).notifyAt,
-        _now.add(const Duration(minutes: 50)),
-      );
-      expect(
-        _reminder('Partido', const Duration(minutes: 5)).notifyAt,
-        _now.add(const Duration(minutes: 5)),
-      );
+    test('is announced five minutes early and again at the start', () {
+      final reminder = _reminder('Partido', const Duration(minutes: 20));
+      expect(reminder.notifyAt, _now.add(const Duration(minutes: 15)));
+
+      final next = reminder.afterNoticeAt(reminder.notifyAt);
+      expect(next?.id, reminder.id);
+      expect(next?.notifyAt, reminder.start);
+      expect(next?.afterNoticeAt(reminder.start), isNull);
+    });
+
+    test('with five minutes or less left, only at the start', () {
+      for (final left in const [Duration(minutes: 5), Duration(minutes: 1)]) {
+        final reminder = _reminder('Partido', left);
+        expect(reminder.notifyAt, reminder.start);
+      }
+    });
+
+    test('an early notice that comes after the start is the last one', () {
+      final reminder = _reminder('Partido', const Duration(hours: 1));
+      expect(reminder.afterNoticeAt(reminder.start), isNull);
     });
 
     test('its id says which account and channel to open', () {
@@ -53,10 +64,7 @@ void main() {
     test('says when it has already started', () {
       final reminder = _reminder('Partido', const Duration(hours: 1));
       expect(reminder.noticeLineAt(_now), endsWith('· Gol TV'));
-      expect(
-        reminder.noticeLineAt(reminder.start),
-        'Ya ha empezado · Gol TV',
-      );
+      expect(reminder.noticeLineAt(reminder.start), 'Ya ha empezado · Gol TV');
     });
   });
 
@@ -71,7 +79,7 @@ void main() {
         _now,
       ).single;
       expect(next.start, _now.add(later));
-      expect(next.notifyAt, _now.add(const Duration(minutes: 70)));
+      expect(next.notifyAt, _now.add(const Duration(minutes: 75)));
     });
 
     test('an unmoved programme ignores its later repeats', () {
@@ -152,7 +160,7 @@ void main() {
       final reminder = await open()
           .read(programmeRemindersProvider.notifier)
           .add(channel, programme);
-      expect(alarms.scheduled, {reminder.id});
+      expect(alarms.scheduled.keys, {reminder.id});
 
       final reopened = await open().read(programmeRemindersProvider.future);
       expect(reopened.single.id, reminder.id);
@@ -176,7 +184,7 @@ void main() {
       expect(stored, isEmpty);
     });
 
-    test('each one is announced once, unless the system already did', () async {
+    test('each notice comes once: early and at the start', () async {
       final container = open();
       final notifier = container.read(programmeRemindersProvider.notifier);
       final reminder = await notifier.add(channel, programme);
@@ -186,11 +194,40 @@ void main() {
         reminder.id,
       );
       expect(await notifier.takeDue(reminder.notifyAt), isEmpty);
+      // It stays, with its alarm, until the start.
+      expect(alarms.scheduled, {reminder.id: reminder.start});
 
-      await notifier.add(channel, programme);
-      alarms.scheduled.clear();
-      expect(await notifier.takeDue(reminder.notifyAt), isEmpty);
+      expect((await notifier.takeDue(reminder.start)).single.id, reminder.id);
       expect(container.read(programmeRemindersProvider).value, isEmpty);
+      expect(alarms.scheduled, isEmpty);
+    });
+
+    test('a notice the system already gave is not repeated', () async {
+      final container = open();
+      final notifier = container.read(programmeRemindersProvider.notifier);
+      final reminder = await notifier.add(channel, programme);
+      // The early one went out with the app closed.
+      alarms.scheduled[reminder.id] = reminder.start;
+      expect(await notifier.takeDue(reminder.notifyAt), isEmpty);
+      expect(
+        container.read(programmeRemindersProvider).value?.single.notifyAt,
+        reminder.start,
+      );
+
+      // And so did the one at the start.
+      alarms.scheduled.clear();
+      expect(await notifier.takeDue(reminder.start), isEmpty);
+      expect(container.read(programmeRemindersProvider).value, isEmpty);
+    });
+
+    test('two checks at once give a single notice', () async {
+      final notifier = open().read(programmeRemindersProvider.notifier);
+      final reminder = await notifier.add(channel, programme);
+      final notices = await Future.wait([
+        notifier.takeDue(reminder.notifyAt),
+        notifier.takeDue(reminder.notifyAt),
+      ]);
+      expect(notices.expand((due) => due), hasLength(1));
     });
 
     test('one missed until the end is dropped in silence', () async {

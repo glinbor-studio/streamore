@@ -2,7 +2,8 @@ import 'package:streamora/features/catalog/domain/programme_reminder.dart';
 
 /// System alarms kept in memory.
 class FakeAlarms implements ProgrammeReminderAlarms {
-  Set<String> scheduled = {};
+  /// Next notice of each reminder, by reminder id.
+  Map<String, DateTime> scheduled = {};
   String? opened;
 
   /// Simulates tapping a notification.
@@ -15,14 +16,21 @@ class FakeAlarms implements ProgrammeReminderAlarms {
   bool get worksInBackground => true;
 
   @override
-  Future<void> sync(List<ProgrammeReminder> reminders) async =>
-      scheduled = {for (final reminder in reminders) reminder.id};
+  Future<void> sync(List<ProgrammeReminder> reminders) async => scheduled = {
+    for (final reminder in reminders) reminder.id: reminder.notifyAt,
+  };
 
   @override
-  Future<Set<String>?> pending() async => {...scheduled};
+  Future<Map<String, DateTime>?> pending() async => {...scheduled};
 
   @override
   Future<bool> requestPermission() async => true;
+
+  @override
+  Future<bool> shouldAskExact() async => false;
+
+  @override
+  Future<void> openExactSettings() async {}
 
   @override
   Future<String?> takeOpened() async {

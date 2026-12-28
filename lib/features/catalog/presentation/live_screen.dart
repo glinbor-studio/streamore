@@ -106,7 +106,15 @@ class _LiveContentState extends ConsumerState<_LiveContent> {
     final alarms = ref.read(programmeReminderAlarmsProvider);
     final reminder = await notifier.add(channel, programme);
     final allowed = await alarms.requestPermission();
-    final at = 'Te avisaremos a las ${epgClock(reminder.notifyAt)}';
+    if (alarms.worksInBackground &&
+        allowed &&
+        await alarms.shouldAskExact() &&
+        mounted) {
+      await _explainExactAlarms(context, alarms);
+    }
+    final at = reminder.notifyAt.isBefore(reminder.start)
+        ? 'Te avisaremos a las ${epgClock(reminder.notifyAt)} y al empezar'
+        : 'Te avisaremos al empezar, a las ${epgClock(reminder.start)}';
     showUndoSnackBar(
       messenger,
       // Say it when the notice needs the app to be open.
@@ -544,6 +552,36 @@ class _LiveContentState extends ConsumerState<_LiveContent> {
       ],
     );
   }
+}
+
+/// Explains why the exact alarm permission helps and opens its settings.
+Future<void> _explainExactAlarms(
+  BuildContext context,
+  ProgrammeReminderAlarms alarms,
+) async {
+  final open = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Avisos a su hora'),
+      content: const Text(
+        'Para avisarte justo 5 minutos antes y al empezar, Android '
+        'necesita que permitas «Alarmas y recordatorios» a Streamore. '
+        'Sin ese permiso los avisos pueden llegar tarde.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Ahora no'),
+        ),
+        TextButton(
+          key: const Key('exact-alarms-settings'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Abrir ajustes'),
+        ),
+      ],
+    ),
+  );
+  if (open ?? false) await alarms.openExactSettings();
 }
 
 /// Lets the user pick one of a channel's [copies] and plays it.

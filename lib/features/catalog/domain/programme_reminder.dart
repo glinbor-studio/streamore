@@ -3,8 +3,9 @@ import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/catalog/domain/epg_grid.dart';
 import 'package:streamora/shared/text_normalizer.dart';
 
-/// How long before the start a reminder is announced.
-const programmeReminderLead = Duration(minutes: 10);
+/// How long before the start the first notice of a reminder comes.
+/// The second one always comes at the start.
+const programmeReminderLead = Duration(minutes: 5);
 
 /// A programme that moved further than this is another broadcast.
 const _maxShift = Duration(hours: 3);
@@ -25,8 +26,8 @@ class ProgrammeReminder {
   });
 
   /// Reminder of [programme] in channel [channelId], announced
-  /// [programmeReminderLead] before it starts, or right when it starts
-  /// if that moment has already passed at [now].
+  /// [programmeReminderLead] before it starts and again when it starts,
+  /// or only when it starts if the first moment has passed at [now].
   factory forProgramme({
     required String accountKey,
     required int channelId,
@@ -106,15 +107,30 @@ class ProgrammeReminder {
   /// End instant.
   final DateTime end;
 
-  /// Instant to announce it.
+  /// Instant of its next notice: the early one or the start.
   final DateTime notifyAt;
 
   /// Identifies the reminder by account, channel and start. It travels
   /// with the notification so a tap knows what to open.
   String get id => '$accountKey|$channelId|${start.millisecondsSinceEpoch}';
 
-  /// Whether its moment has come at [now], even if it is already over.
+  /// Whether its next notice is due at [now], even if it is over.
   bool isDueAt(DateTime now) => !now.isBefore(notifyAt);
+
+  /// What is left of it after giving its notice at [now]: the one at
+  /// the start, or null when that was it.
+  ProgrammeReminder? afterNoticeAt(DateTime now) => now.isBefore(start)
+      ? ProgrammeReminder(
+          accountKey: accountKey,
+          channelId: channelId,
+          channelTitle: channelTitle,
+          epgChannelId: epgChannelId,
+          title: title,
+          start: start,
+          end: end,
+          notifyAt: start,
+        )
+      : null;
 
   /// Copy following [programme] to its new times.
   ProgrammeReminder movedTo(EpgProgramme programme, DateTime now) =>
@@ -223,12 +239,19 @@ abstract interface class ProgrammeReminderAlarms {
   /// Schedules exactly [reminders], cancelling any other.
   Future<void> sync(List<ProgrammeReminder> reminders);
 
-  /// Ids still waiting to be announced by the system, or null when it
-  /// cannot tell.
-  Future<Set<String>?> pending();
+  /// Next notice the system still has to give for each reminder id, or
+  /// null when it cannot tell.
+  Future<Map<String, DateTime>?> pending();
 
   /// Asks for the notification permission; false when it is denied.
   Future<bool> requestPermission();
+
+  /// Whether to explain now that notices can come late without the
+  /// exact alarm permission. True at most once per device.
+  Future<bool> shouldAskExact();
+
+  /// Opens the system settings of the exact alarm permission.
+  Future<void> openExactSettings();
 
   /// Id of the notification that opened the app, once.
   Future<String?> takeOpened();
@@ -250,10 +273,16 @@ class NoReminderAlarms implements ProgrammeReminderAlarms {
   Future<void> sync(List<ProgrammeReminder> reminders) async {}
 
   @override
-  Future<Set<String>?> pending() async => null;
+  Future<Map<String, DateTime>?> pending() async => null;
 
   @override
   Future<bool> requestPermission() async => true;
+
+  @override
+  Future<bool> shouldAskExact() async => false;
+
+  @override
+  Future<void> openExactSettings() async {}
 
   @override
   Future<String?> takeOpened() async => null;

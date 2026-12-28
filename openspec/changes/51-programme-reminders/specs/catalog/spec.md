@@ -3,12 +3,19 @@
 ## Requirement: programme reminders
 
 A future programme in the guide SHALL offer adding and removing a
-reminder. It SHALL be announced about ten minutes before the start, or
-at the start when less time is left, once, and open the channel. On
+reminder. It SHALL be announced once five minutes before the start and
+once at the start, or only at the start when five minutes or less are
+left, and open the channel. On
 Android it SHALL be announced with the app closed and after a reboot.
 Elsewhere it SHALL be announced while the app is open. Signing out
 SHALL remove every reminder. Notices SHALL NOT contain URLs or
 credentials.
+
+### Scenario: opened from a closed app
+
+- **WHEN** a notification is tapped with the app closed
+- **THEN** a plain waiting screen shows until the player comes in,
+  never a half loaded home
 
 ### Scenario: schedule change
 

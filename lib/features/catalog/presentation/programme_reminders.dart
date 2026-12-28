@@ -111,29 +111,37 @@ class ProgrammeRemindersNotifier
     if (before.join('\n') != after.join('\n')) await _update((_) => next);
   }
 
-  /// Takes the reminders to announce inside the app at [now]. They
-  /// leave the list, so each one is announced once: those the system
-  /// already announced are dropped without a second notice.
+  /// Takes the reminders to announce inside the app at [now]. Each one
+  /// moves on to its next notice, or leaves the list after the one at
+  /// the start; notices the system already gave are not repeated.
   Future<List<ProgrammeReminder>> takeDue(DateTime now) async {
-    final current = state.value ?? await future;
-    final due = [
-      for (final reminder in current)
+    List<ProgrammeReminder> dueIn(List<ProgrammeReminder> reminders) => [
+      for (final reminder in reminders)
         if (reminder.isDueAt(now)) reminder,
     ];
-    if (due.isEmpty) return const [];
+    if (dueIn(state.value ?? await future).isEmpty) return const [];
     final waiting = await _alarms.pending();
-    final taken = {for (final reminder in due) reminder.id};
+    // Read again after waiting: another check may have taken them.
+    final due = dueIn(state.value ?? await future);
+    if (due.isEmpty) return const [];
     await _update(
       (reminders) => [
         for (final reminder in reminders)
-          if (!taken.contains(reminder.id)) reminder,
+          if (!reminder.isDueAt(now))
+            reminder
+          else
+            ?reminder.afterNoticeAt(now),
       ],
     );
+    bool given(ProgrammeReminder reminder) {
+      if (waiting == null) return false;
+      final next = waiting[reminder.id];
+      return next == null || next.isAfter(now);
+    }
+
     return [
       for (final reminder in due)
-        if (now.isBefore(reminder.end) &&
-            (waiting == null || waiting.contains(reminder.id)))
-          reminder,
+        if (now.isBefore(reminder.end) && !given(reminder)) reminder,
     ];
   }
 

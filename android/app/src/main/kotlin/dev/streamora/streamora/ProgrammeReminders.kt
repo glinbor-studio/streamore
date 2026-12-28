@@ -45,10 +45,11 @@ object ProgrammeReminders {
         items.forEach { schedule(context, it) }
     }
 
-    fun pending(context: Context): List<String> =
-        load(context).map { it.getString("id") }
+    /** Next notice of each waiting reminder, by id. */
+    fun pending(context: Context): Map<String, Long> =
+        load(context).associate { it.getString("id") to it.getLong("notifyAt") }
 
-    /** Schedules everything again after a reboot or an update. */
+    /** Schedules everything again: reboot, update or new permission. */
     fun restore(context: Context) {
         val now = System.currentTimeMillis()
         val items = load(context).filter { it.getLong("end") > now }
@@ -61,21 +62,35 @@ object ProgrammeReminders {
         if (appVisible) return
         val items = load(context)
         val item = items.firstOrNull { it.getString("id") == id } ?: return
-        save(context, items - item)
+        val now = System.currentTimeMillis()
+        // The other alarm of a notice that was already given.
+        if (now < item.getLong("notifyAt")) return
         cancel(context, id)
-        if (item.getLong("end") > System.currentTimeMillis()) notify(context, item)
+        val start = item.getLong("start")
+        if (now < start) {
+            // That was the early notice: the one at the start is left.
+            item.put("notifyAt", start)
+            save(context, items)
+            schedule(context, item)
+        } else {
+            save(context, items - item)
+        }
+        if (item.getLong("end") > now) notify(context, item)
     }
 
     /**
-     * Inexact alarms, so no special permission is needed. The window
-     * alarm is punctual while the device is in use and the idle one
-     * gets through while it sleeps; whichever comes first wins.
+     * Exact alarms when the user allows them. Otherwise two inexact
+     * ones: the window alarm is punctual while the device is in use and
+     * the idle one gets through while it sleeps; the first one wins.
      */
     private fun schedule(context: Context, item: JSONObject) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
         val id = item.getString("id")
         val at = item.getLong("notifyAt")
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            alarms.canScheduleExactAlarms()
+        ) {
+            alarms.cancel(alarmIntent(context, id, 1))
             alarms.setExactAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP, at, alarmIntent(context, id, 0),
             )
@@ -179,12 +194,16 @@ object ProgrammeReminders {
     }
 }
 
-/** Receives the alarms, and the reboot or update that loses them. */
+/**
+ * Receives the alarms, the reboot or update that loses them, and the
+ * permission that makes them exact.
+ */
 class ProgrammeReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
             -> ProgrammeReminders.restore(context)
             else -> intent.getStringExtra(ProgrammeReminders.EXTRA_ID)?.let {
                 ProgrammeReminders.announce(context, it)
