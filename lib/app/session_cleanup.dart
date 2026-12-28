@@ -6,6 +6,7 @@ import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
+import 'package:streamora/features/catalog/presentation/programme_reminders.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/shared/widgets/artwork_cache.dart';
 
@@ -46,6 +47,11 @@ Future<void> signOut(ProviderContainer container) async {
     // Best effort: credentials are already gone.
   }
   try {
+    await container.read(programmeRemindersProvider.notifier).clear();
+  } on Object {
+    // Best effort: credentials are already gone.
+  }
+  try {
     await container.read(downloadManagerProvider).clear();
   } on Object {
     // Best effort: credentials are already gone.
@@ -60,6 +66,7 @@ Future<void> signOut(ProviderContainer container) async {
     ..invalidate(watchedKeysProvider)
     ..invalidate(libraryStateProvider)
     ..invalidate(channelPrefsProvider)
+    ..invalidate(programmeRemindersProvider)
     // Reload under the next account's key; the stored selection of
     // this account stays for when it signs back in.
     ..invalidate(hiddenLiveCategoriesProvider)
