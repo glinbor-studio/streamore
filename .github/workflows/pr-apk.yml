@@ -7,6 +7,7 @@ name: PR APK
 # pull request (hidden marker below), edited in place on every /apk with the
 # built commit and generation time; duplicate result comments and the /apk
 # trigger comments are deleted, leaving only the single result comment.
+# The bot reacts with eyes to the /apk comment as soon as it picks it up.
 # The build mirrors the Android job of the Release workflow (same Flutter,
 # JDK, signing and TMDB dart-define), so the APK installs over the Play
 # Store build and keeps its
@@ -56,6 +57,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      # Only a notice: failing to react must not stop the build.
+      - name: React to the command
+        continue-on-error: true
+        uses: actions/github-script@v9
+        with:
+          script: |
+            await github.rest.reactions.createForIssueComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              comment_id: context.payload.comment.id,
+              content: 'eyes',
+            });
+
       - name: Resolve the pull request
         id: pr
         uses: actions/github-script@v9
