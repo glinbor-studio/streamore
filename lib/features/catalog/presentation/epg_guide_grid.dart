@@ -523,11 +523,11 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 3, 4, 3),
       child: FocusRing(
-        borderRadius: 12,
+        borderRadius: AppRadii.medium,
         child: Material(
           color: AppColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadii.medium),
             side: BorderSide(color: AppColors.text.withValues(alpha: 0.08)),
           ),
           clipBehavior: Clip.antiAlias,
@@ -546,7 +546,9 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
                         ? DecoratedBox(
                             decoration: BoxDecoration(
                               color: AppColors.surfaceHigh,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.medium,
+                              ),
                             ),
                             child: Padding(
                               padding: const EdgeInsets.all(4),
@@ -562,7 +564,9 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
                         : compact
                         ? _cellName(title)
                         : ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(
+                              AppRadii.medium,
+                            ),
                             child: Artwork(title: title, showTitle: false),
                           ),
                   ),
@@ -715,19 +719,12 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: FocusRing(
-        borderRadius: 12,
+        borderRadius: AppRadii.medium,
         child: Material(
-          color: current
-              ? AppColors.accent.withValues(alpha: 0.2)
-              : AppColors.surface,
+          color: current ? AppColors.surfaceHigh : AppColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-              color: current
-                  ? AppColors.accent
-                  : AppColors.text.withValues(alpha: 0.08),
-              width: current ? 1.5 : 1,
-            ),
+            borderRadius: BorderRadius.circular(AppRadii.medium),
+            side: BorderSide(color: AppColors.text.withValues(alpha: 0.08)),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -796,7 +793,7 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
                     child: LinearProgressIndicator(
                       value: progress.clamp(0.04, 1.0),
                       minHeight: 4,
-                      backgroundColor: Colors.black54,
+                      backgroundColor: AppColors.outline,
                     ),
                   ),
               ],

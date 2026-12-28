@@ -27,7 +27,7 @@ Directory _fontsDir() {
   return Directory('$root/bin/cache/artifacts/material_fonts');
 }
 
-/// Loads Roboto and MaterialIcons so text and icons render for real.
+/// Loads Archivo, Roboto and MaterialIcons so text and icons render for real.
 Future<void> loadScreenshotFonts(WidgetTester tester) async {
   final files = _fontsDir().listSync().whereType<File>().toList();
   File find(String name) =>
@@ -49,6 +49,18 @@ Future<void> loadScreenshotFonts(WidgetTester tester) async {
       'roboto-bold.ttf',
       'roboto-black.ttf',
     ]);
+    final archivo = FontLoader('Archivo');
+    for (final weight in [
+      'Regular',
+      'Medium',
+      'SemiBold',
+      'Bold',
+      'ExtraBold',
+    ]) {
+      final bytes = File('assets/fonts/Archivo-$weight.ttf').readAsBytesSync();
+      archivo.addFont(Future.syncValue(ByteData.sublistView(bytes)));
+    }
+    await archivo.load();
     await load('MaterialIcons', ['materialicons-regular.otf']);
   });
 }

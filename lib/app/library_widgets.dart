@@ -12,7 +12,7 @@ class FolderMosaic extends StatelessWidget {
   /// Creates a cover from [covers], in the folder order.
   const new({
     required this.covers,
-    this.radius = 10,
+    this.radius = AppRadii.small,
     this.placeholder = Icons.folder_outlined,
     super.key,
   });
@@ -123,14 +123,14 @@ class FolderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return FocusRing(
-      borderRadius: 12,
+      borderRadius: AppRadii.medium,
       child: MenuKeyFocus(
         onMenu: onMenu,
         child: InkWell(
           autofocus: autofocus,
           onTap: onTap,
           onLongPress: onMenu,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadii.medium),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             child: Row(
@@ -138,11 +138,7 @@ class FolderRow extends StatelessWidget {
                 SizedBox(
                   width: 64,
                   height: 64,
-                  child: FolderMosaic(
-                    covers: covers,
-                    radius: 8,
-                    placeholder: icon,
-                  ),
+                  child: FolderMosaic(covers: covers, placeholder: icon),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -246,16 +242,16 @@ class FolderTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return HoverLift(
-      borderRadius: 14,
+      borderRadius: AppRadii.medium,
       child: FocusRing(
-        borderRadius: 14,
+        borderRadius: AppRadii.medium,
         child: MenuKeyFocus(
           onMenu: onMenu,
           child: InkWell(
             autofocus: autofocus,
             onTap: onTap,
             onLongPress: onMenu,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadii.medium),
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Column(
@@ -263,11 +259,7 @@ class FolderTile extends StatelessWidget {
                 children: [
                   Stack(
                     children: [
-                      FolderMosaic(
-                        covers: covers,
-                        radius: 12,
-                        placeholder: icon,
-                      ),
+                      FolderMosaic(covers: covers, placeholder: icon),
                       if (onMenu != null)
                         Positioned(
                           top: 0,

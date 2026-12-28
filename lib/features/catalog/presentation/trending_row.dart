@@ -258,7 +258,7 @@ class _Rank extends StatelessWidget {
       letterSpacing: -size * 0.08,
     );
     // Dark fill with a light outline, as on Netflix: it reads clearly on the
-    // navy background without competing with the posters.
+    // dark background without competing with the posters.
     return Stack(
       children: [
         Text(

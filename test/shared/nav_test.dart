@@ -45,11 +45,8 @@ void main() {
     );
 
     final label = tester.widget<Text>(find.text('Películas'));
-    // The pill is the accent at 18% over the bar surface.
-    final pill = Color.alphaBlend(
-      AppColors.accent.withValues(alpha: 0.18),
-      AppColors.surface,
-    );
+    final box = tester.widget<DecoratedBox>(find.byKey(const Key('nav-pill')));
+    final pill = (box.decoration as BoxDecoration).color!;
 
     expect(_contrast(label.style!.color!, pill), greaterThanOrEqualTo(4.5));
   });

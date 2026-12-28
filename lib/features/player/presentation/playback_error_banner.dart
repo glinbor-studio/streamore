@@ -36,7 +36,7 @@ class PlaybackErrorBanner extends StatelessWidget {
             child: Material(
               key: const Key('playback-error-card'),
               color: AppColors.surfaceHigh.withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadii.medium),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(

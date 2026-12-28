@@ -191,11 +191,11 @@ class _CategorySwitchTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FocusRing(
-      borderRadius: 14,
+      borderRadius: AppRadii.medium,
       child: Material(
         color: AppColors.surfaceHigh,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadii.medium),
           side: BorderSide(color: AppColors.text.withValues(alpha: 0.08)),
         ),
         clipBehavior: Clip.antiAlias,

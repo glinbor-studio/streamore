@@ -677,6 +677,7 @@ void main() {
         find.byKey(const Key('library-delete-confirm')),
       );
       expect(confirm.style?.backgroundColor?.resolve({}), AppColors.live);
+      expect(confirm.style?.foregroundColor?.resolve({}), AppColors.onFill);
     });
 
     testWidgets('a failed delete shows a notice', (tester) async {

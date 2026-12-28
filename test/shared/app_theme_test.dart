@@ -12,12 +12,15 @@ double _contrast(Color a, Color b) {
 }
 
 void main() {
-  test('dark palette uses a navy background and a bright blue accent', () {
-    expect(AppColors.background, const Color(0xFF0A1420));
-    expect(AppColors.surface, const Color(0xFF13233A));
-    expect(AppColors.accent, const Color(0xFF2EA8FF));
-    expect(AppColors.onAccent, const Color(0xFFFFFFFF));
-    expect(AppColors.background.computeLuminance(), lessThan(0.02));
+  test('surfaces are neutral, so the colour comes from the artwork', () {
+    for (final color in [
+      AppColors.background,
+      AppColors.surface,
+      AppColors.surfaceHigh,
+    ]) {
+      expect(HSVColor.fromColor(color).saturation, lessThan(0.15));
+    }
+    expect(AppColors.background.computeLuminance(), lessThan(0.005));
     expect(
       AppColors.accent.computeLuminance(),
       lessThan(AppColors.text.computeLuminance()),
@@ -35,32 +38,53 @@ void main() {
     );
   });
 
-  test('text on the filled accent reaches WCAG AA (4.5:1)', () {
+  test('text on the solid fill reaches WCAG AA (4.5:1)', () {
     expect(
-      _contrast(AppColors.onAccent, AppColors.accentFill),
+      _contrast(AppColors.onFill, AppColors.fill),
       greaterThanOrEqualTo(4.5),
     );
   });
 
-  test('filled accent stays visible against the surface (3:1)', () {
+  test('button outlines are visible on every surface they sit on (3:1)', () {
     expect(
-      _contrast(AppColors.accentFill, AppColors.surface),
+      _contrast(AppColors.outline, AppColors.background),
       greaterThanOrEqualTo(3),
     );
+    expect(
+      _contrast(AppColors.outline, AppColors.surface),
+      greaterThanOrEqualTo(3),
+    );
+    final outlined = AppTheme.dark().outlinedButtonTheme.style!.side!;
+    expect(outlined.resolve(<WidgetState>{})?.color, AppColors.outline);
   });
 
-  test('filled buttons use the filled accent, chips the selector tint', () {
+  test('filled buttons and selected chips share the solid fill', () {
     final theme = AppTheme.dark();
-    final button = theme.filledButtonTheme.style!.backgroundColor!;
-    expect(button.resolve(<WidgetState>{}), AppColors.accentFill);
-    expect(
-      theme.chipTheme.selectedColor,
-      AppColors.accent.withValues(alpha: 0.18),
-    );
+    final button = theme.filledButtonTheme.style!;
+    expect(button.backgroundColor!.resolve(<WidgetState>{}), AppColors.fill);
+    expect(button.foregroundColor!.resolve(<WidgetState>{}), AppColors.onFill);
+    expect(theme.chipTheme.selectedColor, AppColors.fill);
+    expect(theme.chipTheme.secondaryLabelStyle?.color, AppColors.onFill);
     expect(theme.chipTheme.backgroundColor, AppColors.surfaceHigh);
   });
 
-  test('dialogs and popup menus share the navy surface of the sheets', () {
+  test('buttons share one squared shape and the text uses Archivo', () {
+    final theme = AppTheme.dark();
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadii.medium),
+    );
+    for (final style in [
+      theme.filledButtonTheme.style!,
+      theme.outlinedButtonTheme.style!,
+      theme.textButtonTheme.style!,
+      theme.iconButtonTheme.style!,
+    ]) {
+      expect(style.shape!.resolve(<WidgetState>{}), shape);
+    }
+    expect(theme.textTheme.bodyMedium?.fontFamily, 'Archivo');
+  });
+
+  test('dialogs and popup menus share the surface of the sheets', () {
     final theme = AppTheme.dark();
     expect(theme.dialogTheme.backgroundColor, AppColors.surface);
     expect(theme.dialogTheme.surfaceTintColor, Colors.transparent);
@@ -87,12 +111,17 @@ void main() {
 
     for (final MapEntry(:key, :value) in sides.entries) {
       expect(value?.width, 2, reason: '$key ring width');
-      expect(value?.color, AppColors.text, reason: '$key ring color');
+      // A white ring would disappear on the white filled button.
+      expect(
+        value?.color,
+        key == 'filled' ? AppColors.accent : AppColors.text,
+        reason: '$key ring color',
+      );
     }
     expect(chip.resolve(idle)?.color, AppColors.text.withValues(alpha: 0.08));
     expect(
       chip.resolve(<WidgetState>{WidgetState.selected})?.color,
-      AppColors.accent,
+      AppColors.fill,
     );
   });
 }

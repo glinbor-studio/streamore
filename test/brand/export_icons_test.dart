@@ -8,6 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/logo.dart';
 
+/// The icon keeps the brand navy, independent of the app background.
+const _navy = ui.Color(0xFF0A1420);
+
 final String? _outDir = Platform.environment['ICONS_DIR'];
 
 Future<void> _write(String name, {required bool background}) async {
@@ -20,7 +23,7 @@ Future<void> _write(String name, {required bool background}) async {
         const ui.Rect.fromLTWH(0, 0, size, size),
         const ui.Radius.circular(size * 0.22),
       ),
-      ui.Paint()..color = AppColors.background,
+      ui.Paint()..color = _navy,
     );
   }
   // Keep the symbol inside the adaptive-icon safe zone (about 62 percent).
@@ -31,7 +34,7 @@ Future<void> _write(String name, {required bool background}) async {
     ..translate(offset, offset);
   const LogoPainter(
     AppColors.accent,
-    AppColors.background,
+    _navy,
   ).paint(canvas, const ui.Size(logoSize, logoSize));
   canvas.restore();
   final image = await recorder.endRecording().toImage(1024, 1024);

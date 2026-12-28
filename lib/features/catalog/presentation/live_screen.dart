@@ -397,7 +397,7 @@ class _LiveContentState extends ConsumerState<_LiveContent> {
                     child: InkWell(
                       key: const Key('hidden-categories-note'),
                       onTap: openHideCategories,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadii.medium),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 4,
@@ -586,7 +586,7 @@ Future<void> _explainExactAlarms(
 
 /// Lets the user pick one of a channel's [copies] and plays it.
 ///
-/// Same selector tiles as Categorías, on the navy sheet from the theme; the
+/// Same selector tiles as Categorías, on the sheet from the theme; the
 /// representative copy ([selectedId], the remembered one when there
 /// is one) is checked, as it is the one a plain tap plays.
 Future<void> _pickQuality(
@@ -672,8 +672,8 @@ class _ChannelRow extends StatelessWidget {
   }
 }
 
-/// Canales | Guía selector of Live TV, with the navy surface, accent
-/// tint and border of the other selectors in the app.
+/// Canales | Guía selector of Live TV, with the solid fill of the
+/// navigation on the selected one.
 class _LiveViewSelector extends StatelessWidget {
   const new({required this.guide, required this.onChanged});
 
@@ -691,14 +691,12 @@ class _LiveViewSelector extends StatelessWidget {
     }) {
       return Expanded(
         child: Material(
-          color: selected
-              ? AppColors.accent.withValues(alpha: 0.18)
-              : AppColors.surfaceHigh,
+          color: selected ? AppColors.fill : AppColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadii.medium),
             side: BorderSide(
               color: selected
-                  ? AppColors.accent
+                  ? AppColors.fill
                   : AppColors.text.withValues(alpha: 0.08),
               width: selected ? 1.5 : 1,
             ),
@@ -715,12 +713,13 @@ class _LiveViewSelector extends StatelessWidget {
                   Icon(
                     icon,
                     size: 19,
-                    color: selected ? AppColors.accent : AppColors.textMuted,
+                    color: selected ? AppColors.onFill : AppColors.textMuted,
                   ),
                   const SizedBox(width: 8),
                   Text(
                     label,
                     style: TextStyle(
+                      color: selected ? AppColors.onFill : AppColors.text,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),

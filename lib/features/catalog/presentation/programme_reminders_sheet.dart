@@ -79,7 +79,7 @@ class _ReminderTile extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: AppColors.surfaceHigh,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadii.medium),
       border: Border.all(color: AppColors.text.withValues(alpha: 0.08)),
     ),
     child: Padding(

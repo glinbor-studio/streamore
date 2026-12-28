@@ -16,6 +16,7 @@ class DetailBackButton extends StatelessWidget {
       child: IconButton.filled(
         style: IconButton.styleFrom(
           backgroundColor: Colors.black.withValues(alpha: 0.5),
+          foregroundColor: AppColors.text,
         ),
         tooltip: 'Volver',
         icon: const Icon(Icons.arrow_back),

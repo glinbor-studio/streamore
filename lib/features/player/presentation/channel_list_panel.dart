@@ -153,21 +153,19 @@ class _ChannelRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Material(
         key: Key('channel-list-${channel.id}'),
-        color: selected
-            ? AppColors.accent.withValues(alpha: 0.18)
-            : AppColors.surfaceHigh,
+        color: selected ? AppColors.selectedTint : AppColors.surfaceHigh,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadii.medium),
           side: BorderSide(
             color: selected
-                ? AppColors.accent
+                ? AppColors.fill
                 : AppColors.text.withValues(alpha: 0.08),
             width: selected ? 1.5 : 1,
           ),
         ),
         clipBehavior: Clip.antiAlias,
         child: FocusRing(
-          borderRadius: 14,
+          borderRadius: AppRadii.medium,
           child: InkWell(
             autofocus: selected,
             onTap: onTap,
@@ -179,7 +177,7 @@ class _ChannelRow extends StatelessWidget {
                     width: 44,
                     height: 36,
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadii.medium),
                       child: Artwork(
                         title: channel.title,
                         imageUrl: channel.imageUrl,
@@ -235,7 +233,7 @@ class _ChannelRow extends StatelessWidget {
                     ),
                   ),
                   if (selected)
-                    const Icon(Icons.check, size: 18, color: AppColors.accent),
+                    const Icon(Icons.check, size: 18, color: AppColors.fill),
                 ],
               ),
             ),

@@ -123,7 +123,7 @@ class _DownloadTile extends ConsumerWidget {
     final cover = ref.watch(downloadCoversProvider).value?[key];
     return Card(
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadii.medium),
         onTap: () => unawaited(_open(context, ref)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
@@ -135,7 +135,7 @@ class _DownloadTile extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.only(right: 12),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadii.medium),
                       child: SizedBox(
                         width: 48,
                         height: 72,

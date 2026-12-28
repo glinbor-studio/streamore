@@ -3,7 +3,7 @@ import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/focus_ring.dart';
 
 /// One selectable option, styled like the category tiles: a bordered card on
-/// the navy surface, tinted with the accent and checked when [selected].
+/// a raised surface, tinted, outlined and checked when [selected].
 ///
 /// Every picker in the app (categories, sorting, channel quality, audio and
 /// subtitle tracks, library menus) draws its options with this tile so they
@@ -60,14 +60,12 @@ class SelectorTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final foreground = destructive ? AppColors.live : AppColors.text;
     final tile = Material(
-      color: selected
-          ? AppColors.accent.withValues(alpha: 0.18)
-          : AppColors.surfaceHigh,
+      color: selected ? AppColors.selectedTint : AppColors.surfaceHigh,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadii.medium),
         side: BorderSide(
           color: selected
-              ? AppColors.accent
+              ? AppColors.fill
               : AppColors.text.withValues(alpha: 0.08),
           width: selected ? 1.5 : 1,
         ),
@@ -115,13 +113,13 @@ class SelectorTile extends StatelessWidget {
                 ),
               ),
               if (selected)
-                const Icon(Icons.check, size: 18, color: AppColors.accent),
+                const Icon(Icons.check, size: 18, color: AppColors.fill),
             ],
           ),
         ),
       ),
     );
-    final ringed = FocusRing(borderRadius: 14, child: tile);
+    final ringed = FocusRing(borderRadius: AppRadii.medium, child: tile);
     return enabled ? ringed : Opacity(opacity: 0.45, child: ringed);
   }
 }
