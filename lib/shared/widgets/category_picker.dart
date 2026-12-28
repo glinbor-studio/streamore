@@ -52,19 +52,19 @@ class CategoryPicker extends StatelessWidget {
     final labels = categoryLabelsOf([for (final c in categories) c.name]);
     final index = categories.indexWhere((c) => c.id == selectedId);
     final active = index >= 0 || showingAll;
-    final radius = BorderRadius.circular(14);
+    final radius = BorderRadius.circular(AppRadii.medium);
 
     return FocusRing(
-      borderRadius: 14,
+      borderRadius: AppRadii.medium,
       child: Material(
         color: active
-            ? AppColors.accent.withValues(alpha: 0.18)
+            ? AppColors.selectedTint
             : AppColors.text.withValues(alpha: 0.07),
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: BorderSide(
             color: active
-                ? AppColors.accent
+                ? AppColors.fill
                 : AppColors.text.withValues(alpha: 0.12),
           ),
         ),
@@ -110,7 +110,7 @@ class CategoryPicker extends StatelessWidget {
                 Container(
                   width: 1,
                   height: 28,
-                  color: AppColors.accent.withValues(alpha: 0.4),
+                  color: AppColors.fill.withValues(alpha: 0.4),
                 ),
                 SizedBox(
                   width: 44,

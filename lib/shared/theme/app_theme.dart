@@ -1,46 +1,68 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Visual identity of Streamore: navy surfaces with a bright blue accent.
+/// Visual identity of Streamore: near-black neutral surfaces, so the colour
+/// comes from the artwork, with a white fill and a blue accent.
 abstract final class AppColors {
   /// App background.
-  static const background = Color(0xFF0A1420);
+  static const background = Color(0xFF0A0A0B);
 
   /// Raised surfaces (cards, bars).
-  static const surface = Color(0xFF13233A);
+  static const surface = Color(0xFF26262B);
 
   /// Higher surfaces (chips, inputs).
-  static const surfaceHigh = Color(0xFF1A2D47);
+  static const surfaceHigh = Color(0xFF3C3C43);
 
-  /// Brand accent.
-  static const accent = Color(0xFF2EA8FF);
+  /// Border of the outlined buttons, 3:1 or more on background and surface.
+  static const outline = Color(0xFF77777F);
 
-  /// Accent used as a fill behind [onAccent] text (buttons, selected chips).
-  ///
-  /// Darker than [accent] so white text reaches 4.5:1; [accent] stays for
-  /// icons, bars and text drawn on dark surfaces.
-  static const accentFill = Color(0xFF1D6FC9);
+  /// Brand accent, for progress, links and status icons.
+  static const accent = Color(0xFF3DAEFF);
 
-  /// Text drawn on top of the accent.
-  static const onAccent = Color(0xFFFFFFFF);
+  /// Solid fill of the main button and of whatever is selected.
+  static const fill = Color(0xFFF7F7F8);
+
+  /// Text and icons drawn on top of [fill].
+  static const Color onFill = background;
+
+  /// Tint of a selected row in a list, under a [fill] border.
+  static const selectedTint = Color(0x24F7F7F8);
 
   /// Primary text.
-  static const text = Color(0xFFF2F6FC);
+  static const text = Color(0xFFF7F7F8);
 
   /// Secondary text.
-  static const textMuted = Color(0xFF9AA9C0);
+  static const textMuted = Color(0xFFB4B4BB);
 
   /// Semantic red used only for the LIVE badge.
-  static const live = Color(0xFFFF4D5E);
+  static const live = Color(0xFFFF5A5F);
 
   /// Gold used only for the favourite star.
   static const favorite = Color(0xFFFFC94D);
 }
 
+/// Corner radii, from the smallest element to the largest.
+abstract final class AppRadii {
+  /// Artwork and badges.
+  static const small = 6.0;
+
+  /// Buttons, cards, inputs and rows.
+  static const medium = 8.0;
+
+  /// Floating containers: navigation bar, dialogs and sheets.
+  static const large = 14.0;
+}
+
 /// Builds the app [ThemeData].
 abstract final class AppTheme {
-  /// Ring shown on a focused button or chip. White stays visible on both the
-  /// blue fills and the dark surfaces.
+  /// Ring shown on a focused button or chip.
   static const _ring = BorderSide(color: AppColors.text, width: 2);
+
+  /// Ring of the filled button, where a white one would disappear.
+  static const _fillRing = BorderSide(color: AppColors.accent, width: 2);
+
+  static final OutlinedBorder _shape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(AppRadii.medium),
+  );
 
   /// The only theme: dark by design.
   static ThemeData dark() {
@@ -48,15 +70,19 @@ abstract final class AppTheme {
         ColorScheme.fromSeed(
           seedColor: AppColors.accent,
           brightness: Brightness.dark,
+          // The default variant tints every container with blue.
+          dynamicSchemeVariant: DynamicSchemeVariant.neutral,
         ).copyWith(
           primary: AppColors.accent,
-          onPrimary: AppColors.onAccent,
+          onPrimary: AppColors.onFill,
           surface: AppColors.surface,
           onSurface: AppColors.text,
+          outline: AppColors.outline,
         );
     final base = ThemeData(
       colorScheme: scheme,
       useMaterial3: true,
+      fontFamily: 'Archivo',
       scaffoldBackgroundColor: AppColors.background,
     );
     return base.copyWith(
@@ -72,16 +98,17 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style:
             FilledButton.styleFrom(
-              backgroundColor: AppColors.accentFill,
-              foregroundColor: AppColors.onAccent,
+              backgroundColor: AppColors.fill,
+              foregroundColor: AppColors.onFill,
               minimumSize: const Size(48, 48),
-              shape: const StadiumBorder(),
+              shape: _shape,
               textStyle: base.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
             ).copyWith(
               side: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.focused) ? _ring : null,
+                (states) =>
+                    states.contains(WidgetState.focused) ? _fillRing : null,
               ),
             ),
       ),
@@ -90,7 +117,7 @@ abstract final class AppTheme {
             OutlinedButton.styleFrom(
               foregroundColor: AppColors.text,
               minimumSize: const Size(48, 48),
-              shape: const StadiumBorder(),
+              shape: _shape,
               textStyle: base.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -98,10 +125,7 @@ abstract final class AppTheme {
               side: WidgetStateProperty.resolveWith(
                 (states) => states.contains(WidgetState.focused)
                     ? _ring
-                    : const BorderSide(
-                        color: AppColors.surfaceHigh,
-                        width: 1.5,
-                      ),
+                    : const BorderSide(color: AppColors.outline, width: 1.5),
               ),
             ),
       ),
@@ -110,7 +134,7 @@ abstract final class AppTheme {
             TextButton.styleFrom(
               foregroundColor: AppColors.text,
               minimumSize: const Size(48, 48),
-              shape: const StadiumBorder(),
+              shape: _shape,
               textStyle: base.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -122,20 +146,19 @@ abstract final class AppTheme {
       ),
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
+          shape: WidgetStatePropertyAll(_shape),
           side: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.focused) ? _ring : null,
           ),
         ),
       ),
       chipTheme: ChipThemeData(
-        // Selector chips (quality, season) match the category tiles:
-        // surfaceHigh card, soft border, accent tint and border selected.
         backgroundColor: AppColors.surfaceHigh,
-        selectedColor: AppColors.accent.withValues(alpha: 0.18),
-        checkmarkColor: AppColors.accent,
+        selectedColor: AppColors.fill,
+        checkmarkColor: AppColors.onFill,
         labelStyle: base.textTheme.labelLarge?.copyWith(color: AppColors.text),
         secondaryLabelStyle: base.textTheme.labelLarge?.copyWith(
-          color: AppColors.text,
+          color: AppColors.onFill,
           fontWeight: FontWeight.w700,
         ),
         side: WidgetStateBorderSide.resolveWith(
@@ -143,35 +166,35 @@ abstract final class AppTheme {
               ? _ring
               : BorderSide(
                   color: states.contains(WidgetState.selected)
-                      ? AppColors.accent
+                      ? AppColors.fill
                       : AppColors.text.withValues(alpha: 0.08),
                   width: states.contains(WidgetState.selected) ? 1.5 : 1,
                 ),
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: _shape,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadii.medium),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadii.medium),
           borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
         ),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: _shape,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadii.large),
           side: BorderSide(color: AppColors.text.withValues(alpha: 0.08)),
         ),
       ),
@@ -179,7 +202,7 @@ abstract final class AppTheme {
         color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadii.medium),
           side: BorderSide(color: AppColors.text.withValues(alpha: 0.08)),
         ),
       ),
@@ -189,7 +212,9 @@ abstract final class AppTheme {
         showDragHandle: true,
         dragHandleColor: AppColors.textMuted,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadii.large),
+          ),
         ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
@@ -204,7 +229,7 @@ abstract final class AppTheme {
         actionTextColor: AppColors.accent,
         closeIconColor: AppColors.textMuted,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: _shape,
       ),
     );
   }

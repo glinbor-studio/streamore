@@ -29,7 +29,7 @@ Future<void> showSidePanel(
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: const BorderRadius.horizontal(
-            left: Radius.circular(20),
+            left: Radius.circular(AppRadii.large),
           ),
           side: BorderSide(color: AppColors.text.withValues(alpha: 0.08)),
         ),

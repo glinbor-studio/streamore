@@ -59,7 +59,7 @@ class FloatingPillNavBar extends StatelessWidget {
     final bar = DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface.withValues(alpha: enableNavBlur ? 0.62 : 0.94),
-        borderRadius: BorderRadius.circular(33),
+        borderRadius: BorderRadius.circular(AppRadii.large),
         border: Border.all(color: AppColors.text.withValues(alpha: 0.10)),
       ),
       child: Padding(
@@ -81,17 +81,8 @@ class FloatingPillNavBar extends StatelessWidget {
                     child: DecoratedBox(
                       key: const Key('nav-pill'),
                       decoration: BoxDecoration(
-                        color: AppColors.accent.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(27),
-                        border: Border.all(
-                          color: AppColors.accent.withValues(alpha: 0.45),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.accent.withValues(alpha: 0.30),
-                            blurRadius: 18,
-                          ),
-                        ],
+                        color: AppColors.fill,
+                        borderRadius: BorderRadius.circular(AppRadii.medium),
                       ),
                     ),
                   ),
@@ -121,7 +112,7 @@ class FloatingPillNavBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(33),
+            borderRadius: BorderRadius.circular(AppRadii.large),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x80000000),
@@ -131,7 +122,7 @@ class FloatingPillNavBar extends StatelessWidget {
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(33),
+            borderRadius: BorderRadius.circular(AppRadii.large),
             child: enableNavBlur
                 ? BackdropFilter(
                     filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
@@ -163,10 +154,10 @@ class _PillItem extends StatelessWidget {
     return Tooltip(
       message: item.label,
       child: FocusRing(
-        borderRadius: 27,
+        borderRadius: AppRadii.medium,
         child: InkWell(
           key: Key('nav-${item.id}'),
-          borderRadius: BorderRadius.circular(27),
+          borderRadius: BorderRadius.circular(AppRadii.medium),
           onTap: onTap,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -180,7 +171,7 @@ class _PillItem extends StatelessWidget {
                 child: Icon(
                   selected ? item.selectedIcon : item.icon,
                   size: 22,
-                  color: selected ? AppColors.text : AppColors.textMuted,
+                  color: selected ? AppColors.onFill : AppColors.textMuted,
                 ),
               ),
               const SizedBox(height: 3),
@@ -189,7 +180,7 @@ class _PillItem extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: selected ? AppColors.text : AppColors.textMuted,
+                  color: selected ? AppColors.onFill : AppColors.textMuted,
                   fontSize: 11,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                 ),
@@ -353,7 +344,7 @@ class _RailButton extends StatelessWidget {
     final iconWidget = Stack(
       clipBehavior: Clip.none,
       children: [
-        Icon(icon, color: selected ? AppColors.accent : AppColors.textMuted),
+        Icon(icon, color: selected ? AppColors.onFill : AppColors.textMuted),
         if (badge)
           Positioned(
             key: const Key('updates-pending-dot'),
@@ -376,21 +367,19 @@ class _RailButton extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       textAlign: extended ? TextAlign.start : TextAlign.center,
       style: TextStyle(
-        // The selected label sits on the accent pill, so it uses the
-        // primary text color for contrast.
-        color: selected ? AppColors.text : AppColors.textMuted,
+        color: selected ? AppColors.onFill : AppColors.textMuted,
         fontSize: extended ? 14 : 11,
         fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
       ),
     );
     return FocusRing(
-      borderRadius: 16,
+      borderRadius: AppRadii.medium,
       child: InkWell(
         key: buttonKey,
         // The selected section is where a remote starts: without an
         // initial focus a television shows no cursor at all.
         autofocus: selected,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadii.medium),
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
@@ -401,10 +390,8 @@ class _RailButton extends StatelessWidget {
             vertical: extended ? 8 : 6,
           ),
           decoration: BoxDecoration(
-            color: selected
-                ? AppColors.accent.withValues(alpha: 0.18)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
+            color: selected ? AppColors.fill : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadii.medium),
           ),
           child: extended
               ? Row(

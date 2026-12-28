@@ -830,9 +830,7 @@ void main() {
         key: screenshotBoundary,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.dark().copyWith(
-            textTheme: AppTheme.dark().textTheme.apply(fontFamily: 'Roboto'),
-          ),
+          theme: AppTheme.dark(),
           home: Scaffold(
             body: Stack(
               fit: StackFit.expand,

@@ -5,12 +5,19 @@ para personas (sin jerga técnica ni números de PR) y haz commit en main.
 El workflow de release añade solo la sección «Descargas» con qué archivo
 bajar según el dispositivo. Si el archivo no existe, GitHub genera las
 notas desde los títulos de las PR, excluyendo ci/docs/chore.
+
+Estas frases salen también en el aviso de actualización de la app, así
+que tienen que leerse de un vistazo en un móvil o en la tele:
+- Cinco novedades como mucho, la más útil primero.
+- Una frase por novedad, de unas 12 palabras.
+- Di qué puede hacer la persona, no cómo funciona.
+- Sin palabras técnicas: ni «EPG», ni «parrilla», ni «launcher».
 -->
 
 ## Novedades
 
-- **Nombre corto de la novedad**: qué puede hacer ahora la persona, en una frase.
-- Otra novedad o mejora visible.
+- Mira qué echan en todos los canales, hora a hora.
+- Otra novedad, en una frase corta.
 
 ## Correcciones
 

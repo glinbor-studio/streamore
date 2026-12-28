@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skeletonizer/skeletonizer.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/user_agent_client.dart';
 import 'package:streamora/shared/widgets/artwork_cache.dart';
 
@@ -32,7 +34,7 @@ class Artwork extends StatelessWidget {
   final BoxFit fit;
 
   /// Shown when there is no image or it fails, instead of the generated
-  /// one, which still covers the loading.
+  /// one. A neutral block covers the loading.
   final Widget? missing;
 
   @override
@@ -73,7 +75,8 @@ class Artwork extends StatelessWidget {
           // scrolling.
           fadeInDuration: Durations.short4,
           fadeOutDuration: Durations.short3,
-          placeholder: (_, _) => fallback,
+          placeholder: (_, _) =>
+              _Generated(title: title, showTitle: showTitle, loading: true),
           errorWidget: (_, _, _) => missing,
         );
       },
@@ -82,13 +85,47 @@ class Artwork extends StatelessWidget {
 }
 
 class _Generated extends StatelessWidget {
-  const new({required this.title, required this.showTitle});
+  const new({
+    required this.title,
+    required this.showTitle,
+    this.loading = false,
+  });
 
   final String title;
   final bool showTitle;
 
+  /// Neutral while the image downloads, so colour means there is none.
+  final bool loading;
+
   @override
   Widget build(BuildContext context) {
+    // Placeholder titles would paint every loading card the same colour.
+    if (Skeletonizer.maybeOf(context)?.enabled ?? false) {
+      return const ColoredBox(
+        color: AppColors.surface,
+        child: SizedBox.expand(),
+      );
+    }
+    final label = showTitle
+        ? Center(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: loading ? AppColors.textMuted : Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  height: 1.15,
+                ),
+              ),
+            ),
+          )
+        : const SizedBox.expand();
+    if (loading) return ColoredBox(color: AppColors.surface, child: label);
     final hash = title.codeUnits.fold<int>(
       7,
       (h, c) => (h * 31 + c) & 0xFFFFFF,
@@ -104,26 +141,7 @@ class _Generated extends StatelessWidget {
           colors: [top, bottom],
         ),
       ),
-      child: showTitle
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.4,
-                    height: 1.15,
-                  ),
-                ),
-              ),
-            )
-          : null,
+      child: label,
     );
   }
 }

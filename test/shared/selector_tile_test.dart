@@ -23,12 +23,7 @@ void main() {
 
     expect(find.byIcon(Icons.check), findsOneWidget);
     final materials = tester.widgetList<Material>(find.byType(Material));
-    expect(
-      materials.any(
-        (m) => m.color == AppColors.accent.withValues(alpha: 0.18),
-      ),
-      isTrue,
-    );
+    expect(materials.any((m) => m.color == AppColors.selectedTint), isTrue);
     expect(materials.any((m) => m.color == AppColors.surfaceHigh), isTrue);
   });
 

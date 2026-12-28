@@ -66,9 +66,9 @@ class PosterCard extends StatelessWidget {
     return SizedBox(
       width: width,
       child: HoverLift(
-        borderRadius: 10,
+        borderRadius: AppRadii.small,
         child: FocusRing(
-          borderRadius: 10,
+          borderRadius: AppRadii.small,
           child: MenuKeyFocus(
             onMenu: onLongPress,
             child: InkWell(
@@ -76,14 +76,14 @@ class PosterCard extends StatelessWidget {
               onTap: onTap,
               onLongPress: onLongPress,
               onSecondaryTap: onLongPress,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadii.small),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AspectRatio(
                     aspectRatio: 2 / 3,
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadii.small),
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
@@ -166,7 +166,7 @@ class _Badge extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: Colors.black.withValues(alpha: 0.72),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(AppRadii.small),
       border: Border.all(color: Colors.white24),
     ),
     child: Padding(
@@ -317,7 +317,7 @@ class _EpisodeCardState extends State<EpisodeCard> {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: FocusRing(
-        borderRadius: 16,
+        borderRadius: AppRadii.medium,
         child: InkWell(
           key: const Key('episode-card-body'),
           onTap: onTap,
@@ -537,7 +537,7 @@ class _StatusChip extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadii.medium),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
@@ -681,11 +681,11 @@ class ChannelCard extends StatelessWidget {
     final hasLogo = logo != null && logo.isNotEmpty;
     final qualityTap = onQualityTap;
     return HoverLift(
-      borderRadius: 16,
+      borderRadius: AppRadii.medium,
       child: Card(
         clipBehavior: Clip.antiAlias,
         child: FocusRing(
-          borderRadius: 16,
+          borderRadius: AppRadii.medium,
           child: InkWell(
             onTap: onTap,
             onLongPress: onLongPress,
@@ -802,7 +802,7 @@ class _QualityChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(10);
+    final radius = BorderRadius.circular(AppRadii.small);
     final content = Padding(
       padding: EdgeInsets.fromLTRB(8, 3, onTap == null ? 8 : 4, 3),
       child: Row(
@@ -836,7 +836,7 @@ class _QualityChip extends StatelessWidget {
     if (onTap == null) return chip;
     return Tooltip(
       message: 'Elegir calidad',
-      child: FocusRing(borderRadius: 10, child: chip),
+      child: FocusRing(borderRadius: AppRadii.small, child: chip),
     );
   }
 }
