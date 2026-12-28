@@ -90,18 +90,31 @@ class PlaybackTarget {
   /// Builds the previous episode on demand, keeping the whole queue linked.
   final PlaybackTarget? Function()? previousBuilder;
 
-  /// Builds the source channel list on demand, for live zapping.
+  /// Builds the source channel list on demand, for live zapping; null
+  /// when there is no other channel to zap to.
   ///
   /// The list the user entered from (filtered grid, favourites or
   /// recents), in visible order, this channel included.
   final List<PlaybackTarget> Function()? channelListBuilder;
 
   /// Source channels for zapping; empty outside live TV.
-  List<PlaybackTarget> get channelList =>
-      channelListBuilder?.call() ?? const [];
+  ///
+  /// Built once per target and remembered: it can be every channel of
+  /// the provider. The cache lives in an [Expando] so the target
+  /// itself stays immutable and const-constructible.
+  List<PlaybackTarget> get channelList {
+    final builder = channelListBuilder;
+    if (builder == null) return const [];
+    return _channelLists[this] ??= builder();
+  }
+
+  static final _channelLists = Expando<List<PlaybackTarget>>();
 
   /// Whether previous/next channel buttons make sense.
-  bool get canZap => kind == PlaybackKind.live && channelList.length > 1;
+  ///
+  /// Never builds [channelList]: the player asks this while building,
+  /// on the main thread, for every copy or channel it switches to.
+  bool get canZap => kind == PlaybackKind.live && channelListBuilder != null;
 
   /// Told when zapping or the channel panel starts this channel, so
   /// the catalog can mark it in recents.
@@ -134,9 +147,15 @@ class PlaybackTarget {
   final List<PlaybackTarget> Function()? sourceCopiesBuilder;
 
   /// Copies of this channel in trial order; just itself outside
-  /// live TV or when the channel has a single copy.
-  List<PlaybackTarget> get sourceCopies =>
-      sourceCopiesBuilder?.call() ?? [this];
+  /// live TV or when the channel has a single copy. Built once per
+  /// target, like [channelList].
+  List<PlaybackTarget> get sourceCopies {
+    final builder = sourceCopiesBuilder;
+    if (builder == null) return [this];
+    return _sourceCopies[this] ??= builder();
+  }
+
+  static final _sourceCopies = Expando<List<PlaybackTarget>>();
 
   /// Whether the user picked this copy by hand. A manual pick leads
   /// the trial order; the automatic walk still covers the rest.

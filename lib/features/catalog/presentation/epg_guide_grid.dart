@@ -37,6 +37,10 @@ class EpgGuideGrid extends StatefulWidget {
     required this.onWatch,
     required this.onBackToChannels,
     this.emptyMessage = 'Ningún canal coincide con tu búsqueda.',
+    this.isReminded,
+    this.onToggleReminder,
+    this.reminderCount = 0,
+    this.onShowReminders,
     super.key,
   });
 
@@ -58,6 +62,20 @@ class EpgGuideGrid extends StatefulWidget {
 
   /// Message when the filter leaves no channel at all.
   final String emptyMessage;
+
+  /// Whether a programme has a reminder.
+  final bool Function(EpgGuideRow row, EpgProgramme programme)? isReminded;
+
+  /// Adds or removes the reminder of a future programme; null hides
+  /// the option.
+  final void Function(EpgGuideRow row, EpgProgramme programme)?
+  onToggleReminder;
+
+  /// Pending reminders, for the toolbar button.
+  final int reminderCount;
+
+  /// Opens the list of pending reminders.
+  final VoidCallback? onShowReminders;
 
   @override
   State<EpgGuideGrid> createState() => _EpgGuideGridState();
@@ -191,19 +209,31 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
   }
 
   Future<void> _openDetail(EpgGuideRow row, EpgProgramme programme) async {
-    final watch = await showEpgProgrammeDetail(
+    final canRemind =
+        widget.onToggleReminder != null && programme.start.isAfter(widget.now);
+    final action = await showEpgProgrammeDetail(
       context,
       channel: row.channel,
       programme: programme,
       now: widget.now,
+      reminded: canRemind ? _isReminded(row, programme) : null,
     );
     if (!mounted) return;
     // Focus returns to the block the detail was opened from, so the
     // remote walk continues where it left off.
     final key = _blockKey(row, programme);
     _focusNodes[key]?.requestFocus();
-    if (watch ?? false) widget.onWatch(row);
+    switch (action) {
+      case EpgDetailAction.watch:
+        widget.onWatch(row);
+      case EpgDetailAction.toggleReminder:
+        widget.onToggleReminder?.call(row, programme);
+      case null:
+    }
   }
+
+  bool _isReminded(EpgGuideRow row, EpgProgramme programme) =>
+      widget.isReminded?.call(row, programme) ?? false;
 
   String _blockKey(EpgGuideRow row, EpgProgramme programme) =>
       'epg-block-${row.channel.id}-${programme.start.millisecondsSinceEpoch}';
@@ -398,6 +428,27 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
                   'Mañana',
                   epgTomorrowStart(widget.now),
                 ),
+                if (widget.reminderCount > 0) ...[
+                  const SizedBox(width: 8),
+                  Tooltip(
+                    message: 'Recordatorios',
+                    child: OutlinedButton.icon(
+                      key: const Key('epg-reminders'),
+                      onPressed: widget.onShowReminders,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: const Icon(
+                        Icons.notifications_active,
+                        size: 18,
+                        color: AppColors.accent,
+                      ),
+                      label: Text('${widget.reminderCount}'),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -587,6 +638,7 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
               title: block.programme.title,
               subtitle: block.programme.rangeLine,
               phase: epgProgrammePhase(block.programme, widget.now),
+              reminded: _isReminded(row, block.programme),
               progress: block.programme.isOnAt(widget.now)
                   ? block.programme.progressAt(widget.now)
                   : null,
@@ -611,9 +663,11 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
     required EpgProgrammePhase? phase,
     required double? progress,
     required VoidCallback onTap,
+    bool reminded = false,
   }) {
     final current = phase == EpgProgrammePhase.current;
     final past = phase == EpgProgrammePhase.past;
+    final showBell = reminded && width >= 48;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: FocusRing(
@@ -643,7 +697,8 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
             child: Stack(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
+                  // The bell keeps its corner free of text.
+                  padding: EdgeInsets.fromLTRB(10, 7, showBell ? 24 : 8, 7),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -673,6 +728,17 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
                     ],
                   ),
                 ),
+                if (showBell)
+                  const Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Icon(
+                      Icons.notifications_active,
+                      size: 14,
+                      color: AppColors.accent,
+                      semanticLabel: 'Con recordatorio',
+                    ),
+                  ),
                 if (progress != null)
                   Positioned(
                     left: 0,
@@ -693,29 +759,41 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
   }
 }
 
+/// What was picked in the programme detail.
+enum EpgDetailAction {
+  /// Play the channel.
+  watch,
+
+  /// Add the reminder, or remove the one it has.
+  toggleReminder,
+}
+
 /// Programme detail: bottom sheet on mobile, dialog on wide
-/// screens. Returns true when «Ver canal» was picked.
-Future<bool?> showEpgProgrammeDetail(
+/// screens. Returns the picked action, or null when it was closed.
+/// The reminder option only shows when [reminded] is not null.
+Future<EpgDetailAction?> showEpgProgrammeDetail(
   BuildContext context, {
   required LiveChannel channel,
   required EpgProgramme programme,
   required DateTime now,
+  bool? reminded,
 }) {
   final compact = MediaQuery.sizeOf(context).width < desktopBreakpoint;
   final content = _ProgrammeDetail(
     channel: channel,
     programme: programme,
     now: now,
+    reminded: reminded,
   );
   if (compact) {
-    return showModalBottomSheet<bool>(
+    return showModalBottomSheet<EpgDetailAction>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (context) => SafeArea(child: content),
     );
   }
-  return showDialog<bool>(
+  return showDialog<EpgDetailAction>(
     context: context,
     builder: (context) => Dialog(
       child: ConstrainedBox(
@@ -731,11 +809,13 @@ class _ProgrammeDetail extends StatelessWidget {
     required this.channel,
     required this.programme,
     required this.now,
+    required this.reminded,
   });
 
   final LiveChannel channel;
   final EpgProgramme programme;
   final DateTime now;
+  final bool? reminded;
 
   @override
   Widget build(BuildContext context) {
@@ -764,7 +844,7 @@ class _ProgrammeDetail extends StatelessWidget {
                 key: const Key('epg-detail-close'),
                 tooltip: 'Cerrar',
                 icon: const Icon(Icons.close),
-                onPressed: () => Navigator.of(context).pop(false),
+                onPressed: () => Navigator.of(context).pop(),
               ),
             ],
           ),
@@ -796,10 +876,24 @@ class _ProgrammeDetail extends StatelessWidget {
           FilledButton.icon(
             key: const Key('epg-detail-watch'),
             autofocus: true,
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () => Navigator.of(context).pop(EpgDetailAction.watch),
             icon: const Icon(Icons.play_arrow),
             label: const Text('Ver canal'),
           ),
+          if (reminded case final reminded?) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('epg-detail-reminder'),
+              onPressed: () =>
+                  Navigator.of(context).pop(EpgDetailAction.toggleReminder),
+              icon: Icon(
+                reminded
+                    ? Icons.notifications_off_outlined
+                    : Icons.notifications_outlined,
+              ),
+              label: Text(reminded ? 'Quitar recordatorio' : 'Recordar'),
+            ),
+          ],
         ],
       ),
     );

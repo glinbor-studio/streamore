@@ -370,6 +370,16 @@ final filteredLiveProvider = Provider<AsyncValue<List<LiveChannel>>>((ref) {
       .whenData((items) => filterLiveChannels(items, query, hidden));
 });
 
+/// Every live channel with copies of one channel sharing a group,
+/// grouped once per channel list. Grouping runs a title cleanup per
+/// channel, so doing it inside a build repeated it on every rebuild
+/// of the cold start (preferences, guide, categories landing).
+final liveGroupsProvider = Provider<AsyncValue<List<CopyGroup<LiveChannel>>>>(
+  (ref) => ref
+      .watch(liveChannelsProvider)
+      .whenData((items) => groupChannelCopies(items, titleOf: (c) => c.title)),
+);
+
 /// Filtered live channels with copies of one channel sharing a group.
 final filteredLiveGroupsProvider =
     Provider<AsyncValue<List<CopyGroup<LiveChannel>>>>(

@@ -55,10 +55,23 @@ PlaybackTarget liveTarget(
           ...groups,
         ];
 
-  CopyGroup<LiveChannel> groupOf(LiveChannel c) => effectiveGroups.firstWhere(
-    (g) => g.copies.any((copy) => copy.id == c.id),
-    orElse: () => CopyGroup([c]),
-  );
+  // Indexed once: building the channel list builds one target per
+  // group, and looking each group up by scanning every group made
+  // that quadratic in the size of the provider. Entering from a
+  // reminder the list is every channel, and the player asks for it
+  // while building, so the scan saturated the main thread until
+  // Android showed the not-responding dialog.
+  final groupByCopyId = <int, CopyGroup<LiveChannel>>{
+    for (final group in effectiveGroups)
+      for (final copy in group.copies) copy.id: group,
+  };
+  final copyById = <int, LiveChannel>{
+    for (final group in effectiveGroups)
+      for (final copy in group.copies) copy.id: copy,
+  };
+
+  CopyGroup<LiveChannel> groupOf(LiveChannel c) =>
+      groupByCopyId[c.id] ?? CopyGroup([c]);
 
   int groupIdOf(CopyGroup<LiveChannel> group) => group.best.id;
 
@@ -129,11 +142,8 @@ PlaybackTarget liveTarget(
       onChannelPlayed: played == null
           ? null
           : (target) {
-              for (final anyGroup in effectiveGroups) {
-                for (final copy in anyGroup.copies) {
-                  if (copy.id == target.id) played(copy);
-                }
-              }
+              final copy = copyById[target.id];
+              if (copy != null) played(copy);
             },
       epgChannelIds: guideIdsOf(c),
       initialEpgGuide: guide,
