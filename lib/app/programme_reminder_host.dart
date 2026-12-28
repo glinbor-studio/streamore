@@ -34,6 +34,12 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
   late final AppLifecycleListener _lifecycle;
   Timer? _next;
 
+  /// Reminder ids whose channel is being opened right now. A cold
+  /// start can deliver the same tap twice (the opened event and
+  /// takeOpened), and two players would fight for the one stream
+  /// connection the account allows: both stay black.
+  final Set<String> _opening = {};
+
   @override
   void initState() {
     super.initState();
@@ -52,13 +58,21 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
   }
 
   Future<void> _start() async {
-    await _announce();
+    // The tap that started the app goes first: opening its channel
+    // must not wait behind the in-app announcement, and that same
+    // reminder must not be announced again under the player.
+    final opened = await _alarms.takeOpened();
     if (!mounted) return;
+    if (opened != null) {
+      await _open(opened);
+      if (!mounted) return;
+    } else {
+      await _announce();
+      if (!mounted) return;
+    }
     // Loaded before this widget listened, when signing in again.
     _schedule(ref.read(programmeRemindersProvider).value ?? const []);
     await ref.read(programmeRemindersProvider.notifier).resync();
-    final opened = await _alarms.takeOpened();
-    if (opened != null && mounted) await _open(opened);
   }
 
   /// Waits for the soonest reminder.
@@ -117,6 +131,15 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
   }
 
   Future<void> _open(String id) async {
+    if (!_opening.add(id)) return;
+    try {
+      await _openOnce(id);
+    } finally {
+      _opening.remove(id);
+    }
+  }
+
+  Future<void> _openOnce(String id) async {
     final target = parseReminderId(id);
     if (target == null) return;
     // The notification may be from an account that is no longer active.
@@ -140,6 +163,20 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
       );
       return;
     }
+    // Channel preferences land after the channels on a cold start.
+    // Wait for them: without the remembered copy this path played
+    // the stored copy blind, while entering from Live plays the
+    // copy that last worked, and a dead stored copy left the
+    // player black even though the channel itself was fine.
+    var rememberedCopyIds = const <int, int>{};
+    try {
+      rememberedCopyIds = Map.of(
+        (await ref.read(channelPrefsProvider.future)).rememberedCopyIds(),
+      );
+    } on Object {
+      // No preferences: the best copy stands in, as in Live.
+    }
+    if (!mounted) return;
     // Leave the current player first, and let it finish closing, so two
     // of them never overlap.
     final navigator = Navigator.of(context);
@@ -148,12 +185,33 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
       await Future<void>.delayed(const Duration(milliseconds: 500));
       if (!mounted) return;
     }
-    _watch(channel, channels);
+    // Let the home finish its first frames before the player is
+    // created on top of it: on a cold start the shell, the guide
+    // and the catalog refresh are all landing at once.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    _watch(channel, channels, rememberedCopyIds);
   }
 
-  void _watch(LiveChannel channel, List<LiveChannel> channels) {
+  void _watch(
+    LiveChannel channel,
+    List<LiveChannel> channels,
+    Map<int, int> rememberedCopyIds,
+  ) {
     final groups = groupChannelCopies(channels, titleOf: (c) => c.title);
     final prefs = ref.read(channelPrefsProvider.notifier);
+    // The same copy a tap in Live plays: the remembered one when
+    // there is one, otherwise the best. The stored copy only says
+    // which channel group the reminder belongs to.
+    var representative = channel;
+    for (final group in groups) {
+      if (!group.copies.any((copy) => copy.id == channel.id)) continue;
+      representative = group.best;
+      final rememberedId = rememberedCopyIds[group.best.id];
+      for (final copy in group.copies) {
+        if (copy.id == rememberedId) representative = copy;
+      }
+    }
     void markWatched(LiveChannel played) {
       final group = groups.firstWhere(
         (group) => group.copies.any((copy) => copy.id == played.id),
@@ -165,21 +223,25 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
       );
     }
 
-    markWatched(channel);
+    markWatched(representative);
     play(
       context,
       liveTarget(
         ref.read(catalogRepositoryProvider),
-        channel,
+        representative,
         groups: groups,
         onPlayed: markWatched,
-        rememberedCopyIds:
-            ref.read(channelPrefsProvider).value?.rememberedCopyIds() ??
-            const {},
-        onSourceConfirmed: (groupId, copyId) =>
-            unawaited(prefs.rememberCopy(groupId, copyId)),
-        onSourceForgotten: (groupId, copyId) =>
-            unawaited(prefs.forgetCopy(groupId, copyId)),
+        rememberedCopyIds: rememberedCopyIds,
+        onSourceConfirmed: (groupId, copyId) {
+          rememberedCopyIds[groupId] = copyId;
+          unawaited(prefs.rememberCopy(groupId, copyId));
+        },
+        onSourceForgotten: (groupId, copyId) {
+          if (rememberedCopyIds[groupId] == copyId) {
+            rememberedCopyIds.remove(groupId);
+          }
+          unawaited(prefs.forgetCopy(groupId, copyId));
+        },
       ),
     );
   }

@@ -136,7 +136,14 @@ object ProgrammeReminders {
             id.hashCode(),
             Intent(context, MainActivity::class.java)
                 .setAction("dev.streamora.streamora.OPEN_REMINDER")
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                // Reuse the activity that is already there: stacking a
+                // second one leaves two engines and two players
+                // fighting for the one stream connection.
+                .setFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                )
                 .putExtra(EXTRA_ID, id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

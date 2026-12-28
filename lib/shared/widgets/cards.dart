@@ -20,6 +20,8 @@ class PosterCard extends StatelessWidget {
     this.onRemove,
     this.removeKey = const Key('continue-remove'),
     this.removeTooltip = 'Quitar de Seguir viendo',
+    this.onLongPress,
+    this.autofocus = false,
     super.key,
   });
 
@@ -53,6 +55,12 @@ class PosterCard extends StatelessWidget {
   /// Tooltip of the remove button.
   final String removeTooltip;
 
+  /// Called on a long press, right click or the remote menu key.
+  final VoidCallback? onLongPress;
+
+  /// Whether the card takes the remote focus when it appears.
+  final bool autofocus;
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -61,79 +69,85 @@ class PosterCard extends StatelessWidget {
         borderRadius: 10,
         child: FocusRing(
           borderRadius: 10,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AspectRatio(
-                  aspectRatio: 2 / 3,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Artwork(title: title, imageUrl: imageUrl),
-                        if (badge != null)
-                          Positioned(
-                            top: 6,
-                            left: 6,
-                            child: _Badge(label: badge!),
-                          ),
-                        if (progress != null)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            child: LinearProgressIndicator(
-                              // Even a few seconds of progress stays visible.
-                              value: progress!.clamp(0.04, 1.0),
-                              minHeight: 6,
-                              backgroundColor: Colors.black54,
+          child: MenuKeyFocus(
+            onMenu: onLongPress,
+            child: InkWell(
+              autofocus: autofocus,
+              onTap: onTap,
+              onLongPress: onLongPress,
+              onSecondaryTap: onLongPress,
+              borderRadius: BorderRadius.circular(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AspectRatio(
+                    aspectRatio: 2 / 3,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Artwork(title: title, imageUrl: imageUrl),
+                          if (badge != null)
+                            Positioned(
+                              top: 6,
+                              left: 6,
+                              child: _Badge(label: badge!),
                             ),
-                          ),
-                        if (onRemove != null)
-                          Positioned(
-                            top: 0,
-                            right: 0,
-                            child: _RemoveButton(
-                              onRemove: onRemove!,
-                              buttonKey: removeKey,
-                              tooltip: removeTooltip,
+                          if (progress != null)
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              child: LinearProgressIndicator(
+                                // Even a few seconds of progress stays visible.
+                                value: progress!.clamp(0.04, 1.0),
+                                minHeight: 6,
+                                backgroundColor: Colors.black54,
+                              ),
+                            ),
+                          if (onRemove != null)
+                            Positioned(
+                              top: 0,
+                              right: 0,
+                              child: _RemoveButton(
+                                onRemove: onRemove!,
+                                buttonKey: removeKey,
+                                tooltip: removeTooltip,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  // Keeps the text off the focus ring drawn on the card edge.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        if (subtitle != null)
+                          Text(
+                            subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 12,
                             ),
                           ),
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                // Keeps the text off the focus ring drawn on the card edge.
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      if (subtitle != null)
-                        Text(
-                          subtitle!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 12,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -820,6 +834,9 @@ class _QualityChip extends StatelessWidget {
           : InkWell(onTap: onTap, onLongPress: onTap, child: content),
     );
     if (onTap == null) return chip;
-    return Tooltip(message: 'Elegir calidad', child: chip);
+    return Tooltip(
+      message: 'Elegir calidad',
+      child: FocusRing(borderRadius: 10, child: chip),
+    );
   }
 }

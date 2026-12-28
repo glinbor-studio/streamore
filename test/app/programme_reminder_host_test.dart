@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,7 @@ import 'package:streamora/features/catalog/data/prefs_channel_prefs_repository.d
 import 'package:streamora/features/catalog/data/prefs_programme_reminder_repository.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/features/catalog/domain/programme_reminder.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
 import 'package:streamora/features/catalog/presentation/programme_reminders.dart';
@@ -21,7 +24,8 @@ class _Repository extends DemoCatalogRepository {
   @override
   Future<List<LiveChannel>> liveChannels() async => [
     LiveChannel(id: 1, title: 'Canal 24'),
-    LiveChannel(id: 7, title: 'Gol TV'),
+    LiveChannel(id: 7, title: 'Gol TV HD'),
+    LiveChannel(id: 8, title: 'Gol TV'),
   ];
 
   @override
@@ -29,7 +33,13 @@ class _Repository extends DemoCatalogRepository {
       'https://example.com/${channel.id}.m3u8';
 }
 
-Future<ProviderContainer> _pump(WidgetTester tester, FakeAlarms alarms) async {
+Future<ProviderContainer> _pump(
+  WidgetTester tester,
+  FakeAlarms alarms, {
+  String? channelPrefsJson,
+  Duration channelPrefsDelay = Duration.zero,
+  String? remindersJson,
+}) async {
   final router = GoRouter(
     routes: [
       GoRoute(
@@ -40,7 +50,10 @@ Future<ProviderContainer> _pump(WidgetTester tester, FakeAlarms alarms) async {
       GoRoute(
         path: '/player',
         builder: (_, state) => Scaffold(
-          body: Text('Viendo ${(state.extra! as PlaybackTarget).title}'),
+          body: Text(
+            'Viendo ${(state.extra! as PlaybackTarget).title} '
+            '(${(state.extra! as PlaybackTarget).id})',
+          ),
         ),
       ),
     ],
@@ -54,13 +67,16 @@ Future<ProviderContainer> _pump(WidgetTester tester, FakeAlarms alarms) async {
         programmeReminderAlarmsProvider.overrideWithValue(alarms),
         programmeReminderRepositoryProvider.overrideWithValue(
           PrefsProgrammeReminderRepository(
-            reader: () async => null,
+            reader: () async => remindersJson,
             writer: (_) async {},
           ),
         ),
         channelPrefsRepositoryProvider.overrideWithValue(
           PrefsChannelPrefsRepository(
-            reader: () async => null,
+            reader: () async {
+              await Future<void>.delayed(channelPrefsDelay);
+              return channelPrefsJson;
+            },
             writer: (_) async {},
           ),
         ),
@@ -102,7 +118,7 @@ void main() {
 
     await tester.tap(find.text('Ver canal'));
     await tester.pumpAndSettle();
-    expect(find.text('Viendo Gol TV'), findsOneWidget);
+    expect(find.text('Viendo Gol TV (7)'), findsOneWidget);
   });
 
   testWidgets('a tapped notification opens its channel, not other accounts', (
@@ -117,14 +133,14 @@ void main() {
 
     alarms.onOpened!('a|7|0');
     await tester.pumpAndSettle();
-    expect(find.text('Viendo Gol TV'), findsOneWidget);
+    expect(find.text('Viendo Gol TV (7)'), findsOneWidget);
   });
 
   testWidgets('the notification that started the app opens its channel', (
     tester,
   ) async {
     await _pump(tester, FakeAlarms()..opened = 'a|7|0');
-    expect(find.text('Viendo Gol TV'), findsOneWidget);
+    expect(find.text('Viendo Gol TV (7)'), findsOneWidget);
   });
 
   testWidgets('a channel that is gone says so', (tester) async {
@@ -133,5 +149,71 @@ void main() {
     alarms.onOpened!('a|99|0');
     await tester.pumpAndSettle();
     expect(find.text('No se pudo abrir el canal.'), findsOneWidget);
+  });
+
+  testWidgets('a cold start plays the remembered copy, like Live does', (
+    tester,
+  ) async {
+    final prefs = jsonEncode({
+      'favorites': <int>[],
+      'recent': <int>[],
+      'rememberedCopies': [
+        {
+          'groupId': 7,
+          'copyId': 8,
+          'confirmedAtMs': DateTime.now().millisecondsSinceEpoch,
+        },
+      ],
+    });
+    await _pump(
+      tester,
+      FakeAlarms()..opened = 'a|7|0',
+      channelPrefsJson: prefs,
+      // Preferences land after the channels on a cold start; the
+      // opening must wait for them instead of playing the stored
+      // copy blind.
+      channelPrefsDelay: const Duration(milliseconds: 50),
+    );
+    expect(find.text('Viendo Gol TV (8)'), findsOneWidget);
+  });
+
+  testWidgets('the same notification delivered twice opens one player', (
+    tester,
+  ) async {
+    final alarms = FakeAlarms();
+    await _pump(tester, alarms);
+
+    // Cold start can deliver the tap through both the opened event
+    // and takeOpened; two players would fight for the one stream
+    // connection the account allows.
+    alarms.onOpened!('a|7|0');
+    alarms.onOpened!('a|7|0');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Viendo Gol TV (7)', skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('a cold start does not also announce the opened reminder', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final reminder = ProgrammeReminder(
+      accountKey: 'a',
+      channelId: 7,
+      channelTitle: 'Gol TV',
+      title: 'Partido',
+      start: now.subtract(const Duration(minutes: 1)),
+      end: now.add(const Duration(hours: 1)),
+      notifyAt: now.subtract(const Duration(minutes: 11)),
+    );
+    await _pump(
+      tester,
+      FakeAlarms()..opened = reminder.id,
+      remindersJson: jsonEncode([reminder.toJson()]),
+    );
+
+    expect(find.text('Viendo Gol TV (7)'), findsOneWidget);
+    expect(find.text('Ver canal'), findsNothing);
+    expect(find.text('Partido'), findsNothing);
   });
 }
