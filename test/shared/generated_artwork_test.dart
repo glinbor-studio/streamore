@@ -38,6 +38,33 @@ void main() {
     expect(text.size.height, lessThan(45));
   });
 
+  testWidgets('artwork being downloaded is neutral and names the title', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: const Scaffold(
+          body: SizedBox(
+            width: 112,
+            height: 168,
+            child: Artwork(
+              title: 'Sintel',
+              imageUrl: 'https://example.test/poster.jpg',
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final box = tester.widget<ColoredBox>(
+      find
+          .ancestor(of: find.text('Sintel'), matching: find.byType(ColoredBox))
+          .first,
+    );
+    expect(box.color, AppColors.surface);
+  });
+
   testWidgets('loading artwork is a neutral block', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
