@@ -39,6 +39,7 @@ Future<ProviderContainer> _pump(
   String? channelPrefsJson,
   Duration channelPrefsDelay = Duration.zero,
   String? remindersJson,
+  VoidCallback? onFrame,
 }) async {
   final router = GoRouter(
     routes: [
@@ -84,8 +85,16 @@ Future<ProviderContainer> _pump(
       child: MaterialApp.router(routerConfig: router),
     ),
   );
+  if (onFrame != null) {
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      onFrame();
+    }
+  }
   await tester.pumpAndSettle();
-  // The home stays under the player when a notification opened the app.
+  // The home loads under the player when a notification opened the app.
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pumpAndSettle();
   return ProviderScope.containerOf(
     tester.element(find.text('Inicio', skipOffstage: false)),
   );
@@ -175,6 +184,30 @@ void main() {
       channelPrefsDelay: const Duration(milliseconds: 50),
     );
     expect(find.text('Viendo Gol TV (8)'), findsOneWidget);
+  });
+
+  testWidgets('a cold start waits on a clean screen, not on the home', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      FakeAlarms()..opened = 'a|7|0',
+      channelPrefsDelay: const Duration(milliseconds: 300),
+      onFrame: () {
+        expect(find.text('Inicio', skipOffstage: false), findsNothing);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      },
+    );
+    expect(find.text('Viendo Gol TV (7)'), findsOneWidget);
+  });
+
+  testWidgets('a cold start that cannot open the channel shows the home', (
+    tester,
+  ) async {
+    await _pump(tester, FakeAlarms()..opened = 'a|99|0');
+    expect(find.text('Inicio'), findsOneWidget);
+    expect(find.text('No se pudo abrir el canal.'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
   testWidgets('the same notification delivered twice opens one player', (

@@ -9,6 +9,7 @@ import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
 import 'package:streamora/features/catalog/presentation/programme_reminders.dart';
+import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 
@@ -40,11 +41,25 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
   /// connection the account allows: both stay black.
   final Set<String> _opening = {};
 
+  /// Whether the home is built. It waits until it is known that no
+  /// notification opened the app, or until the player is up: it would
+  /// flash half loaded, turn sideways and compete with the player.
+  late bool _homeReady;
+
+  /// Whether a plain waiting screen covers the home.
+  late bool _covered;
+  Timer? _uncoverTimer;
+
+  /// Long enough for the player to finish coming in.
+  static const _uncoverDelay = Duration(seconds: 1);
+
   @override
   void initState() {
     super.initState();
     _alarms = ref.read(programmeReminderAlarmsProvider)
       ..listenOpened((id) => unawaited(_open(id)));
+    _homeReady = !_alarms.worksInBackground;
+    _covered = !_homeReady;
     _lifecycle = AppLifecycleListener(onResume: () => unawaited(_announce()));
     unawaited(_start());
   }
@@ -52,6 +67,7 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
   @override
   void dispose() {
     _next?.cancel();
+    _uncoverTimer?.cancel();
     _lifecycle.dispose();
     _alarms.listenOpened(null);
     super.dispose();
@@ -67,6 +83,8 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
       await _open(opened);
       if (!mounted) return;
     } else {
+      // Unless a tap that came in meanwhile is already opening.
+      if (_opening.isEmpty) _uncover();
       await _announce();
       if (!mounted) return;
     }
@@ -130,38 +148,64 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
     }
   }
 
+  void _uncover() {
+    _uncoverTimer?.cancel();
+    if (!mounted || (_homeReady && !_covered)) return;
+    setState(() {
+      _homeReady = true;
+      _covered = false;
+    });
+  }
+
   Future<void> _open(String id) async {
     if (!_opening.add(id)) return;
+    var opened = false;
     try {
-      await _openOnce(id);
+      opened = await _openOnce(id);
     } finally {
       _opening.remove(id);
+      if (opened) {
+        _uncoverTimer?.cancel();
+        _uncoverTimer = Timer(_uncoverDelay, _uncover);
+      } else {
+        _uncover();
+      }
     }
   }
 
-  Future<void> _openOnce(String id) async {
+  /// Opens the channel of reminder [id]; false when it could not.
+  Future<bool> _openOnce(String id) async {
     final target = parseReminderId(id);
-    if (target == null) return;
+    if (target == null) return false;
     // The notification may be from an account that is no longer active.
     if (target.accountKey != ref.read(hiddenLiveCategoriesAccountKeyProvider)) {
-      return;
+      return false;
     }
+    final coldStart = !_homeReady;
+    _uncoverTimer?.cancel();
+    if (!_covered) setState(() => _covered = true);
+    // Turn the phone now, behind the waiting screen, instead of in the
+    // middle of the player coming in.
+    if (coldStart) unawaited(PlayerOrientation.enter());
     LiveChannel? channel;
     var channels = const <LiveChannel>[];
     try {
-      channels = await ref.read(liveChannelsProvider.future);
+      channels = await ref
+          .read(liveChannelsProvider.future)
+          .timeout(const Duration(seconds: 20));
     } on Object {
       // Reported below, like a channel that is gone.
     }
     for (final candidate in channels) {
       if (candidate.id == target.channelId) channel = candidate;
     }
-    if (!mounted) return;
+    if (!mounted) return false;
     if (channel == null) {
+      if (coldStart) unawaited(PlayerOrientation.exit());
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         const SnackBar(content: Text('No se pudo abrir el canal.')),
       );
-      return;
+      return false;
     }
     // Channel preferences land after the channels on a cold start.
     // Wait for them: without the remembered copy this path played
@@ -176,21 +220,19 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
     } on Object {
       // No preferences: the best copy stands in, as in Live.
     }
-    if (!mounted) return;
+    if (!mounted) return false;
     // Leave the current player first, and let it finish closing, so two
     // of them never overlap.
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
       navigator.popUntil((route) => route.isFirst);
       await Future<void>.delayed(const Duration(milliseconds: 500));
-      if (!mounted) return;
+      if (!mounted) return false;
     }
-    // Let the home finish its first frames before the player is
-    // created on top of it: on a cold start the shell, the guide
-    // and the catalog refresh are all landing at once.
     await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
+    if (!mounted) return false;
     _watch(channel, channels, rememberedCopyIds);
+    return true;
   }
 
   void _watch(
@@ -256,7 +298,30 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
       final reminders = next.value;
       if (reminders != null) _schedule(reminders);
     });
-    return widget.child;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (_homeReady) widget.child else const SizedBox.shrink(),
+        if (_covered) _Waiting(alone: !_homeReady),
+      ],
+    );
+  }
+}
+
+/// Same look as the launch and splash screens, so the way to the
+/// player is one continuous wait.
+class _Waiting extends StatelessWidget {
+  const new({required this.alone});
+
+  /// Whether there is no home below, whose Scaffold shows the notices.
+  final bool alone;
+
+  @override
+  Widget build(BuildContext context) {
+    const spinner = Center(child: CircularProgressIndicator());
+    return alone
+        ? const Scaffold(body: spinner)
+        : const ColoredBox(color: AppColors.background, child: spinner);
   }
 }
 

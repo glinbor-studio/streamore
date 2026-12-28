@@ -1288,7 +1288,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                       ? () => unawaited(_enterPip())
                       : null,
                   child: Video(controller: _controller, fit: fit),
-                ),
+                )
+              else
+                // The controls, with their own spinner, are on their way.
+                const Center(child: CircularProgressIndicator()),
               if (_showNotice && !_inPip && !_failed)
                 Positioned.fill(
                   child: IgnorePointer(
