@@ -48,16 +48,13 @@ void main() {
       expect(epgGridOrigin(at(20, 5)), at(18));
     });
 
-    test('initial start keeps the now line with some past visible', () {
-      expect(epgGridInitialStart(at(20, 45)), at(20));
-      expect(epgGridInitialStart(at(20, 5)), at(19, 30));
+    test('initial start is the current half hour', () {
+      expect(epgGridInitialStart(at(20, 45)), at(20, 30));
+      expect(epgGridInitialStart(at(20, 5)), at(20));
     });
 
-    test('both cross midnight into the previous day', () {
-      final now = at(0, 15, 26);
-
-      expect(epgGridOrigin(now), at(22));
-      expect(epgGridInitialStart(now), at(23, 30));
+    test('the origin crosses midnight into the previous day', () {
+      expect(epgGridOrigin(at(0, 15, 26)), at(22));
     });
   });
 
