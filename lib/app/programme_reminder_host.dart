@@ -198,9 +198,8 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
     List<LiveChannel> channels,
     Map<int, int> rememberedCopyIds,
   ) {
-    // Grouped once by the provider while Live is alive underneath;
-    // regrouping every channel here would land on the main thread
-    // in the middle of the cold start.
+    // Grouped once per channel list and shared with Live, which is
+    // not mounted yet on a cold start.
     final groups =
         ref.read(liveGroupsProvider).value ??
         groupChannelCopies(channels, titleOf: (c) => c.title);

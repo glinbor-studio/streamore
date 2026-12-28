@@ -90,7 +90,8 @@ class PlaybackTarget {
   /// Builds the previous episode on demand, keeping the whole queue linked.
   final PlaybackTarget? Function()? previousBuilder;
 
-  /// Builds the source channel list on demand, for live zapping.
+  /// Builds the source channel list on demand, for live zapping; null
+  /// when there is no other channel to zap to.
   ///
   /// The list the user entered from (filtered grid, favourites or
   /// recents), in visible order, this channel included.
@@ -98,12 +99,9 @@ class PlaybackTarget {
 
   /// Source channels for zapping; empty outside live TV.
   ///
-  /// Built once per target and remembered: the player asks [canZap]
-  /// several times per build and rebuilds on every position update,
-  /// and with a provider-sized list rebuilding it per question
-  /// saturated the main thread until Android showed the
-  /// not-responding dialog. The cache lives in an [Expando] so the
-  /// target itself stays immutable and const-constructible.
+  /// Built once per target and remembered: it can be every channel of
+  /// the provider. The cache lives in an [Expando] so the target
+  /// itself stays immutable and const-constructible.
   List<PlaybackTarget> get channelList {
     final builder = channelListBuilder;
     if (builder == null) return const [];
@@ -113,7 +111,10 @@ class PlaybackTarget {
   static final _channelLists = Expando<List<PlaybackTarget>>();
 
   /// Whether previous/next channel buttons make sense.
-  bool get canZap => kind == PlaybackKind.live && channelList.length > 1;
+  ///
+  /// Never builds [channelList]: the player asks this while building,
+  /// on the main thread, for every copy or channel it switches to.
+  bool get canZap => kind == PlaybackKind.live && channelListBuilder != null;
 
   /// Told when zapping or the channel panel starts this channel, so
   /// the catalog can mark it in recents.
