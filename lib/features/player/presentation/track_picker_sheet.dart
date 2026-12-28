@@ -197,6 +197,7 @@ Future<void> showTrackPicker(
                 }
                 final option = options[i];
                 return SelectorTile(
+                  autofocus: option.selected,
                   label: option.label,
                   selected: option.selected,
                   onTap: () async {
