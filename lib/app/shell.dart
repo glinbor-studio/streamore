@@ -12,6 +12,9 @@ import 'package:streamora/features/catalog/presentation/movies_screen.dart';
 import 'package:streamora/features/catalog/presentation/series_screen.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/player/domain/playback.dart';
+import 'package:streamora/features/updates/presentation/update_dialog.dart';
+import 'package:streamora/features/updates/presentation/update_providers.dart';
+import 'package:streamora/features/updates/presentation/updates_screen.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/layout.dart';
@@ -38,6 +41,33 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
   final FocusScopeNode _railScope = FocusScopeNode(debugLabel: 'rail');
   final FocusScopeNode _bodyScope = FocusScopeNode(debugLabel: 'body');
   bool _focusInBody = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The shell only exists once signed in, so the update notice
+    // never covers sign-in. It is checked once per app opening:
+    // Later prompts again next opening, No silences the version.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_maybeShowUpdateNotice());
+    });
+  }
+
+  Future<void> _maybeShowUpdateNotice() async {
+    final shouldPrompt = await ref
+        .read(updateControllerProvider.notifier)
+        .checkOnLaunch();
+    if (!mounted || !shouldPrompt) return;
+    // Never interrupt playback: if the player already opened,
+    // the pending dot and the updates screen still carry it.
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    await showUpdateNoticeDialog(context);
+  }
+
+  void _openUpdates() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const UpdatesScreen()));
+  }
 
   @override
   void dispose() {
@@ -232,6 +262,9 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
 
   @override
   Widget build(BuildContext context) {
+    final updatesPending = ref.watch(
+      updateControllerProvider.select((state) => state.pending),
+    );
     final isWide = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
     final screens = _screens;
     final body = IndexedStack(
@@ -274,6 +307,8 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
                     selectedIndex: _index,
                     onSelected: _select,
                     onLogout: () => unawaited(_confirmSignOut(context)),
+                    onUpdates: _openUpdates,
+                    updatesPending: updatesPending,
                   ),
                 ),
               ),
@@ -322,6 +357,34 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
               color: AppColors.textMuted,
             ),
             itemBuilder: (context) => [
+              PopupMenuItem<void>(
+                key: const Key('updates'),
+                onTap: _openUpdates,
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      const Icon(Icons.system_update_alt),
+                      if (updatesPending)
+                        Positioned(
+                          key: const Key('updates-pending-dot'),
+                          top: -2,
+                          right: -4,
+                          child: Container(
+                            width: 9,
+                            height: 9,
+                            decoration: const BoxDecoration(
+                              color: AppColors.accent,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  title: const Text('Actualizaciones'),
+                ),
+              ),
               PopupMenuItem<void>(
                 key: const Key('logout'),
                 onTap: () => unawaited(_confirmSignOut(context)),
