@@ -30,7 +30,8 @@ permissions:
 concurrency:
   group: >-
     pr-apk-${{ github.event.issue.number }}-${{
-    github.event.comment.body == '/apk' &&
+    (github.event.comment.body == '/apk' ||
+    startsWith(github.event.comment.body, '/apk v')) &&
     contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
     github.event.comment.author_association) &&
     'build' || github.run_id }}
@@ -50,7 +51,8 @@ jobs:
     # to this repository before anything is checked out.
     if: >
       github.event.issue.pull_request != null &&
-      github.event.comment.body == '/apk' &&
+      (github.event.comment.body == '/apk' ||
+        startsWith(github.event.comment.body, '/apk v')) &&
       contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
         github.event.comment.author_association)
     runs-on: ubuntu-latest
@@ -125,10 +127,26 @@ jobs:
       - run: flutter pub get
       # TMDB_READ_TOKEN turns on the "Tendencias" rail and search, same as the
       # Release workflow; without it the app still builds but shows no rows.
-      - run: flutter build apk --release --split-per-abi --dart-define=TMDB_READ_TOKEN=$TMDB_READ_TOKEN
+      # Plain /apk builds the test channel, which never prompts for
+      # updates. "/apk vX.Y.Z" builds that version on the github
+      # channel instead, so the update notice can be tried for real
+      # against the latest release.
+      - name: Build the PR APK
         env:
+          COMMENT_BODY: ${{ github.event.comment.body }}
           TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
-
+        run: |
+          set -euo pipefail
+          CHANNEL=prueba
+          VERSION=
+          if [[ "$COMMENT_BODY" =~ ^/apk\ v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            CHANNEL=github
+            VERSION="${BASH_REMATCH[1]}"
+          fi
+          flutter build apk --release --split-per-abi \
+            --dart-define=TMDB_READ_TOKEN=${TMDB_READ_TOKEN} \
+            --dart-define=STREAMORE_VERSION="$VERSION" \
+            --dart-define=STREAMORE_CHANNEL="$CHANNEL"
       - name: Verify the APKs and name them
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
@@ -321,7 +339,7 @@ jobs:
             // body starts with the hidden marker, not with the command.
             const triggerIds = new Set(
               comments
-                .filter((comment) => comment.body?.trim() === '/apk')
+                .filter((comment) => comment.body?.trim().startsWith('/apk'))
                 .map((comment) => comment.id),
             );
             if (context.payload.comment?.id) {
@@ -340,3 +358,15 @@ jobs:
                 );
               }
             }
+        run: |
+          set -euo pipefail
+          CHANNEL=prueba
+          VERSION=
+          if [[ "$COMMENT_BODY" =~ ^/apk\ v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            CHANNEL=github
+            VERSION="${BASH_REMATCH[1]}"
+          fi
+          flutter build apk --release --split-per-abi \
+            --dart-define=TMDB_READ_TOKEN=$TMDB_READ_TOKEN \
+            --dart-define=STREAMORE_VERSION="$VERSION" \
+            --dart-define=STREAMORE_CHANNEL="$CHANNEL"
