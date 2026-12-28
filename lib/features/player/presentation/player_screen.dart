@@ -30,6 +30,7 @@ import 'package:streamora/features/player/presentation/live_badge.dart';
 import 'package:streamora/features/player/presentation/mobile_player_controls.dart';
 import 'package:streamora/features/player/presentation/picture_in_picture.dart';
 import 'package:streamora/features/player/presentation/playback_error_banner.dart';
+import 'package:streamora/features/player/presentation/playback_start.dart';
 import 'package:streamora/features/player/presentation/player_navigation.dart';
 import 'package:streamora/features/player/presentation/player_orientation.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
@@ -135,6 +136,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     audio: false,
     subtitles: false,
   ));
+
+  // Black until the first picture, buffering or not: a spinner covers
+  // that wait from the moment the screen opens.
+  final ValueNotifier<bool> _starting = ValueNotifier(true);
 
   // Programme guide of the watched channel. Playback never waits for
   // it: the line next to EN DIRECTO appears when the guide arrives
@@ -343,6 +348,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         (_) => unawaited(_loadEpgGuide()),
       );
     }
+    unawaited(
+      playbackStart(
+        firstFrame: _controller.waitUntilFirstFrameRendered,
+        positions: _player.stream.position,
+      ).then((_) {
+        if (mounted) _starting.value = false;
+      }),
+    );
     unawaited(_open());
   }
 
@@ -1079,6 +1092,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     unawaited(_player.dispose());
     unawaited(PlayerOrientation.exit());
     _labels.dispose();
+    _starting.dispose();
     _current.dispose();
     _trackChoices.dispose();
     _liveGuide.dispose();
@@ -1279,6 +1293,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   onAudio: () => unawaited(_showAudioTracks()),
                   onToggleFit: () => unawaited(_toggleVideoFit()),
                   download: _downloadSlot(),
+                  starting: _starting,
                   initialVolume: start.volume,
                   initialBrightness: start.brightness,
                   onVolumeChanged: (value) => unawaited(_setVolume(value)),
@@ -1288,10 +1303,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                       ? () => unawaited(_enterPip())
                       : null,
                   child: Video(controller: _controller, fit: fit),
-                )
-              else
-                // The controls, with their own spinner, are on their way.
-                const Center(child: CircularProgressIndicator()),
+                ),
+              if (!_isDesktop && !_failed)
+                IgnorePointer(
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: _starting,
+                    builder: (_, starting, _) => starting
+                        ? const Center(child: CircularProgressIndicator())
+                        : const SizedBox.shrink(),
+                  ),
+                ),
               if (_showNotice && !_inPip && !_failed)
                 Positioned.fill(
                   child: IgnorePointer(

@@ -40,7 +40,18 @@ Widget mobileVideoControlsTheme(
   void Function(double)? onVolumeChanged,
   void Function(double)? onBrightnessChanged,
   VoidCallback? onPictureInPicture,
+  ValueListenable<bool>? starting,
 }) {
+  // The player shows its own spinner until the first picture.
+  Widget bufferingIndicator(BuildContext context) {
+    const spinner = CircularProgressIndicator(color: Colors.white);
+    if (starting == null) return spinner;
+    return ValueListenableBuilder<bool>(
+      valueListenable: starting,
+      builder: (_, value, _) => value ? const SizedBox.shrink() : spinner,
+    );
+  }
+
   final effectiveBottomButtonBar = bottomButtonBar == null
       ? null
       : [
@@ -85,6 +96,7 @@ Widget mobileVideoControlsTheme(
     initialBrightness: initialBrightness,
     onVolumeChanged: onVolumeChanged,
     onBrightnessChanged: onBrightnessChanged,
+    bufferingIndicatorBuilder: bufferingIndicator,
     volumeIndicatorBuilder: volumeGestureIndicator,
     brightnessIndicatorBuilder: brightnessGestureIndicator,
   );
@@ -119,6 +131,7 @@ Widget mobileVideoControlsTheme(
     initialBrightness: initialBrightness,
     onVolumeChanged: onVolumeChanged,
     onBrightnessChanged: onBrightnessChanged,
+    bufferingIndicatorBuilder: bufferingIndicator,
     volumeIndicatorBuilder: volumeGestureIndicator,
     brightnessIndicatorBuilder: brightnessGestureIndicator,
   );
