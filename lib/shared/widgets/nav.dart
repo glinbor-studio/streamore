@@ -213,6 +213,8 @@ class IconRail extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelected,
     required this.onLogout,
+    this.onUpdates,
+    this.updatesPending = false,
     this.extended = false,
     super.key,
   });
@@ -228,6 +230,12 @@ class IconRail extends StatelessWidget {
 
   /// Called when the sign-out button is pressed.
   final VoidCallback onLogout;
+
+  /// Called when the updates entry is pressed, when there is one.
+  final VoidCallback? onUpdates;
+
+  /// Whether an update is waiting, shown as a dot on the entry.
+  final bool updatesPending;
 
   /// Whether labels sit beside the icons (wide window) or under them.
   final bool extended;
@@ -292,6 +300,16 @@ class IconRail extends StatelessWidget {
               ),
             ),
           const Spacer(),
+          if (onUpdates != null)
+            _RailButton(
+              buttonKey: const Key('updates'),
+              label: 'Actualizaciones',
+              icon: Icons.system_update_alt,
+              selected: false,
+              extended: extended,
+              badge: updatesPending,
+              onTap: onUpdates!,
+            ),
           _RailButton(
             buttonKey: const Key('logout'),
             label: 'Cerrar sesión',
@@ -315,6 +333,7 @@ class _RailButton extends StatelessWidget {
     required this.selected,
     required this.extended,
     required this.onTap,
+    this.badge = false,
   });
 
   /// Key of the tappable itself, so tests can see it take focus.
@@ -326,11 +345,30 @@ class _RailButton extends StatelessWidget {
   final bool extended;
   final VoidCallback onTap;
 
+  /// Whether a pending dot sits on the icon.
+  final bool badge;
+
   @override
   Widget build(BuildContext context) {
-    final iconWidget = Icon(
-      icon,
-      color: selected ? AppColors.accent : AppColors.textMuted,
+    final iconWidget = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Icon(icon, color: selected ? AppColors.accent : AppColors.textMuted),
+        if (badge)
+          Positioned(
+            key: const Key('updates-pending-dot'),
+            top: -2,
+            right: -4,
+            child: Container(
+              width: 9,
+              height: 9,
+              decoration: const BoxDecoration(
+                color: AppColors.accent,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+      ],
     );
     final text = Text(
       label,

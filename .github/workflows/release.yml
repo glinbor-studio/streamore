@@ -64,7 +64,20 @@ jobs:
       - run: flutter pub get
       # TMDB_READ_TOKEN turns on the "Tendencias" row; without it the app
       # builds and works, just without that row.
-      - run: flutter build apk --release --split-per-abi --dart-define=TMDB_READ_TOKEN="$TMDB_READ_TOKEN"
+      # The tag version and the github channel are baked in so the app
+      # can tell whether a newer release exists; the build number grows
+      # with the version so Android accepts it as an update.
+      - name: Build the Android release
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
+          BUILD_NUMBER=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+          flutter build apk --release --split-per-abi \
+            --build-name="$VERSION" --build-number="$BUILD_NUMBER" \
+            --dart-define=TMDB_READ_TOKEN="$TMDB_READ_TOKEN" \
+            --dart-define=STREAMORE_VERSION="$VERSION" \
+            --dart-define=STREAMORE_CHANNEL=github
         env:
           TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
       - name: Name the APKs
@@ -105,8 +118,21 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build windows --release --dart-define=TMDB_READ_TOKEN="$TMDB_READ_TOKEN"
+      # GitHub channel build for the setup installer: it checks for
+      # updates itself. The Store package is rebuilt below with the
+      # store channel, which never prompts.
+      - name: Build the Windows release (GitHub channel)
         shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
+          BUILD_NUMBER=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+          flutter build windows --release \
+            --build-name="$VERSION" --build-number="$BUILD_NUMBER" \
+            --dart-define=TMDB_READ_TOKEN="$TMDB_READ_TOKEN" \
+            --dart-define=STREAMORE_VERSION="$VERSION" \
+            --dart-define=STREAMORE_CHANNEL=github
         env:
           TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
       - name: Installer (Inno Setup)
@@ -115,6 +141,22 @@ jobs:
           choco install innosetup -y --no-progress
           $v = $env:TAG.TrimStart('v')
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" "/DTag=$env:TAG" installer\streamora.iss
+      # Rebuild with the store channel before packaging the MSIX:
+      # Microsoft Store updates that build, so it must never prompt.
+      - name: Rebuild for Microsoft Store (store channel)
+        shell: bash
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
+          BUILD_NUMBER=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+          flutter build windows --release \
+            --build-name="$VERSION" --build-number="$BUILD_NUMBER" \
+            --dart-define=TMDB_READ_TOKEN="${TMDB_READ_TOKEN}" \
+            --dart-define=STREAMORE_VERSION="$VERSION" \
+            --dart-define=STREAMORE_CHANNEL=store
       - name: MSIX package (Microsoft Store upload)
         shell: pwsh
         run: |

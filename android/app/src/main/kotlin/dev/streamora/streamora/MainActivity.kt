@@ -14,12 +14,16 @@ import android.graphics.drawable.Icon
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.util.Rational
 import android.view.WindowManager
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 /**
  * Picture-in-picture for the player: Dart asks over a method channel,
@@ -137,6 +141,59 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        // Update notice: which download fits this device, and
+        // handing the downloaded APK to the system installer. The
+        // user always confirms there; nothing installs silently.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "dev.streamora.streamora/update_installer",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "deviceInfo" -> result.success(
+                    mapOf(
+                        "isTelevision" to isTelevision(),
+                        "primaryAbi" to Build.SUPPORTED_ABIS.firstOrNull(),
+                    ),
+                )
+                "installApk" -> result.success(
+                    installApk(call.argument<String>("path")),
+                )
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun installApk(path: String?): String {
+        if (path.isNullOrEmpty()) return "unsupported"
+        // Android 8+ asks once whether this app may install apps;
+        // send the user to that setting and let them tap Update
+        // again afterwards.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !packageManager.canRequestPackageInstalls()
+        ) {
+            val settings = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:$packageName"),
+            )
+            startActivity(settings)
+            return "needsInstallPermission"
+        }
+        val file = File(path)
+        if (!file.exists()) return "unsupported"
+        val uri = FileProvider.getUriForFile(
+            this,
+            "$packageName.update_file_provider",
+            file,
+        )
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_ACTIVITY_NEW_TASK,
+            )
+        }
+        startActivity(intent)
+        return "opened"
     }
 
     private fun isTelevision(): Boolean {
