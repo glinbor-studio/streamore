@@ -45,6 +45,7 @@ class MobilePlayerControls extends StatelessWidget {
     this.onPictureInPicture,
     this.guide,
     this.onGuide,
+    this.starting,
     super.key,
   });
 
@@ -110,6 +111,9 @@ class MobilePlayerControls extends StatelessWidget {
   /// Opens the guide panel; null hides the info button.
   final VoidCallback? onGuide;
 
+  /// True until the first picture: the player shows its own spinner.
+  final ValueListenable<bool>? starting;
+
   Widget _neighbourLabel(String? Function(EpisodeLabels) pick) =>
       ValueListenableBuilder<EpisodeLabels>(
         valueListenable: labels,
@@ -140,6 +144,7 @@ class MobilePlayerControls extends StatelessWidget {
     return mobileVideoControlsTheme(
       child,
       displaySeekBar: !isLive,
+      starting: starting,
       initialVolume: initialVolume,
       initialBrightness: initialBrightness,
       onVolumeChanged: onVolumeChanged,

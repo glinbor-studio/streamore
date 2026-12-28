@@ -110,6 +110,38 @@ void main() {
     expect(playbackQueue(first), [first]);
   });
 
+  test('asking canZap never builds the channel list', () {
+    // The player asks canZap several times per build, and every copy
+    // or channel it switches to is a new target. From a reminder the
+    // source list is every channel of the provider: building it to
+    // answer blocked the main thread until Android showed the
+    // not-responding dialog.
+    final counting = _CountingRepository();
+    final channels = [
+      for (var i = 0; i < 300; i++)
+        LiveChannel(id: i, title: 'Channel $i', directUrl: 'demo'),
+    ];
+    final target = liveTarget(
+      counting,
+      channels.first,
+      groups: [
+        CopyGroup(channels.take(2).toList()),
+        for (final c in channels.skip(2)) CopyGroup([c]),
+      ],
+    );
+    final copies = target.sourceCopies;
+    final before = counting.liveUrlCalls;
+    for (final copy in [target, ...copies]) {
+      expect(copy.canZap, isTrue);
+    }
+    expect(counting.liveUrlCalls, before);
+
+    // Zapping does need the list: built once, then remembered.
+    expect(target.channelList, hasLength(299));
+    expect(zapTarget(target, 1)?.id, 2);
+    expect(counting.liveUrlCalls, before + 299);
+  });
+
   test('no source list, nowhere to zap', () async {
     final channel = (await repo.liveChannels()).first;
     final target = liveTarget(repo, channel);

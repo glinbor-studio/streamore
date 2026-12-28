@@ -38,6 +38,7 @@ import io.flutter.plugin.common.MethodChannel
  */
 class MainActivity : FlutterActivity() {
     private var pipChannel: MethodChannel? = null
+    private var reminders: ProgrammeReminderChannel? = null
     private var mediaSession: MediaSession? = null
 
     // Armed by Dart while a video plays: leaving the app floats it.
@@ -67,6 +68,10 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        reminders = ProgrammeReminderChannel(
+            this,
+            flutterEngine.dartExecutor.binaryMessenger,
+        )
         val filter = IntentFilter().apply {
             addAction(ACTION_PIP_PLAY_PAUSE)
             addAction(ACTION_PIP_PREVIOUS)
@@ -282,6 +287,24 @@ class MainActivity : FlutterActivity() {
             // Some OEM builds refuse while another window is floating.
             false
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // takeOpened reads the activity intent: keep it current, or a
+        // later cold read would replay an older notification.
+        setIntent(intent)
+        reminders?.onNewIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        ProgrammeReminders.appVisible = true
+    }
+
+    override fun onPause() {
+        ProgrammeReminders.appVisible = false
+        super.onPause()
     }
 
     override fun onUserLeaveHint() {

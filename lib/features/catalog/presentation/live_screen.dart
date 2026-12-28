@@ -7,15 +7,19 @@ import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/domain/channel_prefs.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
+import 'package:streamora/features/catalog/domain/epg_grid.dart';
 import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
 import 'package:streamora/features/catalog/domain/live_categories.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
+import 'package:streamora/features/catalog/domain/programme_reminder.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
 import 'package:streamora/features/catalog/presentation/epg_guide_grid.dart';
 import 'package:streamora/features/catalog/presentation/hide_live_categories_sheet.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
+import 'package:streamora/features/catalog/presentation/programme_reminders.dart';
+import 'package:streamora/features/catalog/presentation/programme_reminders_sheet.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/glass_header.dart';
@@ -32,7 +36,16 @@ class LiveScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Start the guide download alongside the channels; the grid never
     // waits for it.
-    ref.watch(epgGuideProvider);
+    ref
+      ..watch(epgGuideProvider)
+      ..listen(epgGuideProvider, (previous, next) {
+        // The provider also ticks every minute with the same guide.
+        final guide = next.value?.guide;
+        if (guide == null || identical(guide, previous?.value?.guide)) return;
+        unawaited(
+          ref.read(programmeRemindersProvider.notifier).followSchedule(guide),
+        );
+      });
     final all = ref.watch(liveChannelsProvider);
     return all.when(
       loading: () => Skeletonizer(
@@ -72,6 +85,45 @@ class _LiveContentState extends ConsumerState<_LiveContent> {
   /// views stay alive in an IndexedStack, so switching keeps the
   /// category, the search and each view's scroll position.
   bool _guide = false;
+
+  /// Adds the reminder of [programme], or removes [existing].
+  Future<void> _toggleReminder(
+    LiveChannel channel,
+    EpgProgramme programme,
+    ProgrammeReminder? existing,
+  ) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final notifier = ref.read(programmeRemindersProvider.notifier);
+    if (existing != null) {
+      await notifier.remove(existing);
+      showUndoSnackBar(
+        messenger,
+        message: 'Recordatorio quitado',
+        onUndo: () => notifier.restore(existing),
+      );
+      return;
+    }
+    final alarms = ref.read(programmeReminderAlarmsProvider);
+    final reminder = await notifier.add(channel, programme);
+    final allowed = await alarms.requestPermission();
+    if (alarms.worksInBackground &&
+        allowed &&
+        await alarms.shouldAskExact() &&
+        mounted) {
+      await _explainExactAlarms(context, alarms);
+    }
+    final at = reminder.notifyAt.isBefore(reminder.start)
+        ? 'Te avisaremos a las ${epgClock(reminder.notifyAt)} y al empezar'
+        : 'Te avisaremos al empezar, a las ${epgClock(reminder.start)}';
+    showUndoSnackBar(
+      messenger,
+      // Say it when the notice needs the app to be open.
+      message: alarms.worksInBackground && allowed
+          ? at
+          : '$at si tienes Streamore abierta',
+      onUndo: () => notifier.remove(reminder),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +167,9 @@ class _LiveContentState extends ConsumerState<_LiveContent> {
     final prefsNotifier = ref.read(channelPrefsProvider.notifier);
     // Favourites and recent channels are groups, not copies: one card
     // per channel even when several qualities were starred or watched.
-    final allGroups = groupChannelCopies(all, titleOf: (c) => c.title);
+    final allGroups =
+        ref.watch(liveGroupsProvider).value ??
+        groupChannelCopies(all, titleOf: (c) => c.title);
     final groupById = {
       for (final g in allGroups)
         for (final c in g.copies) c.id: g,
@@ -283,6 +337,20 @@ class _LiveContentState extends ConsumerState<_LiveContent> {
           programmes: programmesOf(group),
         ),
     ];
+    final reminders =
+        ref.watch(programmeRemindersProvider).value ??
+        const <ProgrammeReminder>[];
+    // Any copy of the channel counts: the one shown can change.
+    ProgrammeReminder? reminderOf(EpgGuideRow row, EpgProgramme programme) {
+      for (final reminder in reminders) {
+        if (reminder.start.isAtSameMomentAs(programme.start) &&
+            row.group.copies.any((copy) => copy.id == reminder.channelId)) {
+          return reminder;
+        }
+      }
+      return null;
+    }
+
     final allHidden =
         allCategories.isNotEmpty &&
         categories.isEmpty &&
@@ -464,6 +532,18 @@ class _LiveContentState extends ConsumerState<_LiveContent> {
                       : 'Ningún canal coincide con tu búsqueda.',
                   onWatch: (row) => watch(row.channel, filtered),
                   onBackToChannels: () => setState(() => _guide = false),
+                  isReminded: (row, programme) =>
+                      reminderOf(row, programme) != null,
+                  onToggleReminder: (row, programme) => unawaited(
+                    _toggleReminder(
+                      row.channel,
+                      programme,
+                      reminderOf(row, programme),
+                    ),
+                  ),
+                  reminderCount: reminders.length,
+                  onShowReminders: () =>
+                      unawaited(showProgrammeRemindersSheet(context)),
                 ),
               ),
             ],
@@ -472,6 +552,36 @@ class _LiveContentState extends ConsumerState<_LiveContent> {
       ],
     );
   }
+}
+
+/// Explains why the exact alarm permission helps and opens its settings.
+Future<void> _explainExactAlarms(
+  BuildContext context,
+  ProgrammeReminderAlarms alarms,
+) async {
+  final open = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Avisos a su hora'),
+      content: const Text(
+        'Para avisarte justo 5 minutos antes y al empezar, Android '
+        'necesita que permitas «Alarmas y recordatorios» a Streamore. '
+        'Sin ese permiso los avisos pueden llegar tarde.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Ahora no'),
+        ),
+        TextButton(
+          key: const Key('exact-alarms-settings'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Abrir ajustes'),
+        ),
+      ],
+    ),
+  );
+  if (open ?? false) await alarms.openExactSettings();
 }
 
 /// Lets the user pick one of a channel's [copies] and plays it.

@@ -53,6 +53,8 @@ Future<void> _pump(
   void Function(EpgGuideRow row)? onWatch,
   VoidCallback? onBackToChannels,
   bool settle = true,
+  bool Function(EpgGuideRow row, EpgProgramme programme)? isReminded,
+  void Function(EpgGuideRow row, EpgProgramme programme)? onToggleReminder,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -67,6 +69,8 @@ Future<void> _pump(
           guideLoaded: guideLoaded,
           onWatch: onWatch ?? (_) {},
           onBackToChannels: onBackToChannels ?? () {},
+          isReminded: isReminded,
+          onToggleReminder: onToggleReminder,
         ),
       ),
     ),
@@ -144,6 +148,39 @@ void main() {
     await tester.tap(find.byKey(const Key('epg-detail-watch')));
     await tester.pumpAndSettle();
     expect(watched?.channel.title, 'Gol TV');
+  });
+
+  testWidgets('a future programme offers a reminder from its detail', (
+    tester,
+  ) async {
+    EpgProgramme? toggled;
+    await _pump(
+      tester,
+      size: const Size(1280, 800),
+      onToggleReminder: (_, programme) => toggled = programme,
+    );
+
+    await tester.tap(find.text('Resumen de la jornada'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Recordar'));
+    await tester.pumpAndSettle();
+    expect(toggled?.title, 'Resumen de la jornada');
+  });
+
+  testWidgets('a reminded programme shows its bell and offers removing it', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      size: const Size(1280, 800),
+      isReminded: (_, programme) => programme.title == 'Resumen de la jornada',
+      onToggleReminder: (_, _) {},
+    );
+    expect(find.byIcon(Icons.notifications_active), findsOneWidget);
+
+    await tester.tap(find.text('Resumen de la jornada'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quitar recordatorio'), findsOneWidget);
   });
 
   testWidgets('a channel without guide still plays from its row', (
