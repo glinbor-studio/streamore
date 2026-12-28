@@ -22,8 +22,14 @@ EpgGuideRow _row(
   int id,
   String title, {
   List<EpgProgramme> programmes = const [],
+  String? logoUrl,
 }) {
-  final channel = LiveChannel(id: id, title: title, categoryId: 1);
+  final channel = LiveChannel(
+    id: id,
+    title: title,
+    categoryId: 1,
+    logoUrl: logoUrl,
+  );
   return (
     group: CopyGroup([channel]),
     channel: channel,
@@ -55,6 +61,7 @@ Future<void> _pump(
   bool settle = true,
   bool Function(EpgGuideRow row, EpgProgramme programme)? isReminded,
   void Function(EpgGuideRow row, EpgProgramme programme)? onToggleReminder,
+  DateTime? now,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -65,7 +72,7 @@ Future<void> _pump(
       home: Scaffold(
         body: EpgGuideGrid(
           rows: rows ?? _rows(),
-          now: _now,
+          now: now ?? _now,
           guideLoaded: guideLoaded,
           onWatch: onWatch ?? (_) {},
           onBackToChannels: onBackToChannels ?? () {},
@@ -240,6 +247,105 @@ void main() {
 
     expect(find.text('Cine de la noche'), findsOneWidget);
     expect(find.textContaining('21:00'), findsWidgets);
+  });
+
+  testWidgets('it opens at the current half hour, without a clock that '
+      'looks like the current time', (tester) async {
+    await _pump(tester);
+
+    // 17:20: the programme over at 17:00 is left out of the window.
+    expect(
+      tester.getTopRight(find.text('Previa del partido')).dx,
+      lessThanOrEqualTo(64),
+    );
+    expect(find.text('Hoy · viernes 25 dic'), findsOneWidget);
+  });
+
+  testWidgets('now is marked over the hours, never across the titles', (
+    tester,
+  ) async {
+    await _pump(tester);
+
+    final marker = tester.getRect(find.byKey(const Key('epg-now-marker')));
+    final block = tester.getRect(
+      find.byKey(
+        Key(
+          'epg-block-1-'
+          '${DateTime(2026, 12, 25, 17).millisecondsSinceEpoch}',
+        ),
+      ),
+    );
+    expect(marker.top, lessThan(block.top));
+    // Twenty minutes into a two hour programme.
+    expect((marker.center.dx - block.left) / block.width, closeTo(1 / 6, 0.02));
+  });
+
+  testWidgets('a programme under way keeps its title readable', (tester) async {
+    await _pump(
+      tester,
+      rows: [
+        _row(1, 'Gol TV', programmes: [_programme('Película larga', 16, 19)]),
+      ],
+    );
+
+    // Started an hour before the window: its title sticks to the edge.
+    final title = tester.getRect(find.text('Película larga'));
+    expect(title.left, greaterThanOrEqualTo(64));
+    expect(title.left, lessThan(64 + 24));
+  });
+
+  testWidgets('in portrait the name stands in for a missing logo', (
+    tester,
+  ) async {
+    final programmes = [_programme('Partido en directo', 17, 19)];
+    await _pump(
+      tester,
+      rows: [
+        _row(1, 'Gol TV', programmes: programmes),
+        _row(
+          2,
+          'Nova Deportes',
+          programmes: programmes,
+          logoUrl: 'file:///no/such/logo.png',
+        ),
+      ],
+      settle: false,
+    );
+    expect(find.text('Gol TV'), findsOneWidget);
+    // Still loading: no name yet, or it would flash before each logo.
+    expect(find.text('Nova Deportes'), findsNothing);
+
+    // Reading the missing file needs real time.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Nova Deportes'), findsOneWidget);
+    final cell = tester.getRect(find.byKey(const Key('epg-channel-2')));
+    final name = tester.getRect(find.text('Nova Deportes'));
+    expect(cell.expandToInclude(name), cell);
+  });
+
+  testWidgets('tonight is offered only until it starts', (tester) async {
+    final tonight = find.byKey(const Key('epg-jump-tonight'));
+    await _pump(tester, now: DateTime(2026, 12, 25, 20, 59));
+    expect(tonight, findsOneWidget);
+    await _pump(tester, now: DateTime(2026, 12, 25, 21));
+    expect(tonight, findsNothing);
+    expect(find.byKey(const Key('epg-jump-tomorrow')), findsOneWidget);
+  });
+
+  testWidgets('the day shares a line with the jumps when it fits', (
+    tester,
+  ) async {
+    double gap() =>
+        (tester.getCenter(find.textContaining('Hoy ·')).dy -
+                tester.getCenter(find.byKey(const Key('epg-jump-now'))).dy)
+            .abs();
+    await _pump(tester, size: const Size(672, 412));
+    expect(gap(), lessThan(2));
+    await _pump(tester);
+    expect(gap(), greaterThan(20));
   });
 
   testWidgets('arrows walk programmes and channels without trapping', (

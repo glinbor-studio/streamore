@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:material_ui/material_ui.dart';
@@ -124,8 +125,9 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
         (_headerHorizontal.offset - offset).abs() > 0.5) {
       _headerHorizontal.jumpTo(offset);
     }
-    // The day label and the sticky «Sin guía» blocks follow the
-    // window; rebuild only when the visible minute changes.
+    // The day label, the titles of programmes under way and the
+    // sticky «Sin guía» blocks follow the window; rebuild only when
+    // the visible minute changes.
     if ((offset - _offset).abs() > 2) {
       setState(() => _offset = offset);
     }
@@ -335,35 +337,19 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
                         scrollDirection: Axis.horizontal,
                         child: SizedBox(
                           width: totalWidth,
-                          child: Stack(
-                            children: [
-                              ListView.builder(
-                                controller: _gridVertical,
-                                itemExtent: _rowHeight,
-                                padding: const EdgeInsets.only(
-                                  bottom: shellBottomPadding,
-                                ),
-                                itemCount: rows.length,
-                                itemBuilder: (context, i) => _programmeRow(
-                                  i,
-                                  rows[i],
-                                  pxPerMinute,
-                                  totalWidth,
-                                ),
-                              ),
-                              Positioned(
-                                left: _xOf(widget.now, pxPerMinute),
-                                top: 0,
-                                bottom: 0,
-                                child: IgnorePointer(
-                                  child: Container(
-                                    key: const Key('epg-now-line'),
-                                    width: 2,
-                                    color: AppColors.live,
-                                  ),
-                                ),
-                              ),
-                            ],
+                          child: ListView.builder(
+                            controller: _gridVertical,
+                            itemExtent: _rowHeight,
+                            padding: const EdgeInsets.only(
+                              bottom: shellBottomPadding,
+                            ),
+                            itemCount: rows.length,
+                            itemBuilder: (context, i) => _programmeRow(
+                              i,
+                              rows[i],
+                              pxPerMinute,
+                              totalWidth,
+                            ),
                           ),
                         ),
                       ),
@@ -384,76 +370,78 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
     double pxPerMinute, {
     required bool compact,
   }) {
-    Widget jump(String key, String label, DateTime start) => Expanded(
-      child: OutlinedButton(
+    Widget jump(String key, String label, DateTime start) {
+      final button = OutlinedButton(
         key: Key(key),
         onPressed: () => _jumpTo(start, pxPerMinute),
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 16),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
         child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-      ),
+      );
+      return compact ? Expanded(child: button) : button;
+    }
+
+    final tonight = epgTonightStart(widget.now);
+    final buttons = [
+      jump('epg-jump-now', 'Ahora', epgGridInitialStart(widget.now)),
+      // Once it has started, this jump would go back in time.
+      if (widget.now.isBefore(tonight)) ...[
+        const SizedBox(width: 8),
+        jump('epg-jump-tonight', 'Esta noche', tonight),
+      ],
+      const SizedBox(width: 8),
+      jump('epg-jump-tomorrow', 'Mañana', epgTomorrowStart(widget.now)),
+      if (widget.reminderCount > 0) ...[
+        const SizedBox(width: 8),
+        Tooltip(
+          message: 'Recordatorios',
+          child: OutlinedButton.icon(
+            key: const Key('epg-reminders'),
+            onPressed: widget.onShowReminders,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const Icon(
+              Icons.notifications_active,
+              size: 18,
+              color: AppColors.accent,
+            ),
+            label: Text('${widget.reminderCount}'),
+          ),
+        ),
+      ],
+    ];
+    final day = Text(
+      epgGridDayLabel(visibleStart, widget.now),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontWeight: FontWeight.w700),
     );
-    final clock =
-        '${visibleStart.toLocal().hour.toString().padLeft(2, '0')}:'
-        '${visibleStart.toLocal().minute.toString().padLeft(2, '0')}';
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${epgGridDayLabel(visibleStart, widget.now)} · $clock',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Row(
+      child: compact
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                jump('epg-jump-now', 'Ahora', epgGridInitialStart(widget.now)),
-                const SizedBox(width: 8),
-                jump(
-                  'epg-jump-tonight',
-                  'Esta noche',
-                  epgTonightStart(widget.now),
-                ),
-                const SizedBox(width: 8),
-                jump(
-                  'epg-jump-tomorrow',
-                  'Mañana',
-                  epgTomorrowStart(widget.now),
-                ),
-                if (widget.reminderCount > 0) ...[
-                  const SizedBox(width: 8),
-                  Tooltip(
-                    message: 'Recordatorios',
-                    child: OutlinedButton.icon(
-                      key: const Key('epg-reminders'),
-                      onPressed: widget.onShowReminders,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 40),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      icon: const Icon(
-                        Icons.notifications_active,
-                        size: 18,
-                        color: AppColors.accent,
-                      ),
-                      label: Text('${widget.reminderCount}'),
-                    ),
-                  ),
-                ],
+                day,
+                const SizedBox(height: 8),
+                Row(children: buttons),
+              ],
+            )
+          // The day goes last: its width changes while scrolling and
+          // would push the buttons around.
+          : Row(
+              children: [
+                ...buttons,
+                const SizedBox(width: 16),
+                Expanded(child: day),
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -493,6 +481,19 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
         ),
       ]);
     }
+    labels.add(
+      Positioned(
+        key: const Key('epg-now-marker'),
+        left: _xOf(widget.now, pxPerMinute) - 10,
+        top: 15,
+        child: const Icon(
+          Icons.arrow_drop_down,
+          size: 20,
+          color: AppColors.live,
+          semanticLabel: 'Ahora',
+        ),
+      ),
+    );
     return SizedBox(
       height: 30,
       child: Row(
@@ -541,23 +542,29 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
                   SizedBox(
                     width: compact ? 36 : 44,
                     height: 36,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: hasLogo
-                          ? ColoredBox(
+                    child: hasLogo
+                        ? DecoratedBox(
+                            decoration: BoxDecoration(
                               color: AppColors.surfaceHigh,
-                              child: Padding(
-                                padding: const EdgeInsets.all(4),
-                                child: Artwork(
-                                  title: title,
-                                  imageUrl: logo,
-                                  showTitle: false,
-                                  fit: BoxFit.contain,
-                                ),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: Artwork(
+                                title: title,
+                                imageUrl: logo,
+                                showTitle: false,
+                                fit: BoxFit.contain,
+                                missing: compact ? _cellName(title) : null,
                               ),
-                            )
-                          : Artwork(title: title, showTitle: false),
-                    ),
+                            ),
+                          )
+                        : compact
+                        ? _cellName(title)
+                        : ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Artwork(title: title, showTitle: false),
+                          ),
                   ),
                   if (!compact) ...[
                     const SizedBox(width: 10),
@@ -581,6 +588,39 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
       ),
     );
   }
+
+  /// Name of a channel without a logo where the column only fits one.
+  /// It covers the whole cell, wider than the logo it stands in for.
+  Widget _cellName(String title) => OverflowBox(
+    maxWidth: 50,
+    maxHeight: 54,
+    child: ColoredBox(
+      color: AppColors.surface,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 54),
+              child: Text(
+                title,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                textWidthBasis: TextWidthBasis.longestLine,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 11,
+                  height: 1.15,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 
   Widget _programmeRow(
     int rowIndex,
@@ -668,6 +708,10 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
     final current = phase == EpgProgrammePhase.current;
     final past = phase == EpgProgrammePhase.past;
     final showBell = reminded && width >= 48;
+    // A block that starts before the window keeps its text at the
+    // edge, until too little of it is left to read anything.
+    final hidden = (_offset - left).clamp(0.0, math.max(0.0, width - 64));
+    final textWidth = width - hidden;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: FocusRing(
@@ -698,14 +742,19 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
               children: [
                 Padding(
                   // The bell keeps its corner free of text.
-                  padding: EdgeInsets.fromLTRB(10, 7, showBell ? 24 : 8, 7),
+                  padding: EdgeInsets.fromLTRB(
+                    hidden + 10,
+                    7,
+                    showBell ? 24 : 8,
+                    7,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
                         title,
-                        maxLines: subtitle == null || width < 110 ? 2 : 1,
+                        maxLines: subtitle == null || textWidth < 110 ? 2 : 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontWeight: current
@@ -715,7 +764,7 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
                           color: past ? AppColors.textMuted : AppColors.text,
                         ),
                       ),
-                      if (subtitle != null && width >= 110)
+                      if (subtitle != null && textWidth >= 110)
                         Text(
                           subtitle,
                           maxLines: 1,

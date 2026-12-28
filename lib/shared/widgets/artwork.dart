@@ -14,6 +14,7 @@ class Artwork extends StatelessWidget {
     this.imageUrl,
     this.showTitle = true,
     this.fit = BoxFit.cover,
+    this.missing,
     super.key,
   });
 
@@ -30,16 +31,21 @@ class Artwork extends StatelessWidget {
   /// How a remote image fills the box.
   final BoxFit fit;
 
+  /// Shown when there is no image or it fails, instead of the generated
+  /// one, which still covers the loading.
+  final Widget? missing;
+
   @override
   Widget build(BuildContext context) {
     final fallback = _Generated(title: title, showTitle: showTitle);
+    final missing = this.missing ?? fallback;
     final url = imageUrl;
-    if (url == null || url.isEmpty) return fallback;
+    if (url == null || url.isEmpty) return missing;
     if (url.startsWith('file:')) {
       return Image.file(
         File.fromUri(Uri.parse(url)),
         fit: fit,
-        errorBuilder: (_, _, _) => fallback,
+        errorBuilder: (_, _, _) => missing,
       );
     }
     return LayoutBuilder(
@@ -68,7 +74,7 @@ class Artwork extends StatelessWidget {
           fadeInDuration: Durations.short4,
           fadeOutDuration: Durations.short3,
           placeholder: (_, _) => fallback,
-          errorWidget: (_, _, _) => fallback,
+          errorWidget: (_, _, _) => missing,
         );
       },
     );

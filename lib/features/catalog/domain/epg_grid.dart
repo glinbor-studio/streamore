@@ -22,16 +22,14 @@ DateTime epgGridFloor(DateTime instant) {
 DateTime epgGridOrigin(DateTime now) =>
     epgGridFloor(now).subtract(const Duration(hours: 2));
 
-/// Start of the initially visible window for [now]: half an hour
-/// before the floored current half hour, so the now line is visible
-/// with a little of the past beside it.
-DateTime epgGridInitialStart(DateTime now) =>
-    epgGridFloor(now).subtract(const Duration(minutes: 30));
+/// Start of the initially visible window for [now]: the current half
+/// hour, so the window goes to what is on and what comes next.
+DateTime epgGridInitialStart(DateTime now) => epgGridFloor(now);
 
 /// Today at 21:00 local time, the «Esta noche» jump target.
 ///
-/// It stays today even when [now] is already past 21:00; the jump
-/// then lands at the start of tonight rather than tomorrow night.
+/// It stays today even when [now] is already past 21:00; the guide
+/// stops offering the jump then, as it would go back in time.
 DateTime epgTonightStart(DateTime now) {
   final local = now.toLocal();
   return DateTime(local.year, local.month, local.day, 21);
