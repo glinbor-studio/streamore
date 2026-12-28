@@ -6,8 +6,10 @@ import 'package:media_kit/media_kit.dart';
 import 'package:streamora/app/composition.dart';
 import 'package:streamora/app/escape_back.dart';
 import 'package:streamora/app/router.dart';
+import 'package:streamora/features/player/presentation/picture_in_picture.dart';
 import 'package:streamora/shared/perf/perf_metrics.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/focus_visibility.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,16 +42,21 @@ class StreamoraApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
-    return MaterialApp.router(
-      title: 'Streamore',
-      debugShowCheckedModeBanner: false,
-      scrollBehavior: const AppScrollBehavior(),
-      routerConfig: router,
-      builder: (context, child) => EscapeGoesBack(
-        navigatorKey: router.routerDelegate.navigatorKey,
-        child: child ?? const SizedBox.shrink(),
+    // The focus ring only shows for arrows, Tab or the television
+    // remote; on a television it shows from the start.
+    return FocusVisibility(
+      televisionLoader: const PictureInPictureChannel().isTelevision,
+      builder: (context, ringVisible) => MaterialApp.router(
+        title: 'Streamore',
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: const AppScrollBehavior(),
+        routerConfig: router,
+        builder: (context, child) => EscapeGoesBack(
+          navigatorKey: router.routerDelegate.navigatorKey,
+          child: child ?? const SizedBox.shrink(),
+        ),
+        theme: AppTheme.dark(focusRingVisible: ringVisible),
       ),
-      theme: AppTheme.dark(),
     );
   }
 }

@@ -65,7 +65,10 @@ abstract final class AppTheme {
   );
 
   /// The only theme: dark by design.
-  static ThemeData dark() {
+  ///
+  /// With [focusRingVisible] off (touch or mouse navigation) focused
+  /// buttons and chips draw no ring; see `FocusVisibility`.
+  static ThemeData dark({bool focusRingVisible = true}) {
     final scheme =
         ColorScheme.fromSeed(
           seedColor: AppColors.accent,
@@ -108,7 +111,9 @@ abstract final class AppTheme {
             ).copyWith(
               side: WidgetStateProperty.resolveWith(
                 (states) =>
-                    states.contains(WidgetState.focused) ? _fillRing : null,
+                    focusRingVisible && states.contains(WidgetState.focused)
+                    ? _fillRing
+                    : null,
               ),
             ),
       ),
@@ -123,7 +128,8 @@ abstract final class AppTheme {
               ),
             ).copyWith(
               side: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.focused)
+                (states) =>
+                    focusRingVisible && states.contains(WidgetState.focused)
                     ? _ring
                     : const BorderSide(color: AppColors.outline, width: 1.5),
               ),
@@ -140,7 +146,10 @@ abstract final class AppTheme {
               ),
             ).copyWith(
               side: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.focused) ? _ring : null,
+                (states) =>
+                    focusRingVisible && states.contains(WidgetState.focused)
+                    ? _ring
+                    : null,
               ),
             ),
       ),
@@ -148,7 +157,9 @@ abstract final class AppTheme {
         style: ButtonStyle(
           shape: WidgetStatePropertyAll(_shape),
           side: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.focused) ? _ring : null,
+            (states) => focusRingVisible && states.contains(WidgetState.focused)
+                ? _ring
+                : null,
           ),
         ),
       ),
@@ -162,7 +173,7 @@ abstract final class AppTheme {
           fontWeight: FontWeight.w700,
         ),
         side: WidgetStateBorderSide.resolveWith(
-          (states) => states.contains(WidgetState.focused)
+          (states) => focusRingVisible && states.contains(WidgetState.focused)
               ? _ring
               : BorderSide(
                   color: states.contains(WidgetState.selected)
