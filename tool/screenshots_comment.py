@@ -9,6 +9,7 @@ collapsible blocks by device and by part of the app.
 import hashlib
 import os
 import re
+import struct
 import sys
 
 AFTER = ('build/screenshots', 'build/icons')
@@ -63,6 +64,13 @@ def digest(path):
         return hashlib.sha256(file.read()).hexdigest()
 
 
+def width_of(path):
+    """Display width: small, as GitHub opens the full image on click."""
+    with open(path, 'rb') as file:
+        width, height = struct.unpack('>II', file.read(24)[16:24])
+    return 180 if height > width else 360
+
+
 def device_of(name):
     return next(
         (label for prefix, label in DEVICES if name.startswith(f'{prefix}-')),
@@ -100,15 +108,15 @@ def group(names):
 def details(title, count, is_open, tag='b'):
     # The blank line after the summary lets GitHub read Markdown inside.
     state = ' open' if is_open else ''
-    return f'<details{state}><summary><{tag}>{title} ({count})</{tag}></summary>\n'
+    heading = f'<{tag}>{title} ({count})</{tag}>'
+    return f'<details{state}><summary>{heading}</summary>\n'
 
 
-def comment(changed, before, *, pr, sha, base_sha, repo):
+def comment(changed, after, before, *, pr, sha, base_sha, repo):
     def cell(side, name):
-        # An HTML table with 50% columns and full-width images: a Markdown
-        # table shares the width by content and «Antes» comes out smaller.
+        width = width_of((before if side == 'before' else after)[name])
         return (
-            f'<img alt="{side}" width="100%" src="https://github.com/{repo}'
+            f'<img alt="{side}" width="{width}" src="https://github.com/{repo}'
             f'/blob/ci/screenshots/pr-{pr}/{side}/{name}?raw=true&v={sha}">'
         )
 
@@ -137,10 +145,9 @@ def comment(changed, before, *, pr, sha, base_sha, repo):
                 old = cell('before', name) if name in before else '— (nueva)'
                 lines += [
                     f'#### `{name[:-4]}`',
-                    '<table><tr><th width="50%">Antes</th>'
-                    '<th width="50%">Después</th></tr><tr>'
-                    f'<td width="50%" valign="top">{old}</td>'
-                    f'<td width="50%" valign="top">{cell("after", name)}</td>'
+                    '<table><tr><th>Antes</th><th>Después</th></tr><tr>'
+                    f'<td valign="top">{old}</td>'
+                    f'<td valign="top">{cell("after", name)}</td>'
                     '</tr></table>',
                     '',
                 ]
@@ -160,6 +167,7 @@ def main():
     sys.stdout.reconfigure(encoding='utf-8')
     print(comment(
         changed,
+        after,
         before,
         pr=os.environ['PR'],
         sha=os.environ['SHA'],
