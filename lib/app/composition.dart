@@ -20,6 +20,7 @@ import 'package:streamora/features/catalog/domain/catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
 import 'package:streamora/features/catalog/domain/trending.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
+import 'package:streamora/features/player/presentation/picture_in_picture.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 
 /// Shares the playlist validated at sign-in with the first catalog load.
@@ -38,27 +39,30 @@ final catalogSnapshotsProvider = Provider<FileCatalogSnapshots>(
 /// playback URLs, which can embed credentials.
 CatalogRepository buildCatalogRepository(Ref ref) {
   final session = ref.watch(authControllerProvider).value;
-  final repository = CachedCatalogRepository(switch (session) {
-    XtreamSession(:final credentials) => XtreamCatalogRepository(credentials),
-    M3uSession(:final source) => M3uCatalogRepository(
-      playlistUrl: source.playlistUrl,
-      epgUrl: source.epgUrl,
-      loadPlaylist: ref.watch(m3uPlaylistHandoffProvider).load,
-    ),
-    DemoSession() => DemoCatalogRepository(),
-    null => throw StateError('No active session'),
-  }, snapshots: switch (session) {
-    XtreamSession(:final credentials) =>
-      ref
-          .watch(catalogSnapshotsProvider)
-          .forAccount(
-            hiddenLiveCategoriesAccountKey(
-              server: credentials.server,
-              username: credentials.username,
+  final repository = CachedCatalogRepository(
+    switch (session) {
+      XtreamSession(:final credentials) => XtreamCatalogRepository(credentials),
+      M3uSession(:final source) => M3uCatalogRepository(
+        playlistUrl: source.playlistUrl,
+        epgUrl: source.epgUrl,
+        loadPlaylist: ref.watch(m3uPlaylistHandoffProvider).load,
+      ),
+      DemoSession() => DemoCatalogRepository(),
+      null => throw StateError('No active session'),
+    },
+    snapshots: switch (session) {
+      XtreamSession(:final credentials) =>
+        ref
+            .watch(catalogSnapshotsProvider)
+            .forAccount(
+              hiddenLiveCategoriesAccountKey(
+                server: credentials.server,
+                username: credentials.username,
+              ),
             ),
-          ),
-    _ => null,
-  });
+      _ => null,
+    },
+  );
   ref.onDispose(repository.dispose);
   return repository;
 }
@@ -112,9 +116,7 @@ AuthRepository buildAuthRepository(Ref ref) => XtreamAuthRepository(
   store: const SecureCredentialStore(),
   validateM3u: (source) async {
     try {
-      await ref
-          .read(m3uPlaylistHandoffProvider)
-          .validate(source.playlistUrl);
+      await ref.read(m3uPlaylistHandoffProvider).validate(source.playlistUrl);
     } on M3uLoadFailure catch (failure) {
       throw AuthFailure(switch (failure.kind) {
         M3uLoadFailureKind.invalidUrl => AuthFailureType.invalidUrl,
@@ -133,6 +135,9 @@ AuthRepository buildAuthRepository(Ref ref) => XtreamAuthRepository(
 /// features at once.
 final List<Override> appOverrides = [
   authRepositoryProvider.overrideWith(buildAuthRepository),
+  televisionProvider.overrideWith(
+    (ref) => const PictureInPictureChannel().isTelevision(),
+  ),
   catalogRepositoryProvider.overrideWith(buildCatalogRepository),
   isM3uCatalogProvider.overrideWith(buildIsM3uCatalog),
   hiddenLiveCategoriesAccountKeyProvider.overrideWith(

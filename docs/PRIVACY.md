@@ -31,6 +31,12 @@ El **Modo demo** no requiere cuenta ni guarda credenciales.
 
 Todo esto permanece en tu dispositivo y se elimina al desinstalar la app.
 
+## Añadir la cuenta con el móvil
+
+En una tele puedes pulsar «Usar el móvil» para escribir los datos de tu cuenta en el teléfono. Mientras se muestra el código QR, la tele abre una página en tu red de casa. Se cierra al recibir la cuenta, al salir de esa pantalla o a los 10 minutos.
+
+Los datos van **directos del móvil a la tele**, sin pasar por ningún servidor del desarrollador. Se envían cifrados con el código que muestra la tele, que sirve una sola vez. La página se carga por HTTP, sin el candado del navegador, así que úsala solo en una red de confianza.
+
 ## Copia de seguridad
 
 Si pulsas «Exportar copia», la app crea un archivo **donde tú elijas**. Contiene tu progreso (con los nombres de lo que estás viendo), los marcadores de visto, Mi lista, los canales favoritos y recientes, las categorías ocultas y el ajuste de vídeo. También lleva la fecha y un identificador de tu cuenta del que no se pueden leer tu usuario ni tu servidor.
@@ -43,6 +49,8 @@ La app solo se comunica con:
 
 1. el servidor Xtream o la lista M3U y guía EPG **que tú** configuraste, y
 2. las URLs públicas que usa el Modo demo (películas abiertas de Blender Foundation).
+
+En una tele, además, responde a tu móvil dentro de tu red de casa mientras se muestra el código QR de «Usar el móvil».
 
 Algunos proveedores solo ofrecen HTTP sin cifrar. Si configuras ese tipo de servidor o lista, el tráfico hacia él no está cifrado. El desarrollador no intercepta, registra ni inspecciona ese tráfico.
 
