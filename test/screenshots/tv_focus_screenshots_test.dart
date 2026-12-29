@@ -199,9 +199,16 @@ void main() {
     // the same artwork (logo, colours and text of
     // tool/generate_tv_banner.py) only when the drawable is in the
     // tree, so the base side has no banner to show.
-    if (!File('android/app/src/main/res/drawable/tv_banner.xml').existsSync()) {
-      return;
+    final file = File('android/app/src/main/res/drawable/tv_banner.xml');
+    if (!file.existsSync()) return;
+    final banner = file.readAsStringSync();
+    Color color(String attribute, [int index = 0]) {
+      final hex = RegExp('android:$attribute="#([0-9A-F]{6})"')
+          .allMatches(banner)
+          .elementAt(index)[1]!;
+      return Color(int.parse('FF$hex', radix: 16));
     }
+
     await loadScreenshotFonts(tester);
     tester.view
       ..physicalSize = const Size(1280, 720)
@@ -213,20 +220,24 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: AppTheme.dark(),
-          home: const Scaffold(
+          home: Scaffold(
             body: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF0A1420), Color(0xFF13233A)],
+                  colors: [color('startColor'), color('endColor')],
                 ),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  StreamoraLogo(size: 180),
-                  SizedBox(width: 44),
+                  StreamoraLogo(
+                    size: 180,
+                    color: color('fillColor'),
+                    waveColor: color('strokeColor', 1),
+                  ),
+                  const SizedBox(width: 44),
                   Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,16 +245,16 @@ void main() {
                       Text(
                         'Streamore',
                         style: TextStyle(
-                          color: Color(0xFFF2F6FC),
+                          color: color('fillColor', 1),
                           fontSize: 72,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      SizedBox(height: 16),
+                      const SizedBox(height: 16),
                       Text(
                         'TV en directo · Películas · Series',
                         style: TextStyle(
-                          color: Color(0xFF9AA9C0),
+                          color: color('fillColor', 10),
                           fontSize: 28,
                           fontWeight: FontWeight.w600,
                         ),
