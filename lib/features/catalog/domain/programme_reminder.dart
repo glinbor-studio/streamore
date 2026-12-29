@@ -132,6 +132,18 @@ class ProgrammeReminder {
         )
       : null;
 
+  /// Copy that belongs to [accountKey].
+  ProgrammeReminder ofAccount(String accountKey) => ProgrammeReminder(
+    accountKey: accountKey,
+    channelId: channelId,
+    channelTitle: channelTitle,
+    epgChannelId: epgChannelId,
+    title: title,
+    start: start,
+    end: end,
+    notifyAt: notifyAt,
+  );
+
   /// Copy following [programme] to its new times.
   ProgrammeReminder movedTo(EpgProgramme programme, DateTime now) =>
       ProgrammeReminder(
