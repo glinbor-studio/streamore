@@ -314,206 +314,201 @@ class _EpisodeCardState extends State<EpisodeCard> {
       :onTap,
     ) = widget;
     final showSynopsisBelow = _revealed && plot != null;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: FocusRing(
-        borderRadius: AppRadii.medium,
-        child: InkWell(
-          key: const Key('episode-card-body'),
-          onTap: onTap,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Stack(
-                children: [
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: 160,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (_hideSpoilers)
-                          ImageFiltered(
-                            imageFilter: ui.ImageFilter.blur(
-                              sigmaX: 8,
-                              sigmaY: 8,
-                            ),
-                            child: ExcludeSemantics(
-                              child: Artwork(
-                                title: title,
-                                imageUrl: imageUrl,
-                                showTitle: false,
-                              ),
-                            ),
-                          )
-                        else
-                          Artwork(
-                            title: title,
-                            imageUrl: imageUrl,
-                            showTitle: false,
-                          ),
-                        Positioned(
-                          top: 6,
-                          left: 6,
-                          child: _StatusChip(status: status),
-                        ),
-                        if (trailing != null)
-                          Positioned(top: 0, right: 0, child: trailing),
-                        if (status == EpisodeStatus.watching &&
-                            progress != null)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            child: LinearProgressIndicator(
-                              value: progress,
-                              minHeight: 4,
-                              backgroundColor: Colors.black54,
-                            ),
-                          ),
-                        Center(
-                          child: Icon(
-                            Icons.play_circle_outline,
-                            color: AppColors.text.withValues(alpha: 0.75),
-                            size: 36,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Row(
+    return _FocusableCard(
+      child: InkWell(
+        key: const Key('episode-card-body'),
+        onTap: onTap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              children: [
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: 160,
+                  child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      const SizedBox(width: 160),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '$number. $title',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              if (duration != null)
-                                Text(
-                                  duration,
-                                  style: const TextStyle(
-                                    color: AppColors.textMuted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              if (plot != null && !showSynopsisBelow) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  _hideSpoilers
-                                      ? 'Sinopsis oculta para evitar spoilers'
-                                      : plot,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.textMuted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                              if (onToggleWatched != null || plot != null)
-                                Row(
-                                  children: [
-                                    if (plot != null)
-                                      Expanded(
-                                        child: Align(
-                                          alignment: Alignment.centerLeft,
-                                          child: TextButton(
-                                            key: Key('episode-reveal-$number'),
-                                            onPressed: () => setState(
-                                              () => _revealed = !_revealed,
-                                            ),
-                                            style: TextButton.styleFrom(
-                                              foregroundColor:
-                                                  AppColors.textMuted,
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 4,
-                                                  ),
-                                              textStyle: Theme.of(context)
-                                                  .textTheme
-                                                  .labelMedium,
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Flexible(
-                                                  child: Text(
-                                                    _revealed
-                                                        ? 'Ocultar sinopsis'
-                                                        : 'Mostrar sinopsis',
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                  ),
-                                                ),
-                                                Icon(
-                                                  _revealed
-                                                      ? Icons.expand_less
-                                                      : Icons.expand_more,
-                                                  size: 18,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    if (plot == null) const Spacer(),
-                                    if (onToggleWatched != null)
-                                      IconButton(
-                                        key: Key('episode-watched-$number'),
-                                        tooltip: status == EpisodeStatus.watched
-                                            ? 'Marcar como no visto'
-                                            : 'Marcar como visto',
-                                        onPressed: onToggleWatched,
-                                        icon: Icon(
-                                          status == EpisodeStatus.watched
-                                              ? Icons.check_circle
-                                              : Icons.check_circle_outline,
-                                          color: status == EpisodeStatus.watched
-                                              ? AppColors.accent
-                                              : AppColors.textMuted,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                            ],
+                      if (_hideSpoilers)
+                        ImageFiltered(
+                          imageFilter: ui.ImageFilter.blur(
+                            sigmaX: 8,
+                            sigmaY: 8,
                           ),
+                          child: ExcludeSemantics(
+                            child: Artwork(
+                              title: title,
+                              imageUrl: imageUrl,
+                              showTitle: false,
+                            ),
+                          ),
+                        )
+                      else
+                        Artwork(
+                          title: title,
+                          imageUrl: imageUrl,
+                          showTitle: false,
+                        ),
+                      Positioned(
+                        top: 6,
+                        left: 6,
+                        child: _StatusChip(status: status),
+                      ),
+                      if (trailing != null)
+                        Positioned(top: 0, right: 0, child: trailing),
+                      if (status == EpisodeStatus.watching && progress != null)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 4,
+                            backgroundColor: Colors.black54,
+                          ),
+                        ),
+                      Center(
+                        child: Icon(
+                          Icons.play_circle_outline,
+                          color: AppColors.text.withValues(alpha: 0.75),
+                          size: 36,
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
-              if (showSynopsisBelow)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      plot,
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 13,
-                        height: 1.4,
+                ),
+                Row(
+                  children: [
+                    const SizedBox(width: 160),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '$number. $title',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (duration != null)
+                              Text(
+                                duration,
+                                style: const TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            if (plot != null && !showSynopsisBelow) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                _hideSpoilers
+                                    ? 'Sinopsis oculta para evitar spoilers'
+                                    : plot,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                            if (onToggleWatched != null || plot != null)
+                              Row(
+                                children: [
+                                  if (plot != null)
+                                    Expanded(
+                                      child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: TextButton(
+                                          clipBehavior: Clip.none,
+                                          key: Key('episode-reveal-$number'),
+                                          onPressed: () => setState(
+                                            () => _revealed = !_revealed,
+                                          ),
+                                          style: TextButton.styleFrom(
+                                            foregroundColor:
+                                                AppColors.textMuted,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 4,
+                                            ),
+                                            textStyle: Theme.of(context)
+                                                .textTheme
+                                                .labelMedium,
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  _revealed
+                                                      ? 'Ocultar sinopsis'
+                                                      : 'Mostrar sinopsis',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                              Icon(
+                                                _revealed
+                                                    ? Icons.expand_less
+                                                    : Icons.expand_more,
+                                                size: 18,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  if (plot == null) const Spacer(),
+                                  if (onToggleWatched != null)
+                                    IconButton(
+                                      key: Key('episode-watched-$number'),
+                                      tooltip: status == EpisodeStatus.watched
+                                          ? 'Marcar como no visto'
+                                          : 'Marcar como visto',
+                                      onPressed: onToggleWatched,
+                                      icon: Icon(
+                                        status == EpisodeStatus.watched
+                                            ? Icons.check_circle
+                                            : Icons.check_circle_outline,
+                                        color: status == EpisodeStatus.watched
+                                            ? AppColors.accent
+                                            : AppColors.textMuted,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                          ],
+                        ),
                       ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            if (showSynopsisBelow)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    plot,
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 13,
+                      height: 1.4,
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -682,110 +677,127 @@ class ChannelCard extends StatelessWidget {
     final qualityTap = onQualityTap;
     return HoverLift(
       borderRadius: AppRadii.medium,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: FocusRing(
-          borderRadius: AppRadii.medium,
-          child: InkWell(
-            onTap: onTap,
-            onLongPress: onLongPress,
-            onSecondaryTap: onLongPress,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (hasLogo)
-                        ColoredBox(
-                          key: const Key('channel-logo-surface'),
-                          color: AppColors.surfaceHigh,
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Artwork(
-                              title: title,
-                              imageUrl: logo,
-                              showTitle: false,
-                              fit: BoxFit.contain,
-                            ),
-                          ),
-                        )
-                      else ...[
-                        Artwork(title: title, showTitle: false),
-                        Center(
-                          child: Icon(
-                            Icons.live_tv,
-                            color: AppColors.text.withValues(alpha: 0.7),
-                            size: 32,
+      child: _FocusableCard(
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          onSecondaryTap: onLongPress,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (hasLogo)
+                      ColoredBox(
+                        key: const Key('channel-logo-surface'),
+                        color: AppColors.surfaceHigh,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Artwork(
+                            title: title,
+                            imageUrl: logo,
+                            showTitle: false,
+                            fit: BoxFit.contain,
                           ),
                         ),
-                      ],
-                      // Inside the logo area, clear of the line above
-                      // the title strip, even on small recent cards.
-                      if (qualityLabel != null)
-                        Positioned(
-                          right: 8,
-                          bottom: 8,
-                          child: _QualityChip(
-                            label: qualityLabel!,
-                            chipKey: qualityKey ?? const Key('channel-quality'),
-                            onTap: qualityTap,
-                          ),
+                      )
+                    else ...[
+                      Artwork(title: title, showTitle: false),
+                      Center(
+                        child: Icon(
+                          Icons.live_tv,
+                          color: AppColors.text.withValues(alpha: 0.7),
+                          size: 32,
                         ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
-                      const SizedBox(height: 3),
-                      // Reserved whether or not the guide has this
-                      // channel: same height, no layout jump.
-                      SizedBox(
-                        height: 15,
-                        child: programmeLabel == null
-                            ? null
-                            : Text(
-                                programmeLabel!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.textMuted,
-                                  fontSize: 11.5,
-                                ),
+                    ],
+                    // Inside the logo area, clear of the line above
+                    // the title strip, even on small recent cards.
+                    if (qualityLabel != null)
+                      Positioned(
+                        right: 8,
+                        bottom: 8,
+                        child: _QualityChip(
+                          label: qualityLabel!,
+                          chipKey: qualityKey ?? const Key('channel-quality'),
+                          onTap: qualityTap,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 3),
+                    // Reserved whether or not the guide has this
+                    // channel: same height, no layout jump.
+                    SizedBox(
+                      height: 15,
+                      child: programmeLabel == null
+                          ? null
+                          : Text(
+                              programmeLabel!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 11.5,
                               ),
+                            ),
+                    ),
+                    const SizedBox(height: 5),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(2),
+                      child: LinearProgressIndicator(
+                        key: const Key('channel-programme-progress'),
+                        value: programmeProgress?.clamp(0.0, 1.0) ?? 0,
+                        minHeight: 3,
+                        backgroundColor: programmeLabel == null
+                            ? Colors.transparent
+                            : AppColors.text.withValues(alpha: 0.12),
                       ),
-                      const SizedBox(height: 5),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: LinearProgressIndicator(
-                          key: const Key('channel-programme-progress'),
-                          value: programmeProgress?.clamp(0.0, 1.0) ?? 0,
-                          minHeight: 3,
-                          backgroundColor: programmeLabel == null
-                              ? Colors.transparent
-                              : AppColors.text.withValues(alpha: 0.12),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+}
+
+/// [Card] with the focus ring around it, not inside, where the card would
+/// cut the glow. Takes the same room as a plain card.
+class _FocusableCard extends StatelessWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(4),
+    child: FocusRing(
+      borderRadius: AppRadii.medium,
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
+    ),
+  );
 }
 
 /// Compact quality selector in the bottom-right of the logo area.

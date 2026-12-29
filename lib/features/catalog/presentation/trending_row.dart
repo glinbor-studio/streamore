@@ -171,6 +171,7 @@ class _TrendingRow extends StatelessWidget {
       trailing: Tooltip(
         message: 'Tendencias semanales de TMDB',
         child: TextButton(
+          clipBehavior: Clip.none,
           key: const Key('tmdb-attribution'),
           style: TextButton.styleFrom(
             minimumSize: const Size(48, 40),
@@ -195,6 +196,7 @@ class _TrendingRow extends StatelessWidget {
               ),
               actions: [
                 TextButton(
+                  clipBehavior: Clip.none,
                   onPressed: () => Navigator.of(context).pop(),
                   child: const Text('Cerrar'),
                 ),

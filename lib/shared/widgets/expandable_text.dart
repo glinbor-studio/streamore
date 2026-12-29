@@ -49,6 +49,7 @@ class _ExpandableTextState extends State<ExpandableText> {
             ),
             if (overflows)
               TextButton(
+                clipBehavior: Clip.none,
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   minimumSize: const Size(48, 40),

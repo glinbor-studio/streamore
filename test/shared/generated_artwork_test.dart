@@ -65,6 +65,35 @@ void main() {
     expect(box.color, AppColors.surface);
   });
 
+  testWidgets('channels without a logo do not look alike', (tester) async {
+    Future<List<Color>> colorsOf(String title) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SizedBox.square(
+            dimension: 100,
+            child: Artwork(title: title, showTitle: false),
+          ),
+        ),
+      );
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(
+          of: find.byType(Artwork),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      final gradient = (box.decoration as BoxDecoration).gradient!;
+      return gradient.colors;
+    }
+
+    final seen = <Color>{};
+    for (var i = 1; i <= 8; i++) {
+      seen.add((await colorsOf('Canal $i')).first);
+    }
+    expect(seen, hasLength(8));
+    // Always the same colour for the same channel.
+    expect(await colorsOf('Canal 1'), await colorsOf('Canal 1'));
+  });
+
   testWidgets('loading artwork is a neutral block', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

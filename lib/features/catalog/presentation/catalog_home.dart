@@ -29,6 +29,7 @@ class ShelfRow<T> extends StatelessWidget {
     itemBuilder: (_, i, width) => card(shelf.items[i], width),
     trailingAtEnd: true,
     trailing: TextButton(
+      clipBehavior: Clip.none,
       key: Key(
         shelf.categoryId == null
             ? 'see-all-recent'

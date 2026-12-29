@@ -15,6 +15,7 @@ import 'package:streamora/features/catalog/presentation/playback_targets.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
+import 'package:streamora/shared/widgets/card_row.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/detail_parts.dart';
 import 'package:streamora/shared/widgets/expandable_text.dart';
@@ -128,11 +129,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  cleanTitle(series.title),
-                  style: Theme.of(context).textTheme.headlineMedium
-                      ?.copyWith(fontWeight: FontWeight.w900),
-                ),
+                DetailTitle(cleanTitle(series.title)),
                 if (copies.length > 1) ...[
                   const SizedBox(height: 14),
                   QualityPicker(
@@ -255,20 +252,17 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                   const SizedBox(height: 8),
                   SizedBox(
                     height: 44,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      children: [
-                        for (final s in d.seasons)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text('Temporada $s'),
-                              selected: s == selected,
-                              onSelected: (_) => setState(() => _season = s),
-                            ),
-                          ),
-                      ],
+                    child: CardRow(
+                      itemCount: d.seasons.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (_, i) {
+                        final s = d.seasons[i];
+                        return ChoiceChip(
+                          label: Text('Temporada $s'),
+                          selected: s == selected,
+                          onSelected: (_) => setState(() => _season = s),
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(height: 12),

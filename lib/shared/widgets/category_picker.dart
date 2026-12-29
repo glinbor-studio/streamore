@@ -77,7 +77,8 @@ class CategoryPicker extends StatelessWidget {
               InkWell(
                 key: const Key('category-picker'),
                 onTap: () => unawaited(_open(context, labels)),
-                child: Padding(
+                child: Container(
+                  height: 48,
                   padding: EdgeInsets.fromLTRB(14, 0, active ? 6 : 10, 0),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,

@@ -260,6 +260,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton(
+                    clipBehavior: Clip.none,
                     key: const Key('demo'),
                     onPressed: _busy
                         ? null

@@ -120,6 +120,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         ),
         actions: [
           TextButton(
+            clipBehavior: Clip.none,
             onPressed: () => Navigator.of(context).pop(false),
             child: const Text('Cancelar'),
           ),
@@ -751,6 +752,7 @@ class _FolderView extends StatelessWidget {
               actions: [
                 if (onExplore != null && !isMovies && !isSeries)
                   OutlinedButton(
+                    clipBehavior: Clip.none,
                     onPressed: () => onExplore!(LibraryKind.series),
                     child: const Text('Explorar series'),
                   ),
@@ -846,6 +848,7 @@ class _FolderNameDialogState extends State<_FolderNameDialog> {
       ),
       actions: [
         TextButton(
+          clipBehavior: Clip.none,
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancelar'),
         ),

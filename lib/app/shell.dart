@@ -233,8 +233,8 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     NavItem(
       id: 'series',
       label: 'Series',
-      icon: Icons.tv_outlined,
-      selectedIcon: Icons.tv,
+      icon: AppIcons.series,
+      selectedIcon: AppIcons.seriesSelected,
     ),
     NavItem(
       id: 'library',
@@ -422,11 +422,13 @@ Future<void> _confirmSignOut(BuildContext context) async {
       ),
       actions: [
         TextButton(
+          clipBehavior: Clip.none,
           key: const Key('logout-cancel'),
           onPressed: () => Navigator.of(context).pop(false),
           child: const Text('Cancelar'),
         ),
         TextButton(
+          clipBehavior: Clip.none,
           key: const Key('logout-confirm'),
           onPressed: () => Navigator.of(context).pop(true),
           child: const Text(

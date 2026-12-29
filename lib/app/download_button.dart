@@ -114,6 +114,7 @@ class DownloadButton extends ConsumerWidget {
             );
     }
     return OutlinedButton.icon(
+      clipBehavior: Clip.none,
       key: const Key('download-button'),
       onPressed: () => unawaited(onPressed()),
       icon: icon,
@@ -171,10 +172,12 @@ Future<bool> confirmDeleteDownload(BuildContext context) async {
       content: const Text('Se borrará el archivo del dispositivo.'),
       actions: [
         TextButton(
+          clipBehavior: Clip.none,
           onPressed: () => Navigator.of(context).pop(false),
           child: const Text('Conservar'),
         ),
         TextButton(
+          clipBehavior: Clip.none,
           onPressed: () => Navigator.of(context).pop(true),
           child: const Text(
             'Eliminar',

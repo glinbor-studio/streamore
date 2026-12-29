@@ -350,7 +350,7 @@ void main() {
             matching: find.byIcon(data),
           );
           expect(icon('movies', Icons.movie_outlined), findsWidgets);
-          expect(icon('series', Icons.tv_outlined), findsWidgets);
+          expect(icon('series', AppIcons.series), findsWidgets);
           expect(icon('downloads', Icons.download_outlined), findsWidgets);
           expect(icon('a', Icons.folder_outlined), findsWidgets);
           // The pin is gone: the icon already says what each folder is.

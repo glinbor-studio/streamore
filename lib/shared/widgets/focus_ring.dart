@@ -3,30 +3,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/focus_visibility.dart';
 
-/// Draws a 3 px ring around [child] while it, or a descendant, has keyboard
-/// focus.
+/// Draws the [AppFocus] ring and glow around [child] while it, or a
+/// descendant, has keyboard focus.
 ///
 /// The ring is skipped for pointer and touch focus, so tapping a card does not
 /// leave an outline behind: [FocusVisibility] decides, and outside it the
 /// platform highlight mode does. Wrap the tappable (`InkWell`) itself; the
-/// ring does not take focus and does not change the layout.
+/// ring does not take focus and does not change the layout. Keep it outside
+/// anything that clips, such as a `Card`, or the glow is cut.
 class FocusRing extends StatefulWidget {
   /// Creates a ring that follows a rounded rectangle of [borderRadius].
-  const new({
-    required this.child,
-    required this.borderRadius,
-    this.color = AppColors.accent,
-    super.key,
-  });
+  const new({required this.child, required this.borderRadius, super.key});
 
   /// The focusable content.
   final Widget child;
 
   /// Corner radius of the ring, matching the child's shape.
   final double borderRadius;
-
-  /// Ring color.
-  final Color color;
 
   @override
   State<FocusRing> createState() => _FocusRingState();
@@ -60,6 +53,7 @@ class _FocusRingState extends State<FocusRing> {
   Widget build(BuildContext context) {
     final ringVisible =
         FocusVisibilityScope.maybeOf(context)?.ringVisible ?? _traditional;
+    final visible = _focused && ringVisible;
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -69,11 +63,16 @@ class _FocusRingState extends State<FocusRing> {
         position: DecorationPosition.foreground,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(widget.borderRadius),
-          border: _focused && ringVisible
-              ? Border.all(color: widget.color, width: 3)
+          border: visible
+              ? Border.all(color: AppColors.text, width: AppFocus.ringWidth)
               : null,
         ),
-        child: widget.child,
+        child: CustomPaint(
+          foregroundPainter: visible
+              ? FocusGlowPainter(borderRadius: widget.borderRadius, gap: true)
+              : null,
+          child: widget.child,
+        ),
       ),
     );
   }

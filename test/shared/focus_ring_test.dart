@@ -36,8 +36,62 @@ void main() {
       await tester.pump();
 
       expect(_ringBorder(tester, ring)!.top.width, 3);
-      expect(_ringBorder(tester, ring)!.top.color, AppColors.accent);
+      expect(_ringBorder(tester, ring)!.top.color, AppColors.text);
     });
+
+    testWidgets('lights a glow outside the focused element', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          FocusRing(
+            borderRadius: 10,
+            child: InkWell(
+              onTap: () {},
+              child: const SizedBox.square(dimension: 80),
+            ),
+          ),
+        ),
+      );
+      final glow = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.foregroundPainter is FocusGlowPainter,
+      );
+      expect(glow, findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      expect(
+        glow,
+        paints
+          // Outside only: it must never cover the card.
+          ..clipPath(
+            pathMatcher: isPathThat(
+              includes: [const Offset(-2, 40)],
+              excludes: [const Offset(40, 40)],
+            ),
+          )
+          ..rrect(color: AppColors.focusGlow),
+      );
+    });
+
+    for (final (name, card) in [
+      ('ChannelCard', ChannelCard(title: 'Cuatro', onTap: () {})),
+      ('EpisodeCard', EpisodeCard(number: 1, title: 'Uno', onTap: () {})),
+    ]) {
+      testWidgets('the glow of $name is not clipped by its card', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _app(SizedBox(width: 400, height: 200, child: card)),
+        );
+        expect(
+          find.ancestor(
+            of: find.byKey(const Key('focus-ring')).first,
+            matching: find.byType(Card),
+          ),
+          findsNothing,
+        );
+      });
+    }
 
     testWidgets('does not draw a ring for pointer focus', (tester) async {
       await tester.pumpWidget(

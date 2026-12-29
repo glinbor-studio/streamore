@@ -102,6 +102,8 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     await shotScreenshot(tester, 'tv-30-series-detail-focus', 1);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    await shotScreenshot(tester, 'tv-30-series-season-focus', 1);
   });
 
   testWidgets('tv login, library and player options focus', (tester) async {

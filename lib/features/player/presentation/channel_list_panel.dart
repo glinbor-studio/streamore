@@ -151,21 +151,21 @@ class _ChannelRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Material(
-        key: Key('channel-list-${channel.id}'),
-        color: selected ? AppColors.selectedTint : AppColors.surfaceHigh,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.medium),
-          side: BorderSide(
-            color: selected
-                ? AppColors.fill
-                : AppColors.text.withValues(alpha: 0.08),
-            width: selected ? 1.5 : 1,
+      child: FocusRing(
+        borderRadius: AppRadii.medium,
+        child: Material(
+          key: Key('channel-list-${channel.id}'),
+          color: selected ? AppColors.selectedTint : AppColors.surfaceHigh,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.medium),
+            side: BorderSide(
+              color: selected
+                  ? AppColors.fill
+                  : AppColors.text.withValues(alpha: 0.08),
+              width: selected ? 1.5 : 1,
+            ),
           ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: FocusRing(
-          borderRadius: AppRadii.medium,
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
             autofocus: selected,
             onTap: onTap,
