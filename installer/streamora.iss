@@ -1,9 +1,6 @@
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
-#ifndef Tag
-  #define Tag "v0.0.0"
-#endif
 
 [Setup]
 AppName=Streamore
@@ -11,7 +8,7 @@ AppVersion={#AppVersion}
 DefaultDirName={autopf}\Streamore
 DefaultGroupName=Streamore
 OutputDir=..
-OutputBaseFilename=streamore-windows-{#Tag}-setup
+OutputBaseFilename=streamore-windows-setup
 SetupIconFile=..\windows\runner\resources\app_icon.ico
 Compression=lzma2
 SolidCompression=yes

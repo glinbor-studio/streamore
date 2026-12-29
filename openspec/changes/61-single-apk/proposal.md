@@ -16,9 +16,8 @@
 
 ## Cómo
 
-- Los nombres con versión se siguen publicando como copias: la v0.12.0
-  y la v0.13.0 los buscan para actualizarse. Se podrán quitar cuando
-  nadie use esas versiones.
+- Los nombres con versión dejan de publicarse. La v0.13.1 y las
+  siguientes buscan los nombres fijos para actualizarse.
 - El APK de 64 bits sumaba 2000 a su número de compilación. El único
   sigue sumándolo, o Android no lo aceptaría encima del instalado.
 - La release comprueba ese número y los dos procesadores antes de
@@ -26,4 +25,7 @@
 
 ## Límites
 
+- La v0.12.0 y la v0.13.0 siguen avisando, pero su botón «Actualizar»
+  no encuentra el archivo: hay que instalar la v0.13.1 a mano una vez.
+  La tele no se ve afectada, porque usa el código de Downloader.
 - La descarga pesa más, porque lleva las dos versiones dentro.
