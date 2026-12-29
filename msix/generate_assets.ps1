@@ -32,8 +32,8 @@ function Save-Wide {
   $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
   $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
   $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-  # Matches the app background (#0A1128) used by flutter_launcher_icons.
-  $graphics.Clear([System.Drawing.Color]::FromArgb(255, 10, 17, 40))
+  # AppColors.background.
+  $graphics.Clear([System.Drawing.Color]::FromArgb(255, 10, 10, 11))
   $x = [int](($Width - $IconSize) / 2)
   $y = [int](($Height - $IconSize) / 2)
   $graphics.DrawImage($image, $x, $y, $IconSize, $IconSize)

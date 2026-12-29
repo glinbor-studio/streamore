@@ -2,7 +2,7 @@
 """Generate the Android TV banner as a vector drawable.
 
 The banner (320x180, the xhdpi size Android TV expects) is drawn from
-the app identity: navy surfaces, the accent play triangle crossed by
+the app identity: black surfaces, the accent play triangle crossed by
 two waves (see lib/shared/widgets/logo.dart) and the app name. It is
 a vector drawable instead of a PNG so it lives in the repo as text
 and scales to every television density.
@@ -23,11 +23,12 @@ from fontTools.pens.svgPathPen import SVGPathPen
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "android/app/src/main/res/drawable/tv_banner.xml"
 
-BACKGROUND = "#0A1420"
-SURFACE = "#13233A"
-ACCENT = "#2EA8FF"
-TEXT = "#F2F6FC"
-TEXT_MUTED = "#9AA9C0"
+# Same colors as AppColors, plus the lit corner of the app icon.
+LIGHT = "#3A3A42"
+BACKGROUND = "#0A0A0B"
+ACCENT = "#3DAEFF"
+TEXT = "#F7F7F8"
+TEXT_MUTED = "#B4B4BB"
 
 
 def text_path(font, text, size, x, baseline):
@@ -98,8 +99,8 @@ def main():
                 android:startY="0"
                 android:endX="320"
                 android:endY="180"
-                android:startColor="{BACKGROUND}"
-                android:endColor="{SURFACE}"
+                android:startColor="{LIGHT}"
+                android:endColor="{BACKGROUND}"
                 android:type="linear" />
         </aapt:attr>
     </path>

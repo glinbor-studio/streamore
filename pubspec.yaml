@@ -99,7 +99,7 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/brand/icon-1024.png"
-  adaptive_icon_background: "#0A1128"
+  adaptive_icon_background: "assets/brand/icon-background-1024.png"
   adaptive_icon_foreground: "assets/brand/icon-foreground-1024.png"
   windows:
     generate: true
