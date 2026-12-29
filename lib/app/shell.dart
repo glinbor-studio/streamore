@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/app/backup_screen.dart';
 import 'package:streamora/app/continue_watching.dart';
 import 'package:streamora/app/edit_account.dart';
 import 'package:streamora/app/library_screen.dart';
@@ -73,6 +74,13 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     return session == null || session is DemoSession
         ? null
         : () => unawaited(openEditAccount(context, session));
+  }
+
+  VoidCallback? _openBackup() {
+    final session = ref.watch(authControllerProvider).value;
+    if (session == null || session is DemoSession) return null;
+    return () => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const BackupScreen()));
   }
 
   void _openUpdates() {
@@ -293,6 +301,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     );
 
     final editAccount = _editAccount();
+    final openBackup = _openBackup();
     if (isWide) {
       // Back is predictable with a remote: panels and dialogs above
       // this route close first, then back returns from the content
@@ -321,6 +330,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
                     onLogout: () => unawaited(_confirmSignOut(context)),
                     onUpdates: _openUpdates,
                     onEditAccount: editAccount,
+                    onBackup: openBackup,
                     updatesPending: updatesPending,
                   ),
                 ),
@@ -406,6 +416,16 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(Icons.manage_accounts_outlined),
                     title: Text('Editar cuenta'),
+                  ),
+                ),
+              if (openBackup != null)
+                PopupMenuItem<void>(
+                  key: const Key('backup'),
+                  onTap: openBackup,
+                  child: const ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.settings_backup_restore),
+                    title: Text('Copia de seguridad'),
                   ),
                 ),
               PopupMenuItem<void>(

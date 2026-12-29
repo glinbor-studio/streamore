@@ -11,14 +11,20 @@ typedef LibraryBlobReader = Future<String?> Function();
 /// Writes the JSON blob.
 typedef LibraryBlobWriter = Future<void> Function(String value);
 
-const _prefsKey = 'local_library_v1';
-const _maxItems = 2000;
-const _maxFolders = 100;
+/// Preferences key of the stored blob.
+const libraryPrefsKey = 'local_library_v1';
 
-Future<String?> _readPrefs() => SharedPreferencesAsync().getString(_prefsKey);
+/// How many saved titles are kept.
+const maxLibraryItems = 2000;
+
+/// How many user folders are kept.
+const maxLibraryFolders = 100;
+
+Future<String?> _readPrefs() =>
+    SharedPreferencesAsync().getString(libraryPrefsKey);
 
 Future<void> _writePrefs(String value) =>
-    SharedPreferencesAsync().setString(_prefsKey, value);
+    SharedPreferencesAsync().setString(libraryPrefsKey, value);
 
 /// Decoded contents of the stored blob.
 class _LibraryData {
@@ -114,9 +120,12 @@ class PrefsLibraryRepository implements LibraryRepository {
   Future<void> _save(_LibraryData data) => _write(
     jsonEncode(<String, Object?>{
       'folders': [
-        for (final folder in data.folders.take(_maxFolders)) folder.toJson(),
+        for (final folder in data.folders.take(maxLibraryFolders))
+          folder.toJson(),
       ],
-      'items': [for (final item in data.items.take(_maxItems)) item.toJson()],
+      'items': [
+        for (final item in data.items.take(maxLibraryItems)) item.toJson(),
+      ],
       if (data.sorts.isNotEmpty)
         'sorts': {
           for (final entry in data.sorts.entries) entry.key: entry.value.key,

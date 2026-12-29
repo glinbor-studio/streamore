@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:streamora/features/catalog/domain/channel_prefs.dart';
 
-const _prefsKey = 'channel_prefs_v1';
+/// Preferences key of the stored blob.
+const channelPrefsKey = 'channel_prefs_v1';
 
-Future<String?> _readPrefs() => SharedPreferencesAsync().getString(_prefsKey);
+Future<String?> _readPrefs() =>
+    SharedPreferencesAsync().getString(channelPrefsKey);
 
 Future<void> _writePrefs(String value) =>
-    SharedPreferencesAsync().setString(_prefsKey, value);
+    SharedPreferencesAsync().setString(channelPrefsKey, value);
 
 /// [ChannelPrefsRepository] backed by shared preferences as one JSON blob.
 class PrefsChannelPrefsRepository implements ChannelPrefsRepository {

@@ -11,12 +11,14 @@ typedef BlobReader = Future<String?> Function();
 /// Writes the JSON blob.
 typedef BlobWriter = Future<void> Function(String value);
 
-const _prefsKey = 'watch_progress';
+/// Preferences key of the stored blob.
+const progressPrefsKey = 'watch_progress';
 
-Future<String?> _readPrefs() => SharedPreferencesAsync().getString(_prefsKey);
+Future<String?> _readPrefs() =>
+    SharedPreferencesAsync().getString(progressPrefsKey);
 
 Future<void> _writePrefs(String value) =>
-    SharedPreferencesAsync().setString(_prefsKey, value);
+    SharedPreferencesAsync().setString(progressPrefsKey, value);
 
 /// [ProgressRepository] storing one JSON list in shared preferences.
 ///

@@ -206,6 +206,7 @@ class IconRail extends StatelessWidget {
     required this.onLogout,
     this.onUpdates,
     this.onEditAccount,
+    this.onBackup,
     this.updatesPending = false,
     this.extended = false,
     super.key,
@@ -228,6 +229,9 @@ class IconRail extends StatelessWidget {
 
   /// Called when the edit account entry is pressed, when there is one.
   final VoidCallback? onEditAccount;
+
+  /// Called when the backup entry is pressed, when there is one.
+  final VoidCallback? onBackup;
 
   /// Whether an update is waiting, shown as a dot on the entry.
   final bool updatesPending;
@@ -313,6 +317,15 @@ class IconRail extends StatelessWidget {
               selected: false,
               extended: extended,
               onTap: onEditAccount!,
+            ),
+          if (onBackup != null)
+            _RailButton(
+              buttonKey: const Key('backup'),
+              label: 'Copia de seguridad',
+              icon: Icons.settings_backup_restore,
+              selected: false,
+              extended: extended,
+              onTap: onBackup!,
             ),
           _RailButton(
             buttonKey: const Key('logout'),

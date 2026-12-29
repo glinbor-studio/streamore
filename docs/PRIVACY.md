@@ -1,6 +1,6 @@
 # Política de privacidad — Streamore
 
-**Última actualización:** 2026-12-26
+**Última actualización:** 2026-12-29
 
 Streamore es un reproductor OTT genérico desarrollado por Guillermo Linares Borrego («el desarrollador»). Esta política describe qué datos manejan las apps de Windows y Android.
 
@@ -30,6 +30,12 @@ El **Modo demo** no requiere cuenta ni guarda credenciales.
 - El reproductor y la caché de imágenes pueden guardar datos multimedia localmente para acelerar la reproducción.
 
 Todo esto permanece en tu dispositivo y se elimina al desinstalar la app.
+
+## Copia de seguridad
+
+Si pulsas «Exportar copia», la app crea un archivo **donde tú elijas**. Contiene tu progreso (con los nombres de lo que estás viendo), los marcadores de visto, Mi lista, los canales favoritos y recientes, las categorías ocultas y el ajuste de vídeo. También lleva la fecha y un identificador de tu cuenta del que no se pueden leer tu usuario ni tu servidor.
+
+No contiene tu servidor, tu usuario, tu contraseña, la URL de tu lista ni las descargas. El archivo **no está cifrado**: quien lo abra puede ver qué estás viendo. La app no lo envía a ningún sitio y no se borra al cerrar sesión ni al desinstalarla; eliminarlo depende de ti.
 
 ## Acceso a red
 
