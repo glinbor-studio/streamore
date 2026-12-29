@@ -167,8 +167,10 @@ jobs:
             echo "::error::La última versión publicada no tiene el formato vX.Y.Z: $LATEST"
             exit 1
           }
-          BUILD_NUMBER=$((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]))
+          # Same number as in release.yml, with nothing added per processor.
+          BUILD_NUMBER=$((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3] + 2000))
           flutter build apk --release --split-per-abi \
+            --android-project-arg=force-version-code-ignoring-abi=true \
             --build-number="$BUILD_NUMBER" \
             --dart-define=TMDB_READ_TOKEN=${TMDB_READ_TOKEN} \
             --dart-define=STREAMORE_VERSION="$VERSION" \

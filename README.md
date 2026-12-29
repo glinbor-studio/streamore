@@ -31,8 +31,8 @@ Rendered from the real app UI with a fully fictional catalog, using the same cap
 
 ## Download
 Streamore is available on the [Microsoft Store](https://apps.microsoft.com/detail/9NHR5R59ZSVC) for Windows. Installable builds are also published in [GitHub Releases](../../releases):
-- `streamore-android-vX.Y.Z.apk` (most phones) and `streamore-android-legacy-vX.Y.Z.apk` (older 32-bit phones)
-- `streamore-windows-vX.Y.Z-setup.exe` (Windows installer)
+- `streamore-android.apk` (Android phones, Android TV and Fire TV)
+- `streamore-windows-setup.exe` (Windows installer)
 
 ## Architecture
 `lib/features/<feature>/{domain,data,presentation}` plus `lib/shared`.
