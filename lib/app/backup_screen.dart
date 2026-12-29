@@ -195,9 +195,10 @@ class _RestoreDialog extends StatelessWidget {
     return AlertDialog(
       scrollable: true,
       title: const Text('¿Restaurar esta copia?'),
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 440),
       content: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('Es del $date y contiene:'),
           const SizedBox(height: 12),
@@ -225,35 +226,36 @@ class _RestoreDialog extends StatelessWidget {
           ])
             Text('• $line'),
           const SizedBox(height: 16),
-          const Text('Combinar la suma a lo que ya tienes.'),
-          const SizedBox(height: 4),
-          const Text('Reemplazar borra antes lo que tienes ahora.'),
+          const Text(
+            'Si reemplazas, se borra antes lo que tienes ahora.',
+            style: TextStyle(color: AppColors.textMuted),
+          ),
+          const SizedBox(height: 20),
+          FilledButton(
+            key: const Key('restore-merge'),
+            autofocus: true,
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Combinar con lo que tengo'),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            clipBehavior: Clip.none,
+            key: const Key('restore-replace'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text(
+              'Reemplazar lo que tengo',
+              style: TextStyle(color: AppColors.live),
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            clipBehavior: Clip.none,
+            key: const Key('restore-cancel'),
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancelar'),
+          ),
         ],
       ),
-      actions: [
-        TextButton(
-          clipBehavior: Clip.none,
-          key: const Key('restore-cancel'),
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar'),
-        ),
-        TextButton(
-          clipBehavior: Clip.none,
-          key: const Key('restore-replace'),
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text(
-            'Reemplazar',
-            style: TextStyle(color: AppColors.live),
-          ),
-        ),
-        TextButton(
-          clipBehavior: Clip.none,
-          key: const Key('restore-merge'),
-          autofocus: true,
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Combinar'),
-        ),
-      ],
     );
   }
 }

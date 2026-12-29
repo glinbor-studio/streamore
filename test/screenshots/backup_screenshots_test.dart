@@ -6,8 +6,7 @@
 //
 // Skipped unless SCREENSHOTS_DIR is set.
 // See .github/workflows/screenshots.yml.
-import 'dart:typed_data';
-
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/backup.dart';
@@ -109,7 +108,14 @@ void _suite(String platform, Size size, double dpr) {
     await tester.tap(find.byKey(const Key('backup')));
     await tester.pumpAndSettle();
     await shotScreenshot(tester, '$platform-46-backup', dpr);
-    await tester.tap(find.byKey(const Key('backup-restore')));
+    if (platform == 'tv') {
+      // With the remote, so the selected button shows its ring.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    } else {
+      await tester.tap(find.byKey(const Key('backup-restore')));
+    }
     await tester.pumpAndSettle();
     await shotScreenshot(tester, '$platform-46-backup-restore', dpr);
   });
