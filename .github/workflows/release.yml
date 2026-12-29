@@ -67,32 +67,47 @@ jobs:
       # The tag version and the github channel are baked in so the app
       # can tell whether a newer release exists; the build number grows
       # with the version so Android accepts it as an update.
+      # One APK for phones and televisions, 32 and 64 bits: many TV
+      # sticks only run 32-bit apps. Up to v0.13.0 the 64-bit APK had
+      # 2000 added to its build number, so this one keeps adding it.
       - name: Build the Android release
         run: |
           set -euo pipefail
           VERSION="${TAG#v}"
           IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
-          BUILD_NUMBER=$((MAJOR * 10000 + MINOR * 100 + PATCH))
-          flutter build apk --release --split-per-abi \
+          BUILD_NUMBER=$((MAJOR * 10000 + MINOR * 100 + PATCH + 2000))
+          echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
+          flutter build apk --release --target-platform android-arm,android-arm64 \
             --build-name="$VERSION" --build-number="$BUILD_NUMBER" \
             --dart-define=TMDB_READ_TOKEN="$TMDB_READ_TOKEN" \
             --dart-define=STREAMORE_VERSION="$VERSION" \
             --dart-define=STREAMORE_CHANNEL=github
         env:
           TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
-      - name: Name the APKs
+      - name: Name the APK
         run: |
-          mv build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "streamore-android-${TAG}.apk"
-          mv build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "streamore-android-legacy-${TAG}.apk"
-          # Stable-name copy of the arm64 APK: releases/latest/download/
-          # streamore-android.apk always serves the newest release, so a
-          # single Downloader code keeps working across releases.
-          cp "streamore-android-${TAG}.apk" streamore-android.apk
+          # Fixed name: releases/latest/download/streamore-android.apk
+          # always serves the newest release, so a single Downloader code
+          # keeps working across releases.
+          mv build/app/outputs/flutter-apk/app-release.apk streamore-android.apk
+      - name: Check the version and the processors of the APK
+        run: |
+          set -euo pipefail
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT" dump badging streamore-android.apk > badging.txt
+          grep -E "^(package|native-code|alt-native-code):" badging.txt
+          for expected in "versionCode='$BUILD_NUMBER'" "'arm64-v8a'" "'armeabi-v7a'"; do
+            if ! grep -qF "$expected" badging.txt; then
+              echo "::error::The APK does not have $expected."
+              exit 1
+            fi
+          done
+          ls -l streamore-android.apk
       - name: Verify the signing certificate
         run: |
           set -euo pipefail
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          for apk in streamore-android-*.apk; do
+          for apk in streamore-android.apk; do
             # Every signer certificate digest must equal the expected one
             # (output wording differs between build-tools versions).
             digests=$("$APKSIGNER" verify --print-certs --verbose "$apk" 2>/dev/null | grep 'certificate SHA-256 digest:' | grep -oE '[0-9a-fA-F]{64}' | sort -u)
@@ -105,7 +120,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android
-          path: streamore-android*.apk
+          path: streamore-android.apk
 
   windows:
     runs-on: windows-latest
@@ -140,7 +155,7 @@ jobs:
         run: |
           choco install innosetup -y --no-progress
           $v = $env:TAG.TrimStart('v')
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" "/DTag=$env:TAG" installer\streamora.iss
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" installer\streamora.iss
       # Rebuild with the store channel before packaging the MSIX:
       # Microsoft Store updates that build, so it must never prompt.
       - name: Rebuild for Microsoft Store (store channel)
@@ -165,7 +180,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows
-          path: streamore-windows-*-setup.exe
+          path: streamore-windows-setup.exe
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: msix-store
@@ -204,12 +219,10 @@ jobs:
           {
             echo "## Descargas"
             echo
-            echo "- **Android** (casi cualquier móvil): \`streamore-android-${TAG}.apk\`"
-            echo "- **Android antiguo** (móviles de 32 bits): \`streamore-android-legacy-${TAG}.apk\`"
-            echo "- **Windows**: \`streamore-windows-${TAG}-setup.exe\`"
-            echo "- **Android TV / Fire TV**: \`streamore-android.apk\` (la misma app con nombre fijo, para instalar con Downloader)"
+            echo "- **Android, Android TV y Fire TV**: \`streamore-android.apk\`"
+            echo "- **Windows**: \`streamore-windows-setup.exe\`"
             if [ -n "$DOWNLOADER_CODE" ]; then
-              echo "- **Código Downloader**: \`$DOWNLOADER_CODE\` (ábrelo en la tele y teclea el código; siempre descarga la última versión)"
+              echo "- **En la tele, con Downloader**: teclea el código \`$DOWNLOADER_CODE\`; siempre descarga la última versión"
             fi
             echo
           } > release-notes.md

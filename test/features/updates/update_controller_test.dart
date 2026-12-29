@@ -33,7 +33,7 @@ class _FakeStore implements UpdateStore {
 }
 
 class _FakeInstaller implements UpdateInstaller {
-  UpdateTarget deviceTarget = UpdateTarget.androidArm64;
+  UpdateTarget deviceTarget = UpdateTarget.android;
   InstallOutcome outcome = InstallOutcome.opened;
   ReleaseAsset? downloaded;
 
@@ -56,8 +56,8 @@ UpdateRelease _release(String version) => UpdateRelease(
   version: AppVersion.tryParse(version)!,
   notes: 'Novedades',
   assets: [
-    ReleaseAsset(
-      name: 'streamore-android-v$version.apk',
+    const ReleaseAsset(
+      name: 'streamore-android.apk',
       downloadUrl: 'https://example.invalid/a.apk',
     ),
   ],
@@ -188,7 +188,7 @@ void main() {
 
     await controller.update();
 
-    expect(installer.downloaded?.name, 'streamore-android-v0.11.0.apk');
+    expect(installer.downloaded?.name, 'streamore-android.apk');
     final state = c.read(updateControllerProvider);
     expect(state.downloading, isFalse);
     expect(state.message, contains('Instalador abierto'));

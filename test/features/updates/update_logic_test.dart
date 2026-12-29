@@ -162,21 +162,21 @@ void main() {
           name: 'streamore-windows-v0.11.0-setup.exe',
           downloadUrl: 'https://example.invalid/setup.exe',
         ),
+        ReleaseAsset(
+          name: 'streamore-windows-setup.exe',
+          downloadUrl: 'https://example.invalid/alias.exe',
+        ),
       ],
     );
 
-    test('picks the asset that matches the device', () {
+    test('picks the file with the fixed name of each system', () {
       expect(
-        release.assetFor(UpdateTarget.androidArm64)?.name,
-        'streamore-android-v0.11.0.apk',
-      );
-      expect(
-        release.assetFor(UpdateTarget.androidLegacy)?.name,
-        'streamore-android-legacy-v0.11.0.apk',
+        release.assetFor(UpdateTarget.android)?.name,
+        'streamore-android.apk',
       );
       expect(
         release.assetFor(UpdateTarget.windows)?.name,
-        'streamore-windows-v0.11.0-setup.exe',
+        'streamore-windows-setup.exe',
       );
     });
 

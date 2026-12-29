@@ -18,7 +18,7 @@ class _Repository implements LatestReleaseRepository {
     notes: '## Novedades\n\n- **Guía completa** de canales.',
     assets: const [
       ReleaseAsset(
-        name: 'streamore-android-v0.11.0.apk',
+        name: 'streamore-android.apk',
         downloadUrl: 'https://example.invalid/a.apk',
       ),
     ],
@@ -58,7 +58,7 @@ class _Installer implements UpdateInstaller {
 Future<ProviderContainer> _pump(
   WidgetTester tester, {
   required Widget home,
-  UpdateTarget target = UpdateTarget.androidArm64,
+  UpdateTarget target = UpdateTarget.android,
   _Store? store,
 }) async {
   final container = ProviderContainer(

@@ -35,8 +35,7 @@ class DeviceUpdateInstaller implements UpdateInstaller {
       );
       if (info?['isTelevision'] == true) return UpdateTarget.television;
       return switch (info?['primaryAbi']) {
-        'arm64-v8a' => UpdateTarget.androidArm64,
-        'armeabi-v7a' || 'armeabi' => UpdateTarget.androidLegacy,
+        'arm64-v8a' || 'armeabi-v7a' || 'armeabi' => UpdateTarget.android,
         _ => UpdateTarget.unsupported,
       };
     } on PlatformException {

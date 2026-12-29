@@ -37,11 +37,11 @@ class _FakeRepository implements LatestReleaseRepository {
         '- **Arranque más rápido**: el catálogo carga antes.',
     assets: const [
       ReleaseAsset(
-        name: 'streamore-android-v0.12.0.apk',
+        name: 'streamore-android.apk',
         downloadUrl: 'https://example.invalid/a.apk',
       ),
       ReleaseAsset(
-        name: 'streamore-windows-v0.12.0-setup.exe',
+        name: 'streamore-windows-setup.exe',
         downloadUrl: 'https://example.invalid/setup.exe',
       ),
     ],
@@ -127,7 +127,7 @@ void main() {
     'android',
     const Size(412, 892),
     2.625,
-    UpdateTarget.androidArm64,
+    UpdateTarget.android,
     wide: false,
   );
   _suite('windows', const Size(1280, 800), 1, UpdateTarget.windows, wide: true);

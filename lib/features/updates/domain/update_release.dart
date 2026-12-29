@@ -11,7 +11,7 @@ class ReleaseAsset {
     downloadUrl: json['url'] as String? ?? '',
   );
 
-  /// File name, like `streamore-android-v0.11.0.apk`.
+  /// File name, like `streamore-android.apk`.
   final String name;
 
   /// Public download URL of the file.
@@ -24,11 +24,8 @@ class ReleaseAsset {
 /// What kind of device would install an update, which decides
 /// which release asset it downloads.
 enum UpdateTarget {
-  /// Modern Android phone (arm64).
-  androidArm64,
-
-  /// Old 32-bit Android phone (armv7).
-  androidLegacy,
+  /// Android phone, 32 or 64 bits.
+  android,
 
   /// Windows desktop.
   windows,
@@ -75,9 +72,8 @@ class UpdateRelease {
   /// has none for it (television uses the Downloader code).
   ReleaseAsset? assetFor(UpdateTarget target) {
     final wanted = switch (target) {
-      UpdateTarget.androidArm64 => 'streamore-android-v$version.apk',
-      UpdateTarget.androidLegacy => 'streamore-android-legacy-v$version.apk',
-      UpdateTarget.windows => 'streamore-windows-v$version-setup.exe',
+      UpdateTarget.android => 'streamore-android.apk',
+      UpdateTarget.windows => 'streamore-windows-setup.exe',
       UpdateTarget.television || UpdateTarget.unsupported => null,
     };
     if (wanted == null) return null;
