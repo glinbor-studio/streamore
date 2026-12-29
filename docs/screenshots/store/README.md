@@ -29,7 +29,7 @@ reproduce en la mayoría de navegadores y móviles.
 
 ## Diferenciadores para la ficha
 
-Streamore está en **Windows y Android** con la misma experiencia,
+Streamore está en **Windows, Android y Android TV** con la misma experiencia,
 algo que la mayoría de reproductores IPTV no ofrece (TiviMate no
 tiene Windows ni móvil; IPTV Smarters cubre ambas mal). En Android
 además tiene **ventana flotante PiP** con pausa y
@@ -41,10 +41,11 @@ Windows sería inventar interfaz.
 Características ES para Partner Center:
 
 - Zapping entre canales y lista lateral sin salir del reproductor
-- Programa actual y progreso en cada tarjeta de canal (EPG)
+- Guía de programación de todos los canales, hora a hora, con recordatorios
 - Selector de calidad por canal (Full HD/HD/SD)
 - Favoritos y recientes sin duplicados por calidad
-- Windows y Android: la misma app en PC y móvil
+- Copia de seguridad: llévate tu progreso y tus listas a otro dispositivo
+- Windows, Android y Android TV: la misma app en PC, móvil y tele
 - En Android, ventana flotante PiP con pausa y anterior/siguiente
 - Xtream o lista M3U: directo, películas y series
 - Sin telemetría; no incluye canales ni credenciales
@@ -52,13 +53,19 @@ Características ES para Partner Center:
 Features EN:
 
 - Channel zapping and side channel list without leaving the player
-- Current programme and progress on every channel card (EPG)
+- Programme guide for every channel, hour by hour, with reminders
 - Per-channel quality picker (Full HD/HD/SD)
 - Favourites and recents deduplicated by quality
-- Windows and Android: the same app on PC and phone
+- Backup: take your progress and lists to another device
+- Windows, Android and Android TV: the same app on PC, phone and TV
 - On Android, a floating PiP window with pause and previous/next
 - Xtream or M3U playlist: live TV, movies and series
 - No telemetry; no channels or credentials included
+
+## Arte de la ficha
+
+`art/` tiene los logotipos de Partner Center con el logo actual. Se
+generan con `python tool/generate_store_art.py` (necesita Pillow).
 
 ## Regenerar (cada release)
 

@@ -2,17 +2,21 @@
 
 <h1 align="center">Streamore</h1>
 
-A free player for your own IPTV subscription on **Android** and **Windows** (Android TV support is in development). It works with any Xtream-compatible provider or M3U playlist URL (live TV, movies and series) and has a Netflix-style interface. Built with Flutter.
+A free player for your own IPTV subscription on **Android**, **Android TV / Fire TV** and **Windows**. It works with any Xtream-compatible provider or M3U playlist URL (live TV, movies and series) and has a Netflix-style interface. Built with Flutter.
 
 > No content is bundled. Try it right away with **Demo Mode** (fictional catalog; streams are open Blender Foundation films), or sign in with your own Xtream account or M3U playlist.
 
 ## Features
-- **Live TV, movies and series** from your own Xtream-compatible provider or M3U playlist, with search, detail pages, EPG on channel cards and in the player, channel zapping and a picker to choose which categories are shown.
+- **Live TV, movies and series** from your own Xtream-compatible provider or M3U playlist, with search, detail pages, channel zapping and a picker to choose which categories are shown.
 - **M3U playlists:** sign in with an M3U/M3U8 URL and an optional XMLTV guide URL. Movies and series are recognised from strong playlist signals; anything that cannot be classified confidently stays visible in Live TV, and live-only playlists say so in the Movies and Series tabs.
+- **Programme guide** for every channel, hour by hour, on channel cards and in the player, with reminders when a programme starts.
+- **Made for the TV remote:** browse with the arrows, and the account can be typed on the phone by scanning a QR code instead of using the on-screen keyboard.
 - **Continue watching** and a **My list** with your own folders (rename, reorder, delete).
+- **Downloads** to watch movies and episodes offline.
+- **Backup:** export your progress, lists and favourites to a file and restore them on another device. It never contains your server or password.
 - **Audio and subtitle picker** that names tracks by language, and a player that recovers from dropped streams without leaving the screen, automatically trying another copy of the same channel when one fails and remembering the copy that worked.
 - **Spoiler-aware episodes:** the synopsis and still of unwatched episodes stay hidden until you reveal them.
-- **Android and Windows** layouts: bottom navigation on phones, labelled navigation rail and wider grids on desktop, plus picture-in-picture on Android.
+- **Phone, desktop and TV** layouts: bottom navigation on phones, labelled navigation rail and wider grids on desktop and TV, plus picture-in-picture on Android.
 - **Accessible:** visible keyboard focus ring and text contrast covered by tests (WCAG AA).
 - **Private by default:** no telemetry or analytics, credentials stay on the device.
 
@@ -31,7 +35,7 @@ Rendered from the real app UI with a fully fictional catalog, using the same cap
 
 ## Download
 Streamore is available on the [Microsoft Store](https://apps.microsoft.com/detail/9NHR5R59ZSVC) for Windows. Installable builds are also published in [GitHub Releases](../../releases):
-- `streamore-android.apk` (Android phones, Android TV and Fire TV)
+- `streamore-android.apk` (Android phones, Android TV and Fire TV). On a TV, install it with the Downloader app and the code `4392890`.
 - `streamore-windows-setup.exe` (Windows installer)
 
 ## Architecture

@@ -2,7 +2,7 @@
 
 Manual operativo para preparar y enviar Streamore a Microsoft Store **sin comprar certificado**: se sube el MSIX sin firmar y Microsoft lo re-firma gratis.
 
-> Estado actual: **Submission 1 publicada** con la release `v0.7.2` (paquete `0.7.2.0`). La siguiente actualización es `v0.7.3` (paquete `0.7.3.0`), ya construida y verificada; el MSIX sigue siendo `NotSigned` y Microsoft lo firma al certificar.
+> En los ejemplos, `vX.Y.Z` es la versión que se envía y `X.Y.Z.0` su paquete. Qué versión hay publicada se mira en Partner Center, no aquí.
 >
 > **No incluir en este documento ni en GitHub:** URL del servidor del proveedor, usuario, contraseña ni contenido de `license.json`.
 
@@ -18,38 +18,31 @@ Manual operativo para preparar y enviar Streamore a Microsoft Store **sin compra
 | Nombre visible | `Streamore`. |
 | Identificadores internos (no cambiar) | `package:streamora`, `streamora.exe`, `applicationId`, `StreamoraApp`, `StreamoraLogo`. |
 | Identidad de Store | Store ID `9NHR5R59ZSVC`, publisher `CN=25A4B3FF-12DC-4D9E-9817-6A2E10C3D823`, PFN `Glinbor10.Streamore_k06cz2fkpqxkg`. |
-| Release publicada | `v0.7.2` (paquete `0.7.2.0`). Siguiente actualización: `v0.7.3` (paquete `0.7.3.0`). No `v1.0.0`. |
 | Idiomas del listing | Inglés obligatorio; español opcional (España). Notas de certificación **siempre en inglés**. |
 | Telemetría | Ninguna. Solo log local saneado en Debug Console. |
-| M3U | Fuera de estos envíos; queda en `stash@{0}` para `v0.7.4` (`v0.7.2` y `v0.7.3` ya usados). |
 
 ### Verificación previa al envío
 
-```powershell
-flutter analyze --fatal-infos
-flutter test                       # 102 passed, 2 skipped
-git tag -a v0.7.3 -m "Streamore v0.7.3"
-git push origin v0.7.3
-```
+El MSIX sale del workflow de release: basta con publicar la versión (`docs/releases/TEMPLATE.md` explica las novedades) y usar su paquete.
 
 El workflow de release genera el APK `streamore-android.apk`, el instalador `streamore-windows-setup.exe` y el artifact `msix-store`. El APK está firmado con el keystore de release restaurado desde secretos y se verifica el digest del certificado (`EXPECTED_CERT_SHA256`).
 
-También puede lanzarse a mano desde **Actions → Release → Run workflow**, indicando en `tag` el tag ya existente (por ejemplo `v0.7.3`). El workflow compila ese tag y publica la release con ese mismo nombre; al pushear un tag `v*` sigue ejecutándose automáticamente.
+También puede lanzarse a mano desde **Actions → Release → Run workflow**, indicando en `tag` el tag ya existente (por ejemplo `vX.Y.Z`). El workflow compila ese tag y publica la release con ese mismo nombre; al pushear un tag `v*` sigue ejecutándose automáticamente.
 
 Descarga del paquete a subir:
 
 ```powershell
-gh run download <run-id> -n msix-store -D "C:/Users/guill/AppData/Local/Temp/streamora-release-v0.7.3"
+gh run download <run-id> -n msix-store -D streamore-store
 ```
 
 Comprobar que está sin firmar:
 
 ```powershell
-Get-AuthenticodeSignature "C:\Users\guill\AppData\Local\Temp\streamora-release-v0.7.3\streamore-windows-0.7.3.0.msix" | Select-Object Status
+Get-AuthenticodeSignature "streamore-store\streamore-windows-X.Y.Z.0.msix" | Select-Object Status
 # Debe devolver: NotSigned
 ```
 
-`msix/pack.ps1` convierte `vX.Y.Z` en `X.Y.Z.0` (de ahí `0.7.3.0`). El paquete descargado y verificado tiene SHA256 `1218BA43BBD243F4585C4299C9D99626B82E43CA48244C2C466C0EE02B432885`.
+`msix/pack.ps1` convierte `vX.Y.Z` en `X.Y.Z.0`.
 
 ---
 
@@ -99,7 +92,7 @@ Los avisos sobre Bulgaria/euro y tablas de conversión no afectan porque el prec
 - Panel de clasificación externo / medios físicos: **No**.
 - Aplicación descargada (contenido clasificable dentro del paquete): **No**. El paquete solo tiene código, iconos y `demo.json`; los vídeos se transmiten por red.
 - Uso compartido de contenido del usuario: **No**. No hay chat, perfiles ni compartir.
-- Contenido en línea: **Sí**. Servidor Xtream del usuario + vídeos abiertos de Blender Foundation en Demo Mode. El desarrollador no aloja, selecciona ni se beneficia de ese contenido.
+- Contenido en línea: **Sí**. Servidor Xtream o lista M3U del usuario + vídeos abiertos de Blender Foundation en Demo Mode. El desarrollador no aloja, selecciona ni se beneficia de ese contenido.
 - Promoción/venta de artículos con restricción de edad: **No**.
 - Ubicación precisa compartida: **No**.
 - Compra de contenido digital: **No**.
@@ -115,10 +108,10 @@ Si aparecen preguntas nuevas de violencia/desnudos/drogas: el Demo Mode incluye 
 
 1. Subir:
    ```
-   C:\Users\guill\AppData\Local\Temp\streamora-release-v0.7.3\streamore-windows-0.7.3.0.msix
+   streamore-store\streamore-windows-X.Y.Z.0.msix
    ```
 2. El aviso de Visual Studio es irrelevante: el MSIX se genera con `makeappx`, no desde Visual Studio.
-3. Resultado esperado: versión `0.7.3.0`, arquitectura `X64`, publisher `CN=25A4B3FF-...`, `Windows.Desktop min version 10.0.17763.0`.
+3. Resultado esperado: versión `X.Y.Z.0`, arquitectura `X64`, publisher `CN=25A4B3FF-...`, `Windows.Desktop min version 10.0.17763.0`.
 4. Si muestra `Unsigned` / `Not signed`, es correcto: Microsoft lo re-firma tras la certificación.
 5. En **Device family availability**, marcar **solo `Windows 10/11 Desktop`**. Desmarcar Mobile, Xbox, Team, Mixed Reality, Windows 8/8.1 y Phone. El `1` en la fila es el rango de prioridad, no un error.
 
@@ -126,12 +119,11 @@ Si aparecen preguntas nuevas de violencia/desnudos/drogas: el Demo Mode incluye 
 
 Añadir inglés (obligatorio) y español (opcional). El título de la app sigue siendo `Streamore` en ambos; el título corto del listing es `Streamore IPTV`.
 
-Campos por idioma: descripción, notas de versión (**usar §5.3** en esta actualización), características (≤20 viñetas), capturas (≥1), descripción corta (≤270 caracteres recomendados), título corto, título de la voz, palabras clave (≤7, ≤40 caracteres cada una, ≤21 palabras en total), copyright, términos adicionales (vacío) y "Desarrollado por".
+Campos por idioma: descripción, notas de versión (§5.3), características (≤20 viñetas), capturas (≥1), descripción corta (≤270 caracteres recomendados), título corto, título de la voz, palabras clave (≤7, ≤40 caracteres cada una, ≤21 palabras en total), copyright, términos adicionales (vacío) y "Desarrollado por".
 
-**Palabras clave usadas (ES):** `IPTV`, `IPTV player`, `live TV channels`, `reproductor IPTV`, `canales en vivo`, `TV en directo`, `reproductor de television` (16 palabras, ≤40 caracteres cada una).
-**Palabras clave usadas (EN):** las mismas, o `IPTV`, `IPTV player`, `live TV channels`, `video player`, `media player`, `Xtream`, `OTT` si la ficha en inglés ya usa esos términos.
+**Palabras clave (ES y EN):** `IPTV`, `IPTV player`, `live TV channels`, `reproductor IPTV`, `canales en vivo`, `TV en directo`, `M3U player`.
 
-Regla de keywords: `IPTV` suelto es un término técnico legítimo porque la app reproduce canales en vivo del servidor que configura el usuario. **Nunca** `IPTV gratis`, `canales gratis`, `televisión gratis`, `ver TV sin pagar`, `piracy`, `crack`. Evitar también "free TV" y marcas de terceros (por ejemplo Stremio o nombres de proveedores). No anunciar M3U, EPG ni debrid mientras no estén implementados.
+Regla de keywords: `IPTV` suelto es un término técnico legítimo porque la app reproduce canales en vivo del servidor que configura el usuario. **Nunca** `IPTV gratis`, `canales gratis`, `televisión gratis`, `ver TV sin pagar`, `piracy`, `crack`. Evitar también "free TV" y marcas de terceros (por ejemplo Stremio o nombres de proveedores). No anunciar funciones que la app no tenga.
 
 **Copyright:** `© 2026 Guillermo Linares Borrego`. **Desarrollado por:** `Glinbor10` (o el nombre legal).
 
@@ -148,37 +140,35 @@ el código de la release antes de cada envío:
 ```
 
 Revisarlos visualmente y subirlos en ese orden. En la ficha,
-destacar los diferenciadores: **Windows y Android** y la **ventana
+destacar los diferenciadores: **Windows, Android y Android TV** y la **ventana
 flotante PiP en Android** (texto y tráiler; las capturas de Windows
 solo enseñan UI real de Windows). **No subir capturas de Android**
 en el listing de Windows.
 
 #### Logotipos de Store
 
-Generados desde `assets/brand/icon-1024.png` con `System.Drawing` (azul marino `#0A1128`, cian `#3DD6F5`, icono real y texto *Streamore — Your server. Your player.*), en `C:\Users\guill\AppData\Local\Temp\streamora-store-art`:
+En `docs/screenshots/store/art/`, generados con `python tool/generate_store_art.py` a partir del logo actual:
 
 | Campo | Archivo | Tamaño | Obligatoriedad |
 |---|---|---|---|
 | Arte de póster 9:16 | `poster-9x16.png` | 1440 × 2160 | Recomendado; imagen principal en Windows 10/11. Solo es "necesario para Xbox" si distribuyes en Xbox. |
 | Arte de caja 1:1 | `box-1x1.png` | 2160 × 2160 | Opcional. |
 | Icono de la aplicación 1:1 | `icon-300.png`, `icon-150.png`, `icon-71.png` | 300/150/71 | Opcional; por defecto se usa el icono del paquete. |
-| Arte de superhéroe 16:9 | — | — | Solo con tráiler. Sin tráiler, dejar vacío. |
+| Arte de superhéroe 16:9 | `hero-16x9.png` | 1920 × 1080 | Solo con tráiler. |
 | Imágenes de Xbox | — | — | Vacías: no distribuimos para Xbox. |
 
 ### 2.6.1 Posicionamiento para quien busque «IPTV»
 
-Aplicar en la actualización `v0.7.3`: Partner Center → **Start an update** → ficha de cada idioma. Esta vez cambia el paquete (`0.7.3.0`), además de los metadatos.
+Partner Center → **Start an update** → ficha de cada idioma.
 
 | Campo | Valor recomendado |
 |---|---|
 | Título corto (≤50) | `Streamore IPTV` (visible sobre todo en Xbox). |
 | Título de ordenación (≤255) | `Streamore IPTV player`. |
-| Descripción corta | «Streamore reproduce películas, series y canales en vivo (IPTV) con el proveedor que tú configures. No incluye canales, credenciales ni listas M3U. Demo Mode para probarlo sin iniciar sesión.» |
-| Descripción | Empezar con «Streamore es un reproductor de películas, series y canales en vivo (IPTV) que usa el catálogo de tu propio proveedor. No incluye contenido, credenciales ni listas M3U: tú decides qué servicio conectar.» El resto del texto del §5.1 sigue siendo válido. |
-| Características | Añadir `Reproductor de películas, series y canales en vivo (IPTV)` y `Usa tu propio proveedor: no incluye canales ni credenciales`. |
+| Descripción y características | Las de §5.1 y §5.2. |
 | Keywords | Las 7 del bloque anterior, en la sección **Información adicional** de cada idioma. |
 
-No renombrar la app: cambiar el nombre reservado de una app publicada obligaría a cambiar también el manifiesto del paquete. Para `v0.7.3` se sube el MSIX `0.7.3.0` junto con los metadatos; **no reutilizar** el de `v0.7.2`. En **Notas para certificación** añadir: `Unwatched episode previews are blurred locally to avoid spoilers; no additional data is stored or transmitted.`
+No renombrar la app: cambiar el nombre reservado de una app publicada obligaría a cambiar también el manifiesto del paquete.
 
 El ranking orgánico para un término competitivo como «IPTV» tarda; no comprar reseñas ni prometer canales incluidos.
 
@@ -201,22 +191,26 @@ Streamore is a generic OTT player with a Netflix-style interface. It does not in
 For evaluation, no account is required:
 
 1. Open the app.
-2. Click Demo Mode on the sign-in screen.
+2. Click Modo demo (Demo Mode) on the sign-in screen. The interface is in Spanish.
 3. A fictional catalog is shown (fictional titles and generated artwork). Every item plays an open film from the Blender Foundation (CC BY) as a placeholder.
 
-The app only connects to an Xtream server explicitly entered by the user. No server address, username or password is shipped with the package, and no credentials are included in the submission.
+User content comes only from the Xtream server or M3U playlist explicitly entered by the user. The app also requests the public weekly trending list from TMDB, without sending any user data. No server address, username or password is shipped with the package, and no credentials are included in the submission.
 
 - No in-app purchases, subscriptions, ads, analytics or telemetry.
 - No user accounts are created by the developer.
-- Xtream credentials are stored locally with the platform secure storage (Windows Credential Manager / DPAPI) and are never logged or sent to a developer-operated server.
+- Xtream credentials and playlist URLs are stored locally with the platform secure storage (Windows Credential Manager / DPAPI) and are never logged or sent to a developer-operated server.
 - Watch progress is stored locally and contains no playback URLs or credentials.
 - Unwatched episode previews are blurred locally to avoid spoilers; no additional data is stored or transmitted.
+- Watched markers are local item identifiers only and are cleared on sign-out; they contain no content metadata, URLs or credentials.
+- "My list" is a local library with user-created folders. It stores only local identifiers, folder names and timestamps; titles and artwork are read from the catalog. It is cleared on sign-out.
+- "Export copy" writes a backup file only where the user chooses. It holds watch progress, lists and preferences, never the server, user name, password or playlist URL. The app does not upload it.
+- Programme reminders are stored locally and need no server.
 - runFullTrust is required because playback uses the Win32 media_kit/libmpv engine and credentials use the Windows Credential Manager.
-- Some Xtream providers only offer plain HTTP; the app allows the user to configure such a server. Traffic goes directly to the server the user chose.
+- Some providers only offer plain HTTP; the app allows the user to configure such a server. Traffic goes directly to the server the user chose.
 
 Privacy policy: https://github.com/glinbor-studio/streamore/blob/main/docs/PRIVACY.md
 
-Contact: GitHub → Security tab → Report a vulnerability, https://github.com/glinbor-studio/streamore
+Contact: GitHub → Security tab → Report a vulnerability, https://github.com/glinbor-studio/streamore.
 ```
 
 Fuente canónica en el repo: `docs/CERTIFICATION_NOTES.md` (actualizar la línea de privacidad si se cambia la URL).
@@ -243,72 +237,96 @@ Needed for the bundled native libmpv playback DLLs and local credential storage 
 
 **Descripción corta**
 ```text
-Streamore es un reproductor de vídeo que conecta con el servidor Xtream que tú indicas. Explora canales en directo, películas y series con credenciales guardadas solo en tu dispositivo. Prueba el Demo Mode sin cuenta.
+Reproductor de canales en directo, películas y series (IPTV) para tu propio servidor Xtream o lista M3U. Con guía de programación, copia de seguridad y sin anuncios ni telemetría. No incluye canales. Pruébalo sin cuenta con el Modo demo.
 ```
 
 **Descripción**
 ```text
-Streamore es un reproductor de vídeo de propósito general con una interfaz inspirada en las plataformas de streaming. Streamore no ofrece, aloja ni recomienda ningún contenido: eres tú quien conecta tu propio servidor compatible con Xtream con tus credenciales.
+Streamore es un reproductor de películas, series y canales en directo (IPTV) que usa el catálogo de tu propio proveedor. No incluye, aloja ni recomienda contenido: tú conectas tu servidor Xtream o tu lista M3U.
 
-Después de iniciar sesión puedes explorar canales en directo, películas y series, buscar títulos, consultar los detalles y retomar la reproducción donde la dejaste.
+Mira qué echan en todos los canales, hora a hora, y pide un aviso cuando empiece un programa. Cambia de canal sin salir del reproductor y sigue las películas y series donde las dejaste. Organiza lo que quieres ver en Mi lista, con tus propias carpetas.
 
-¿Quieres probarlo sin credenciales? Abre el Demo Mode: verás un catálogo ficticio con títulos y carátulas generados, y cada vídeo reproduce una película abierta de la Blender Foundation (Sintel, Elephants Dream y Tears of Steel).
+Si cambias de dispositivo, exporta una copia con tu progreso, tus listas y tus favoritos, y recupérala en el nuevo. La copia nunca lleva tu servidor ni tu contraseña.
 
-Tus datos se quedan en tu dispositivo: la dirección del servidor, el usuario y la contraseña se guardan con el almacenamiento seguro de Windows y solo se envían al servidor que hayas indicado. No hay telemetría, anuncios, compras integradas ni cuenta creada por el desarrollador.
+¿Quieres probarlo antes? Abre el Modo demo: es un catálogo ficticio en el que cada vídeo reproduce una película abierta de la Blender Foundation.
+
+Tus datos de acceso se guardan solo en tu dispositivo, con el almacenamiento seguro de Windows, y solo se envían al servidor que tú indicas. Sin telemetría, anuncios ni compras.
 ```
 
 **Características**
 ```text
-Reproductor de vídeo con interfaz de cuadrícula estilo Netflix
-Conecta tu propio servidor compatible con Xtream
-Canales en directo, películas y series en un solo lugar
-Demo Mode sin necesidad de cuenta ni credenciales
-Credenciales guardadas solo en tu dispositivo (Windows Credential Manager)
-Progreso de reproducción guardado localmente
-Sin telemetría, anuncios ni compras integradas
-Diseñado para Windows 10 y 11 (x64)
+Películas, series y canales en directo (IPTV) de tu propio proveedor
+Servidor Xtream o lista M3U
+Guía de programación de todos los canales, hora a hora
+Recordatorios de programas con la app abierta
+Cambio de canal y lista de canales sin salir del reproductor
+Sigue viendo donde lo dejaste
+Mi lista con tus propias carpetas
+Descargas para ver sin conexión
+Copia de seguridad para cambiar de dispositivo
+Manejo con teclado
+Modo demo sin cuenta
+Sin telemetría, anuncios ni compras
+No incluye canales ni credenciales
 ```
 
 ### 5.2 English (United States)
 
 **Short description**
 ```text
-Streamore is a video player that connects to the Xtream server you configure. Browse live channels, movies and series with credentials stored only on your device. Try Demo Mode.
+Player for live channels, movies and series (IPTV) from your own Xtream server or M3U playlist. Programme guide, backup, no ads and no telemetry. No channels included. Try it without an account in Demo Mode.
 ```
 
 **Description**
 ```text
-Streamore is a general-purpose video player with an interface inspired by streaming platforms. Streamore does not provide, host or recommend any content: you connect your own Xtream-compatible server with your credentials.
+Streamore is a player for movies, series and live channels (IPTV) that uses the catalog of your own provider. It does not include, host or recommend any content: you connect your Xtream server or M3U playlist.
 
-After signing in you can browse live channels, movies and series, search titles, open details and resume playback where you left off.
+See what is on every channel, hour by hour, and ask for a reminder when a programme starts. Change channel without leaving the player, and resume movies and series where you left off. Keep what you want to watch in My list, with your own folders.
 
-Want to try it without credentials? Open Demo Mode: a fictional catalog with generated titles and artwork, where every item plays an open film from the Blender Foundation (Sintel, Elephants Dream and Tears of Steel).
+Changing devices? Export a copy of your progress, lists and favourites and restore it on the new one. The copy never contains your server or password.
 
-Your data stays on your device: the server URL, username and password are stored using Windows secure storage and are sent only to the server you chose. No telemetry, no ads, no in-app purchases and no account created by the developer.
+Want to try it first? Open Demo Mode: a fictional catalog where every video plays an open film from the Blender Foundation.
+
+Your sign-in details are stored only on your device, with Windows secure storage, and are sent only to the server you choose. No telemetry, ads or purchases. The interface is in Spanish.
 ```
 
 **Product features**
 ```text
-Netflix-style grid interface for your media library
-Connect your own Xtream-compatible server
-Live channels, movies and series in one place
-Demo Mode with no account or credentials required
-Credentials stored locally in Windows Credential Manager
-Watch progress saved on your device
-No telemetry, advertising or in-app purchases
-Built for Windows 10/11 (x64)
+Movies, series and live channels (IPTV) from your own provider
+Xtream server or M3U playlist
+Programme guide for every channel, hour by hour
+Programme reminders while the app is open
+Channel zapping and channel list inside the player
+Resume where you left off
+My list with your own folders
+Downloads to watch offline
+Backup to change devices
+Keyboard control
+Demo Mode with no account
+No telemetry, ads or purchases
+No channels or credentials included
 ```
 
-### 5.3 Notas de versión para `v0.7.3`
+### 5.3 Notas de versión
+
+Se reescriben en cada envío, con lo que cambia desde la última versión que está en la Store. Estas son las de la 0.13:
 
 **English (United States)**
 ```text
-Episode buttons now name the next/previous episode and auto-hide during playback. Continue watching is split between movies and series, and resuming a series keeps its details screen one step back. Unwatched episodes hide their still and synopsis to avoid spoilers. The My list layout and dark theme were polished. No telemetry.
+- New black look with a new logo.
+- Programme guide for every channel, with reminders.
+- Export a copy of your progress and lists and restore it on another device.
+- Change your account details without losing anything.
+- See more clearly what is selected, and move the rows with arrows.
 ```
 
 **Español (España)**
 ```text
-Los botones de episodios indican a qué episodio vas y se ocultan al reproducir. Continue watching está separado entre películas y series, y al reanudar una serie vuelves a su ficha. Los episodios no vistos ocultan imagen y sinopsis. Corregida la biblioteca «My list» y renovada la paleta oscura. Sin telemetría.
+- Nuevo aspecto en negro y nuevo logo.
+- Guía de todos los canales, con recordatorios.
+- Guarda una copia de tu progreso y tus listas, y recupérala en otro dispositivo.
+- Cambia los datos de tu cuenta sin perder nada.
+- Ves mejor qué está seleccionado y mueves las filas con flechas.
 ```
 
 ---
@@ -318,7 +336,7 @@ Los botones de episodios indican a qué episodio vas y se ocultan al reproducir.
 | Síntoma | Causa | Solución |
 |---|---|---|
 | *"La URL de privacidad no es una URL válida"* | Partner Center rechaza `raw.githubusercontent.com` (`text/plain`); además había un espacio delante. | Usar `https://github.com/glinbor-studio/streamore/blob/main/docs/PRIVACY.md` (`text/html`), sin espacios. |
-| Captura rechazada por tamaño | El test genera 1280 × 800. | Copia local del test con `Size(1366, 768)`. |
+| Captura rechazada por tamaño | Mide menos de 1366 × 768. | Usar las de `docs/screenshots/store/`. |
 | `flutter run -d windows` falla con *"An Application Control policy…"* | Smart App Control está `On`; el `.exe`/`setup.exe` sin firmar se bloquea. | **No desactivar SAC.** Seguir `docs/WINDOWS_QA.md`: VM desechable para el día a día y paquete firmado de Store para preproducción. |
 | Login 403 con el proveedor | El servidor bloqueaba el User-Agent `IPTVSmartersPlayer`. | User-Agent `okhttp/4.12.0` en `lib/shared/user_agent_client.dart` (PR #27). |
 | Campo de `runFullTrust` demasiado corto | El texto completo se cortaba en "configures". | Usar la versión corta del §4. |
@@ -332,7 +350,7 @@ Los botones de episodios indican a qué episodio vas y se ocultan al reproducir.
 2. Comprobar **Demo Mode**: catálogo ficticio y reproducción de un vídeo de Blender Foundation.
 3. Comprobar **login real** con el servidor del usuario (credenciales introducidas a mano; **no documentarlas aquí**).
 4. Comprobar reproducción de **un canal en vivo**. Películas/series pueden salir vacías si la licencia del proveedor tiene `portal_vod: no` / `portal_series: no`: no es un fallo de la app.
-5. `v0.7.3` incluye la barra de episodios con destino visible, `Continue watching` separado por tipo, antiespoilers locales y la paleta oscura; las capturas y notas ya reflejan esos cambios. Si se decide seguir con M3U: recuperar `stash@{0}`, revisarlo, actualizar `docs/PRIVACY.md` y `docs/CERTIFICATION_NOTES.md`, y crear PR aparte para `v0.7.4`. La actualización llega como automática porque la identidad del paquete no cambia.
+5. La actualización llega sola a quien ya la tenga, porque la identidad del paquete no cambia.
 
 ### Notas de git
 
