@@ -154,6 +154,19 @@ class ProgrammeRemindersNotifier
     await _alarms.sync(current);
   }
 
+  /// Takes over the reminders stored for the account [from], which is
+  /// this same one before its address changed.
+  Future<void> adopt(String from) async {
+    // Waits for the reload under the new key, so it cannot win later.
+    await future;
+    final adopted = [
+      for (final reminder in await _repo.load())
+        if (reminder.accountKey == from) reminder.ofAccount(_accountKey),
+    ];
+    if (adopted.isEmpty) return;
+    await _update((reminders) => [...reminders, ...adopted]);
+  }
+
   /// Removes every reminder and its alarm. Used by sign-out.
   Future<void> clear() async {
     await _alarms.sync(const []);

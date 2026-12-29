@@ -35,6 +35,14 @@ class FileCatalogSnapshots {
     });
   }
 
+  /// Deletes the saved lists of one account.
+  Future<void> remove(String accountKey) => _enqueue(() async {
+    final folder = Directory(
+      '${await _root()}${Platform.pathSeparator}$accountKey',
+    );
+    if (folder.existsSync()) await folder.delete(recursive: true);
+  });
+
   Future<String> _root() async =>
       '${(await _folder()).path}${Platform.pathSeparator}catalog';
 

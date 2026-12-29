@@ -205,6 +205,7 @@ class IconRail extends StatelessWidget {
     required this.onSelected,
     required this.onLogout,
     this.onUpdates,
+    this.onEditAccount,
     this.updatesPending = false,
     this.extended = false,
     super.key,
@@ -224,6 +225,9 @@ class IconRail extends StatelessWidget {
 
   /// Called when the updates entry is pressed, when there is one.
   final VoidCallback? onUpdates;
+
+  /// Called when the edit account entry is pressed, when there is one.
+  final VoidCallback? onEditAccount;
 
   /// Whether an update is waiting, shown as a dot on the entry.
   final bool updatesPending;
@@ -300,6 +304,15 @@ class IconRail extends StatelessWidget {
               extended: extended,
               badge: updatesPending,
               onTap: onUpdates!,
+            ),
+          if (onEditAccount != null)
+            _RailButton(
+              buttonKey: const Key('edit-account'),
+              label: 'Editar cuenta',
+              icon: Icons.manage_accounts_outlined,
+              selected: false,
+              extended: extended,
+              onTap: onEditAccount!,
             ),
           _RailButton(
             buttonKey: const Key('logout'),

@@ -4,9 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/continue_watching.dart';
+import 'package:streamora/app/edit_account.dart';
 import 'package:streamora/app/library_screen.dart';
 import 'package:streamora/app/library_widgets.dart';
 import 'package:streamora/app/session_cleanup.dart';
+import 'package:streamora/features/auth/domain/auth_session.dart';
+import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/presentation/live_screen.dart';
 import 'package:streamora/features/catalog/presentation/movies_screen.dart';
 import 'package:streamora/features/catalog/presentation/series_screen.dart';
@@ -62,6 +65,14 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     // the pending dot and the updates screen still carry it.
     if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
     await showUpdateNoticeDialog(context);
+  }
+
+  /// Opens the account form, or null when there is no account: the demo.
+  VoidCallback? _editAccount() {
+    final session = ref.watch(authControllerProvider).value;
+    return session == null || session is DemoSession
+        ? null
+        : () => unawaited(openEditAccount(context, session));
   }
 
   void _openUpdates() {
@@ -281,6 +292,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       ],
     );
 
+    final editAccount = _editAccount();
     if (isWide) {
       // Back is predictable with a remote: panels and dialogs above
       // this route close first, then back returns from the content
@@ -308,6 +320,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
                     onSelected: _select,
                     onLogout: () => unawaited(_confirmSignOut(context)),
                     onUpdates: _openUpdates,
+                    onEditAccount: editAccount,
                     updatesPending: updatesPending,
                   ),
                 ),
@@ -385,6 +398,16 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
                   title: const Text('Actualizaciones'),
                 ),
               ),
+              if (editAccount != null)
+                PopupMenuItem<void>(
+                  key: const Key('edit-account'),
+                  onTap: editAccount,
+                  child: const ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.manage_accounts_outlined),
+                    title: Text('Editar cuenta'),
+                  ),
+                ),
               PopupMenuItem<void>(
                 key: const Key('logout'),
                 onTap: () => unawaited(_confirmSignOut(context)),

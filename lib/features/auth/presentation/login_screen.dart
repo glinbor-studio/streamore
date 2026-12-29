@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/auth/domain/auth_failure.dart';
+import 'package:streamora/features/auth/domain/auth_session.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/directional_text_field.dart';
@@ -8,9 +9,17 @@ import 'package:streamora/shared/widgets/logo.dart';
 import 'package:streamora/shared/widgets/selector_tile.dart';
 
 /// Login form: Xtream or M3U playlist, with a Demo Mode button.
+///
+/// With [editing] it changes the details of that account instead.
 class LoginScreen extends ConsumerStatefulWidget {
   /// Creates the screen.
-  const new({super.key});
+  const new({this.editing, this.onEdited, super.key});
+
+  /// Account whose details are being changed, or null to sign in.
+  final AuthSession? editing;
+
+  /// Called once the new details have been accepted and stored.
+  final Future<void> Function()? onEdited;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -41,6 +50,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.initState();
     final rejection = ref.read(authControllerProvider.notifier).rejection;
     if (rejection != null) _error = _message(rejection);
+    switch (widget.editing) {
+      case XtreamSession(:final credentials):
+        _server.text = credentials.server;
+        _username.text = credentials.username;
+        _password.text = credentials.password;
+      case M3uSession(:final source):
+        _m3u = true;
+        _playlistUrl.text = source.playlistUrl;
+        _epgUrl.text = source.epgUrl ?? '';
+      case DemoSession() || null:
+    }
   }
 
   @override
@@ -75,6 +95,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             username: _username.text,
             password: _password.text,
           );
+    if (failure == null) await widget.onEdited?.call();
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -108,7 +129,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final editing = widget.editing != null;
     return Scaffold(
+      appBar: editing ? AppBar(title: const Text('Editar cuenta')) : null,
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -120,56 +143,67 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: StreamoraLogo(size: 64)),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Streamore',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Todas tus emisiones, en un solo lugar.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.textMuted),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SelectorTile(
-                          autofocus: true,
-                          key: const Key('source-xtream'),
-                          label: 'Xtream',
-                          icon: Icons.dns_outlined,
-                          selected: !_m3u,
-                          onTap: _busy
-                              ? () {}
-                              : () => setState(() {
-                                  _m3u = false;
-                                  _error = null;
-                                }),
+                  if (editing)
+                    const Text(
+                      'Úsalo si tu proveedor ha cambiado de dirección o te ha '
+                      'dado otros datos de acceso. Tu progreso, Mi lista y '
+                      'tus favoritos se conservan.\n\n'
+                      'Si es otro proveedor, cierra sesión y entra de nuevo: '
+                      'sus títulos no coincidirían con los guardados.',
+                      style: TextStyle(color: AppColors.textMuted),
+                    )
+                  else ...[
+                    const Center(child: StreamoraLogo(size: 64)),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Streamore',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Todas tus emisiones, en un solo lugar.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.textMuted),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SelectorTile(
+                            autofocus: true,
+                            key: const Key('source-xtream'),
+                            label: 'Xtream',
+                            icon: Icons.dns_outlined,
+                            selected: !_m3u,
+                            onTap: _busy
+                                ? () {}
+                                : () => setState(() {
+                                    _m3u = false;
+                                    _error = null;
+                                  }),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: SelectorTile(
-                          key: const Key('source-m3u'),
-                          label: 'Lista M3U',
-                          icon: Icons.playlist_play_outlined,
-                          selected: _m3u,
-                          onTap: _busy
-                              ? () {}
-                              : () => setState(() {
-                                  _m3u = true;
-                                  _error = null;
-                                }),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: SelectorTile(
+                            key: const Key('source-m3u'),
+                            label: 'Lista M3U',
+                            icon: Icons.playlist_play_outlined,
+                            selected: _m3u,
+                            onTap: _busy
+                                ? () {}
+                                : () => setState(() {
+                                    _m3u = true;
+                                    _error = null;
+                                  }),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
+                      ],
+                    ),
+                  ],
+                  SizedBox(height: editing ? 28 : 16),
                   if (_m3u) ...[
                     TextFormField(
                       key: const Key('playlist-url'),
@@ -250,23 +284,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const SizedBox(height: 24),
                   FilledButton(
                     key: const Key('login'),
+                    // A focused field would open the keyboard of a television.
+                    autofocus: editing,
                     onPressed: _busy ? null : _submit,
                     child: _busy
                         ? const SizedBox.square(
                             dimension: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Iniciar sesión'),
+                        : Text(editing ? 'Guardar' : 'Iniciar sesión'),
                   ),
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    clipBehavior: Clip.none,
-                    key: const Key('demo'),
-                    onPressed: _busy
-                        ? null
-                        : ref.read(authControllerProvider.notifier).startDemo,
-                    child: const Text('Modo demo'),
-                  ),
+                  if (!editing) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      clipBehavior: Clip.none,
+                      key: const Key('demo'),
+                      onPressed: _busy
+                          ? null
+                          : ref.read(authControllerProvider.notifier).startDemo,
+                      child: const Text('Modo demo'),
+                    ),
+                  ],
                 ],
               ),
             ),
