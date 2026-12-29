@@ -52,14 +52,14 @@ void main() {
       await tester.pumpWidget(_app());
       await tester.pump();
 
-      // The autofocused filled button would show the blue ring here.
+      // The autofocused filled button would show the ring here.
       expect(_filledSide(tester), isNull);
       expect(_cardRing(tester), isNull);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pumpAndSettle();
 
-      expect(_filledSide(tester)?.color, AppColors.accent);
+      expect(_filledSide(tester)?.color, AppColors.text);
     });
 
     testWidgets('a tap hides the ring again', (tester) async {
@@ -83,7 +83,7 @@ void main() {
       await tester.pumpWidget(_app(televisionLoader: () async => true));
       await tester.pumpAndSettle();
 
-      expect(_filledSide(tester)?.color, AppColors.accent);
+      expect(_filledSide(tester)?.color, AppColors.text);
     });
   });
 }

@@ -353,7 +353,7 @@ const downloadsFolderId = 'downloads';
 /// folder for the rest.
 IconData libraryFolderIcon(String folderId) => switch (folderId) {
   LibraryFolder.movies => Icons.movie_outlined,
-  LibraryFolder.series => Icons.tv_outlined,
+  LibraryFolder.series => AppIcons.series,
   downloadsFolderId => Icons.download_outlined,
   _ => Icons.folder_outlined,
 };

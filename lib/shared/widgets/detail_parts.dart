@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/layout.dart';
 
 /// Back arrow of a detail page, drawn on a scrim so it stays readable over a
 /// bright backdrop, with a 48 px touch target.
@@ -24,6 +25,29 @@ class DetailBackButton extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Name of the movie or series on its detail page, the largest text there.
+class DetailTitle extends StatelessWidget {
+  /// Creates the title.
+  const new(this.title, {super.key});
+
+  /// Text shown.
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    final isWide = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
+    return Text(
+      title,
+      style: (isWide ? theme.displayMedium : theme.headlineLarge)?.copyWith(
+        fontWeight: FontWeight.w800,
+        height: 1.1,
+        letterSpacing: -0.5,
+      ),
+    );
+  }
 }
 
 /// Keeps running text at a readable line length on wide windows.

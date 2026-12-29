@@ -38,6 +38,36 @@ abstract final class AppColors {
 
   /// Gold used only for the favourite star.
   static const favorite = Color(0xFFFFC94D);
+
+  /// Light around the element with the remote focus.
+  static const focusGlow = Color(0xB33DAEFF);
+
+  /// Gradients of the artwork generated for titles and channels without an
+  /// image. Muted, so real artwork still stands out, and with neighbours far
+  /// apart in hue, so consecutive channels look different.
+  static const artwork = <(Color, Color)>[
+    (Color(0xFF35669E), Color(0xFF1F275D)),
+    (Color(0xFF975032), Color(0xFF382A13)),
+    (Color(0xFF2A6D6B), Color(0xFF16303A)),
+    (Color(0xFF794FA9), Color(0xFF3F2146)),
+    (Color(0xFF5A6A2D), Color(0xFF203115)),
+    (Color(0xFFA24265), Color(0xFF4B1F20)),
+    (Color(0xFF576478), Color(0xFF2A2B3A)),
+    (Color(0xFF7D5E2A), Color(0xFF2F2E10)),
+    (Color(0xFF545AB6), Color(0xFF312454)),
+    (Color(0xFF326F4C), Color(0xFF16312B)),
+    (Color(0xFF8F4A8B), Color(0xFF422235)),
+    (Color(0xFF2B6B82), Color(0xFF192D4B)),
+  ];
+}
+
+/// Icons used in more than one place.
+abstract final class AppIcons {
+  /// Series, idle. A stack of videos: a screen looks like live television.
+  static const IconData series = Icons.video_library_outlined;
+
+  /// Series, selected.
+  static const IconData seriesSelected = Icons.video_library;
 }
 
 /// Corner radii, from the smallest element to the largest.
@@ -52,15 +82,152 @@ abstract final class AppRadii {
   static const large = 14.0;
 }
 
+/// Look of the element with the keyboard or remote focus: a light ring, a
+/// dark line inside it so it also shows on bright artwork and on the white
+/// fill, and a blue glow outside.
+abstract final class AppFocus {
+  /// Width of the ring.
+  static const ringWidth = 3.0;
+
+  /// Width of the dark line inside the ring.
+  static const gapWidth = 2.0;
+
+  /// How far the glow reaches; whatever clips a card must leave this room.
+  static const glowReach = 16.0;
+}
+
+/// Paints the glow outside a rounded rectangle and, with [gap], the dark line
+/// that goes inside its ring.
+class FocusGlowPainter extends CustomPainter {
+  /// Creates the painter for corners of [borderRadius].
+  const new({required this.borderRadius, this.gap = false, this.spread = 0});
+
+  /// Corner radius of the focused element.
+  final double borderRadius;
+
+  /// Whether to paint the dark line.
+  final bool gap;
+
+  /// How far outside the element its ring ends.
+  final double spread;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shape = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(borderRadius),
+    ).inflate(spread);
+    // Cut out by hand: the outer blur style paints the inside of large
+    // shapes on some renderers.
+    canvas
+      ..save()
+      ..clipPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(shape.outerRect.inflate(AppFocus.glowReach * 2))
+          ..addRRect(shape),
+      )
+      ..drawRRect(
+        shape,
+        Paint()
+          ..color = AppColors.focusGlow
+          ..maskFilter = const MaskFilter.blur(
+            BlurStyle.normal,
+            AppFocus.glowReach / 2,
+          ),
+      )
+      ..restore();
+    if (!gap) return;
+    canvas.drawRRect(
+      shape.deflate(AppFocus.ringWidth + AppFocus.gapWidth / 2),
+      Paint()
+        ..color = AppColors.background
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = AppFocus.gapWidth,
+    );
+  }
+
+  @override
+  bool shouldRepaint(FocusGlowPainter oldDelegate) =>
+      borderRadius != oldDelegate.borderRadius ||
+      gap != oldDelegate.gap ||
+      spread != oldDelegate.spread;
+}
+
+/// Shape of what has the white fill. A side aligned outside is drawn as the
+/// focus ring, set apart by a dark line: touching the fill it would not show.
+class _FillShape extends RoundedRectangleBorder {
+  const new({super.side, super.borderRadius});
+
+  @override
+  _FillShape copyWith({BorderSide? side, BorderRadiusGeometry? borderRadius}) =>
+      _FillShape(
+        side: side ?? this.side,
+        borderRadius: borderRadius ?? this.borderRadius,
+      );
+
+  // The default ones turn it into a plain rounded rectangle.
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) =>
+      a is _FillShape ? (t < 0.5 ? a : this) : super.lerpFrom(a, t);
+
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) =>
+      b is _FillShape ? (t < 0.5 ? this : b) : super.lerpTo(b, t);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    if (side.strokeAlign != BorderSide.strokeAlignOutside) {
+      super.paint(canvas, rect, textDirection: textDirection);
+      return;
+    }
+    final fill = borderRadius.resolve(textDirection).toRRect(rect);
+    Paint line(Color color, double width) => Paint()
+      ..style = PaintingStyle.stroke
+      ..color = color
+      ..strokeWidth = width;
+    canvas
+      ..drawRRect(
+        fill.inflate(AppFocus.gapWidth / 2),
+        line(AppColors.background, AppFocus.gapWidth),
+      )
+      ..drawRRect(
+        fill.inflate(AppFocus.gapWidth + side.width / 2),
+        line(side.color, side.width),
+      );
+  }
+}
+
 /// Builds the app [ThemeData].
 abstract final class AppTheme {
   /// Ring shown on a focused button or chip.
-  static const _ring = BorderSide(color: AppColors.text, width: 2);
+  static const _ring = BorderSide(
+    color: AppColors.text,
+    width: AppFocus.ringWidth,
+  );
 
-  /// Ring of the filled button, where a white one would disappear.
-  static const _fillRing = BorderSide(color: AppColors.accent, width: 2);
+  /// Ring of whatever has the white fill, drawn apart by [_FillShape].
+  static const _fillRing = BorderSide(
+    color: AppColors.text,
+    width: AppFocus.ringWidth,
+    strokeAlign: BorderSide.strokeAlignOutside,
+  );
+
+  /// Glow of a focused button. The builder is always set: adding or removing
+  /// it would rebuild the button and lose its focus.
+  static ButtonLayerBuilder _glow({required bool visible, double spread = 0}) =>
+      (context, states, child) => CustomPaint(
+        painter: visible && states.contains(WidgetState.focused)
+            ? FocusGlowPainter(borderRadius: AppRadii.medium, spread: spread)
+            : null,
+        child: child,
+      );
 
   static final OutlinedBorder _shape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(AppRadii.medium),
+  );
+
+  static final OutlinedBorder _fillShape = _FillShape(
     borderRadius: BorderRadius.circular(AppRadii.medium),
   );
 
@@ -104,11 +271,15 @@ abstract final class AppTheme {
               backgroundColor: AppColors.fill,
               foregroundColor: AppColors.onFill,
               minimumSize: const Size(48, 48),
-              shape: _shape,
+              shape: _fillShape,
               textStyle: base.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
             ).copyWith(
+              backgroundBuilder: _glow(
+                visible: focusRingVisible,
+                spread: AppFocus.gapWidth + AppFocus.ringWidth,
+              ),
               side: WidgetStateProperty.resolveWith(
                 (states) =>
                     focusRingVisible && states.contains(WidgetState.focused)
@@ -127,6 +298,7 @@ abstract final class AppTheme {
                 fontWeight: FontWeight.w600,
               ),
             ).copyWith(
+              backgroundBuilder: _glow(visible: focusRingVisible),
               side: WidgetStateProperty.resolveWith(
                 (states) =>
                     focusRingVisible && states.contains(WidgetState.focused)
@@ -145,6 +317,7 @@ abstract final class AppTheme {
                 fontWeight: FontWeight.w600,
               ),
             ).copyWith(
+              backgroundBuilder: _glow(visible: focusRingVisible),
               side: WidgetStateProperty.resolveWith(
                 (states) =>
                     focusRingVisible && states.contains(WidgetState.focused)
@@ -155,6 +328,7 @@ abstract final class AppTheme {
       ),
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
+          backgroundBuilder: _glow(visible: focusRingVisible),
           shape: WidgetStatePropertyAll(_shape),
           side: WidgetStateProperty.resolveWith(
             (states) => focusRingVisible && states.contains(WidgetState.focused)
@@ -174,7 +348,7 @@ abstract final class AppTheme {
         ),
         side: WidgetStateBorderSide.resolveWith(
           (states) => focusRingVisible && states.contains(WidgetState.focused)
-              ? _ring
+              ? (states.contains(WidgetState.selected) ? _fillRing : _ring)
               : BorderSide(
                   color: states.contains(WidgetState.selected)
                       ? AppColors.fill
@@ -182,7 +356,7 @@ abstract final class AppTheme {
                   width: states.contains(WidgetState.selected) ? 1.5 : 1,
                 ),
         ),
-        shape: _shape,
+        shape: _fillShape,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -193,7 +367,9 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.medium),
-          borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
+          borderSide: focusRingVisible
+              ? _ring
+              : const BorderSide(color: AppColors.accent, width: 1.5),
         ),
       ),
       cardTheme: CardThemeData(

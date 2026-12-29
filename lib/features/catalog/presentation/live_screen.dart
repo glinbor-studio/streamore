@@ -21,6 +21,7 @@ import 'package:streamora/features/catalog/presentation/playback_targets.dart';
 import 'package:streamora/features/catalog/presentation/programme_reminders.dart';
 import 'package:streamora/features/catalog/presentation/programme_reminders_sheet.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/card_row.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/glass_header.dart';
 import 'package:streamora/shared/widgets/layout.dart';
@@ -655,9 +656,7 @@ class _ChannelRow extends StatelessWidget {
             const SizedBox(height: 12),
             SizedBox(
               height: width / 1.25,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: CardRow(
                 itemCount: groups.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
                 itemBuilder: (_, i) =>

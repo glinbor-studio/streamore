@@ -116,7 +116,7 @@ class _Generated extends StatelessWidget {
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: loading ? AppColors.textMuted : Colors.white,
+                  color: loading ? AppColors.textMuted : AppColors.text,
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
                   height: 1.15,
@@ -130,9 +130,7 @@ class _Generated extends StatelessWidget {
       7,
       (h, c) => (h * 31 + c) & 0xFFFFFF,
     );
-    final hue = 195 + (hash % 70).toDouble();
-    final top = HSLColor.fromAHSL(1, hue, 0.55, 0.32).toColor();
-    final bottom = HSLColor.fromAHSL(1, (hue + 30) % 360, 0.6, 0.12).toColor();
+    final (top, bottom) = AppColors.artwork[hash % AppColors.artwork.length];
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(

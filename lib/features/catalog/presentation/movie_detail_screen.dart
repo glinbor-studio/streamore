@@ -82,11 +82,7 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  cleanTitle(movie.title),
-                  style: Theme.of(context).textTheme.headlineMedium
-                      ?.copyWith(fontWeight: FontWeight.w900),
-                ),
+                DetailTitle(cleanTitle(movie.title)),
                 const SizedBox(height: 6),
                 Text(meta, style: const TextStyle(color: AppColors.textMuted)),
                 if (genres.isNotEmpty) ...[

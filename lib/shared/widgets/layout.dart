@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
+import 'package:streamora/shared/widgets/card_row.dart';
 
 /// Space kept at the end of scrollables so the floating bar never hides
 /// the last row.
@@ -137,9 +138,7 @@ class SectionRow extends StatelessWidget {
         ),
         SizedBox(
           height: height,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: CardRow(
             itemCount: itemCount,
             scrollCacheExtent: const ScrollCacheExtent.pixels(600),
             separatorBuilder: (_, _) => const SizedBox(width: 12),

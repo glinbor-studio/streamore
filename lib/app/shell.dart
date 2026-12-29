@@ -233,8 +233,8 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     NavItem(
       id: 'series',
       label: 'Series',
-      icon: Icons.tv_outlined,
-      selectedIcon: Icons.tv,
+      icon: AppIcons.series,
+      selectedIcon: AppIcons.seriesSelected,
     ),
     NavItem(
       id: 'library',
