@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:streamora/features/auth/data/phone_sign_in_server.dart';
 import 'package:streamora/features/auth/data/secure_credential_store.dart';
 import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/domain/auth_failure.dart';
@@ -8,12 +9,22 @@ import 'package:streamora/features/auth/domain/auth_repository.dart';
 import 'package:streamora/features/auth/domain/auth_session.dart';
 import 'package:streamora/features/auth/domain/credentials.dart';
 import 'package:streamora/features/auth/domain/m3u_source.dart';
+import 'package:streamora/features/auth/domain/phone_sign_in.dart';
 import 'package:streamora/features/auth/domain/url_normalizer.dart';
 import 'package:streamora/shared/perf/perf_metrics.dart';
 
 /// The [AuthRepository] used by the app. Override in tests.
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => const XtreamAuthRepository(store: SecureCredentialStore()),
+);
+
+/// Whether the app runs on a television, where typing is slow and the
+/// account can be typed in the phone instead.
+final televisionProvider = FutureProvider<bool>((ref) => false);
+
+/// Opens the page to type the account in the phone. Override in tests.
+final phoneSignInStarterProvider = Provider<PhoneSignInStarter>(
+  (ref) => startPhoneSignIn,
 );
 
 /// Holds the current [AuthSession] (null when logged out).

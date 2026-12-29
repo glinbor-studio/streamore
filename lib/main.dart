@@ -6,7 +6,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:streamora/app/composition.dart';
 import 'package:streamora/app/escape_back.dart';
 import 'package:streamora/app/router.dart';
-import 'package:streamora/features/player/presentation/picture_in_picture.dart';
+import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/shared/perf/perf_metrics.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/focus_visibility.dart';
@@ -45,7 +45,7 @@ class StreamoraApp extends ConsumerWidget {
     // The focus ring only shows for arrows, Tab or the television
     // remote; on a television it shows from the start.
     return FocusVisibility(
-      televisionLoader: const PictureInPictureChannel().isTelevision,
+      televisionLoader: () => ref.read(televisionProvider.future),
       builder: (context, ringVisible) => MaterialApp.router(
         title: 'Streamore',
         debugShowCheckedModeBanner: false,

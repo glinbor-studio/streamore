@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:streamora/features/auth/domain/auth_failure.dart';
 import 'package:streamora/features/auth/domain/auth_session.dart';
+import 'package:streamora/features/auth/presentation/auth_failure_message.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
+import 'package:streamora/features/auth/presentation/phone_sign_in_screen.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/directional_text_field.dart';
 import 'package:streamora/shared/widgets/logo.dart';
@@ -49,7 +50,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void initState() {
     super.initState();
     final rejection = ref.read(authControllerProvider.notifier).rejection;
-    if (rejection != null) _error = _message(rejection);
+    if (rejection != null) _error = authFailureMessage(rejection);
     switch (widget.editing) {
       case XtreamSession(:final credentials):
         _server.text = credentials.server;
@@ -99,30 +100,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _error = failure == null ? null : _message(failure.type);
+      _error = failure == null ? null : authFailureMessage(failure.type);
     });
   }
 
-  static String _message(AuthFailureType type) => switch (type) {
-    AuthFailureType.invalidUrl => 'La dirección del servidor no es válida.',
-    AuthFailureType.network =>
-      'No se pudo conectar con el servidor. '
-          'Comprueba tu conexión e inténtalo de nuevo.',
-    AuthFailureType.unauthorized => 'Usuario o contraseña incorrectos.',
-    AuthFailureType.expiredAccount =>
-      'Esta cuenta ha caducado o está desactivada.',
-    AuthFailureType.serverError =>
-      'El proveedor devolvió un error. Inténtalo más tarde.',
-    AuthFailureType.blockedNetwork =>
-      'Este proveedor está bloqueado desde tu red actual.',
-    AuthFailureType.invalidPlaylist =>
-      'Esa dirección no devuelve una lista M3U válida.',
-    AuthFailureType.emptyPlaylist =>
-      'La lista no contiene canales ni películas reproducibles.',
-    AuthFailureType.playlistTooLarge =>
-      'La lista es demasiado grande para cargarla.',
-    AuthFailureType.unknown => 'Se produjo un error. Inténtalo de nuevo.',
-  };
+  Future<void> _usePhone() async {
+    final accepted = await Navigator.of(context).push(
+      MaterialPageRoute<bool>(
+        builder: (_) =>
+            PhoneSignInScreen(m3u: widget.editing == null ? null : _m3u),
+      ),
+    );
+    if (accepted ?? false) await widget.onEdited?.call();
+  }
 
   static String? _required(String? value) =>
       (value == null || value.trim().isEmpty) ? 'Obligatorio' : null;
@@ -130,6 +120,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final editing = widget.editing != null;
+    final television = ref.watch(televisionProvider).value ?? false;
+    final usePhone = [
+      const SizedBox(height: 20),
+      FilledButton.icon(
+        key: const Key('phone-sign-in'),
+        autofocus: !editing,
+        onPressed: _busy ? null : _usePhone,
+        icon: const Icon(Icons.qr_code_2),
+        label: const Text('Usar el móvil'),
+      ),
+    ];
     return Scaffold(
       appBar: editing ? AppBar(title: const Text('Editar cuenta')) : null,
       body: Center(
@@ -167,12 +168,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AppColors.textMuted),
                     ),
+                    if (television) ...usePhone,
                     const SizedBox(height: 20),
                     Row(
                       children: [
                         Expanded(
                           child: SelectorTile(
-                            autofocus: true,
+                            autofocus: !television,
                             key: const Key('source-xtream'),
                             label: 'Xtream',
                             icon: Icons.dns_outlined,
@@ -203,6 +205,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ],
                     ),
                   ],
+                  if (editing && television) ...usePhone,
                   SizedBox(height: editing ? 28 : 16),
                   if (_m3u) ...[
                     TextFormField(
