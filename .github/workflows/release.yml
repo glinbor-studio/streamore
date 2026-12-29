@@ -102,6 +102,11 @@ jobs:
               exit 1
             fi
           done
+          abis=$(unzip -Z1 streamore-android.apk 'lib/*' | cut -d/ -f2 | sort -u | xargs)
+          if [ "$abis" != "arm64-v8a armeabi-v7a" ]; then
+            echo "::error::The APK must only have arm64-v8a and armeabi-v7a libraries, found: $abis"
+            exit 1
+          fi
           ls -l streamore-android.apk
       - name: Verify the signing certificate
         run: |
