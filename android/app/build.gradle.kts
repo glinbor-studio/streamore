@@ -37,6 +37,13 @@ android {
         versionName = flutter.versionName
     }
 
+    // Flutter only filters its own libraries: plugins (libmpv) still add x86_64
+    // ones, and an Intel device would install an app that cannot start.
+    val targetPlatforms = (findProperty("target-platform") as String?)?.split(",")
+    if (targetPlatforms != null && "android-x64" !in targetPlatforms) {
+        packaging.jniLibs.excludes += "**/x86_64/**"
+    }
+
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
             create("release") {
