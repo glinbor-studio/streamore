@@ -7,12 +7,14 @@ typedef VideoFitReader = Future<String?> Function();
 /// Writes the stored value.
 typedef VideoFitWriter = Future<void> Function(String value);
 
-const _prefsKey = 'video_fit_v1';
+/// Preferences key of the stored blob.
+const videoFitPrefsKey = 'video_fit_v1';
 
-Future<String?> _readFit() => SharedPreferencesAsync().getString(_prefsKey);
+Future<String?> _readFit() =>
+    SharedPreferencesAsync().getString(videoFitPrefsKey);
 
 Future<void> _writeFit(String value) =>
-    SharedPreferencesAsync().setString(_prefsKey, value);
+    SharedPreferencesAsync().setString(videoFitPrefsKey, value);
 
 /// Stores the user's preferred video fit in local app preferences.
 ///
@@ -20,11 +22,9 @@ Future<void> _writeFit(String value) =>
 /// fill the screen by default.
 class PrefsVideoFitRepository {
   /// Creates the repository with injectable reader and writer for tests.
-  new({
-    VideoFitReader reader = _readFit,
-    VideoFitWriter writer = _writeFit,
-  }) : _read = reader,
-       _write = writer;
+  new({VideoFitReader reader = _readFit, VideoFitWriter writer = _writeFit})
+    : _read = reader,
+      _write = writer;
 
   final VideoFitReader _read;
   final VideoFitWriter _write;

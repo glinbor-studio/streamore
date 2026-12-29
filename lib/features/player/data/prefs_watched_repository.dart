@@ -9,13 +9,17 @@ typedef WatchedBlobReader = Future<String?> Function();
 /// Writes the JSON blob.
 typedef WatchedBlobWriter = Future<void> Function(String value);
 
-const _prefsKey = 'watched_items';
-const _maxEntries = 5000;
+/// Preferences key of the stored blob.
+const watchedPrefsKey = 'watched_items';
 
-Future<String?> _readPrefs() => SharedPreferencesAsync().getString(_prefsKey);
+/// How many watched markers are kept.
+const maxWatchedEntries = 5000;
+
+Future<String?> _readPrefs() =>
+    SharedPreferencesAsync().getString(watchedPrefsKey);
 
 Future<void> _writePrefs(String value) =>
-    SharedPreferencesAsync().setString(_prefsKey, value);
+    SharedPreferencesAsync().setString(watchedPrefsKey, value);
 
 /// [WatchedRepository] storing one JSON list in shared preferences.
 ///
@@ -37,9 +41,7 @@ class PrefsWatchedRepository implements WatchedRepository {
     final raw = await _read();
     if (raw == null || raw.isEmpty) return <String>{};
     try {
-      return (jsonDecode(raw) as List<dynamic>)
-          .whereType<String>()
-          .toSet();
+      return (jsonDecode(raw) as List<dynamic>).whereType<String>().toSet();
     } on Object {
       // Corrupted data must never break the app.
       return <String>{};
@@ -57,7 +59,7 @@ class PrefsWatchedRepository implements WatchedRepository {
     } else {
       keys.remove(key);
     }
-    await _persist(keys.take(_maxEntries).toSet());
+    await _persist(keys.take(maxWatchedEntries).toSet());
   }
 
   @override

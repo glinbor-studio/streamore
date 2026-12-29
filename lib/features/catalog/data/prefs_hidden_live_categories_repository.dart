@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
 
-const _prefsKey = 'hidden_live_categories_v1';
+/// Preferences key of the stored blob.
+const hiddenLiveCategoriesPrefsKey = 'hidden_live_categories_v1';
 
-Future<String?> _readPrefs() => SharedPreferencesAsync().getString(_prefsKey);
+Future<String?> _readPrefs() =>
+    SharedPreferencesAsync().getString(hiddenLiveCategoriesPrefsKey);
 
 Future<void> _writePrefs(String value) =>
-    SharedPreferencesAsync().setString(_prefsKey, value);
+    SharedPreferencesAsync().setString(hiddenLiveCategoriesPrefsKey, value);
 
 /// [HiddenLiveCategoriesRepository] backed by shared preferences as
 /// one JSON blob mapping account key to hidden category ids.
