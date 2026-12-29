@@ -112,6 +112,9 @@ void main() {
         await tester.tap(menu);
         await tester.pumpAndSettle();
       }
+      // The rail scrolls on a window this short.
+      await tester.ensureVisible(find.byKey(const Key('logout')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('logout')));
       await tester.pumpAndSettle();
     }

@@ -19,6 +19,7 @@ import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/player/data/prefs_watched_repository.dart';
 import 'package:streamora/main.dart';
+import 'package:streamora/shared/widgets/nav.dart';
 
 import '../features/auth/fakes.dart';
 
@@ -219,6 +220,31 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(watched(), ['movie:1', 'movie:2']);
+  });
+
+  testWidgets('sign out is reached with a remote on a short TV screen', (
+    tester,
+  ) async {
+    // Android TV at 1080p reports 960x540.
+    await pumpApp(tester, size: const Size(960, 540));
+    final logout = find.byKey(const Key('logout'));
+    bool focused() =>
+        FocusManager.instance.primaryFocus!.context!
+            .findAncestorWidgetOfExactType<IconRail>() !=
+        null;
+    for (var i = 0; i < 6 && !focused(); i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+    }
+    expect(focused(), isTrue);
+    for (var i = 0; i < 10; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+    }
+    expect(logout.hitTestable(), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('¿Cerrar sesión?'), findsOneWidget);
   });
 
   testWidgets('Demo Mode has no copy to make', (tester) async {
