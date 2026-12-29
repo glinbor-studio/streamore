@@ -125,11 +125,13 @@ class UpdateNoticeDialog extends StatelessWidget {
       ),
       actions: [
         TextButton(
+          clipBehavior: Clip.none,
           key: const Key('update-dismiss'),
           onPressed: state.downloading ? null : onDismiss,
           child: const Text('No'),
         ),
         TextButton(
+          clipBehavior: Clip.none,
           key: const Key('update-later'),
           onPressed: state.downloading ? null : onLater,
           child: const Text('Más tarde'),

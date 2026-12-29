@@ -427,6 +427,7 @@ class _EpisodeCardState extends State<EpisodeCard> {
                                       child: Align(
                                         alignment: Alignment.centerLeft,
                                         child: TextButton(
+                                          clipBehavior: Clip.none,
                                           key: Key('episode-reveal-$number'),
                                           onPressed: () => setState(
                                             () => _revealed = !_revealed,

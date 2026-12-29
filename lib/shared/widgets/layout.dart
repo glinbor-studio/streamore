@@ -370,6 +370,7 @@ class HeroBanner extends StatelessWidget {
                         label: const Text('Reproducir'),
                       ),
                       OutlinedButton.icon(
+                        clipBehavior: Clip.none,
                         onPressed: onInfo,
                         icon: const Icon(Icons.info_outline),
                         label: const Text('Más información'),
@@ -469,7 +470,11 @@ class EmptyView extends StatelessWidget {
                 spacing: 12,
                 runSpacing: 8,
                 children: [
-                  OutlinedButton(onPressed: onAction, child: Text(label)),
+                  OutlinedButton(
+                    clipBehavior: Clip.none,
+                    onPressed: onAction,
+                    child: Text(label),
+                  ),
                   ...actions,
                 ],
               ),

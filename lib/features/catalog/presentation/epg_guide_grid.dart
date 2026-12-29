@@ -372,6 +372,7 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
   }) {
     Widget jump(String key, String label, DateTime start) {
       final button = OutlinedButton(
+        clipBehavior: Clip.none,
         key: Key(key),
         onPressed: () => _jumpTo(start, pxPerMinute),
         style: OutlinedButton.styleFrom(
@@ -399,6 +400,7 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
         Tooltip(
           message: 'Recordatorios',
           child: OutlinedButton.icon(
+            clipBehavior: Clip.none,
             key: const Key('epg-reminders'),
             onPressed: widget.onShowReminders,
             style: OutlinedButton.styleFrom(
@@ -929,6 +931,7 @@ class _ProgrammeDetail extends StatelessWidget {
           if (reminded case final reminded?) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
+              clipBehavior: Clip.none,
               key: const Key('epg-detail-reminder'),
               onPressed: () =>
                   Navigator.of(context).pop(EpgDetailAction.toggleReminder),

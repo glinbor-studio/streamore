@@ -103,6 +103,7 @@ class LibraryToggleButton extends ConsumerWidget {
     );
     if (state != null && folders.length == 1) {
       return OutlinedButton.icon(
+        clipBehavior: Clip.none,
         key: Key('library-toggle-$kind-$id'),
         icon: icon,
         label: label,
@@ -151,7 +152,12 @@ class LibraryToggleButton extends ConsumerWidget {
           ),
       ],
       child: IgnorePointer(
-        child: OutlinedButton.icon(icon: icon, label: label, onPressed: () {}),
+        child: OutlinedButton.icon(
+          clipBehavior: Clip.none,
+          icon: icon,
+          label: label,
+          onPressed: () {},
+        ),
       ),
     );
   }

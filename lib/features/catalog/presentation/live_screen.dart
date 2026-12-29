@@ -571,10 +571,12 @@ Future<void> _explainExactAlarms(
       ),
       actions: [
         TextButton(
+          clipBehavior: Clip.none,
           onPressed: () => Navigator.of(context).pop(false),
           child: const Text('Ahora no'),
         ),
         TextButton(
+          clipBehavior: Clip.none,
           key: const Key('exact-alarms-settings'),
           onPressed: () => Navigator.of(context).pop(true),
           child: const Text('Abrir ajustes'),

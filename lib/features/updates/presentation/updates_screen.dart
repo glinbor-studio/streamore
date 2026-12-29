@@ -124,6 +124,7 @@ class UpdatesScreen extends ConsumerWidget {
               if (state.buildInfo.canCheck) ...[
                 const SizedBox(height: 12),
                 OutlinedButton(
+                  clipBehavior: Clip.none,
                   key: const Key('updates-check'),
                   onPressed: state.checking || state.downloading
                       ? null
