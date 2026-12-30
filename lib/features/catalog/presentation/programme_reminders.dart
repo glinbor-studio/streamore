@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:streamora/features/catalog/data/android_reminder_alarms.dart';
 import 'package:streamora/features/catalog/data/prefs_programme_reminder_repository.dart';
@@ -48,7 +49,7 @@ class ProgrammeRemindersNotifier
   Future<List<ProgrammeReminder>> build() async {
     _accountKey = ref.watch(hiddenLiveCategoriesAccountKeyProvider);
     final repo = ref.watch(programmeReminderRepositoryProvider);
-    final now = DateTime.now();
+    final now = clock.now();
     try {
       return [
         for (final reminder in await repo.load())
@@ -72,7 +73,7 @@ class ProgrammeRemindersNotifier
       channelTitle: cleanTitle(channel.title),
       epgChannelId: programme.channelId,
       programme: programme,
-      now: DateTime.now(),
+      now: clock.now(),
     );
     await _update(
       (reminders) => [
@@ -105,7 +106,7 @@ class ProgrammeRemindersNotifier
   Future<void> followSchedule(EpgGuide guide) async {
     final current = state.value ?? await future;
     if (current.isEmpty || guide.isEmpty) return;
-    final next = followGuide(current, guide, DateTime.now());
+    final next = followGuide(current, guide, clock.now());
     final before = [for (final reminder in current) reminder.id];
     final after = [for (final reminder in next) reminder.id];
     if (before.join('\n') != after.join('\n')) await _update((_) => next);
@@ -149,7 +150,7 @@ class ProgrammeRemindersNotifier
   /// Due ones are left alone: [takeDue] decides about them.
   Future<void> resync() async {
     final current = state.value ?? await future;
-    final now = DateTime.now();
+    final now = clock.now();
     if (current.any((reminder) => reminder.isDueAt(now))) return;
     await _alarms.sync(current);
   }

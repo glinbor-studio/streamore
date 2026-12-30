@@ -290,7 +290,7 @@ Future<void> enterDemoScreenshot(WidgetTester tester) async {
 }
 
 void _suite(String platform, Size size, double dpr) {
-  testWidgets('$platform screenshots', (tester) async {
+  testScreenshots('$platform screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(tester, size, dpr);
     await shotScreenshot(tester, '$platform-1-login', dpr);
@@ -341,7 +341,7 @@ void _suite(String platform, Size size, double dpr) {
 
 /// Search with results, without results, and the category picker.
 void _searchSuite(String platform, Size size, double dpr) {
-  testWidgets('$platform search screenshots', (tester) async {
+  testScreenshots('$platform search screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(tester, size, dpr);
     await enterDemoScreenshot(tester);
@@ -384,7 +384,7 @@ void _searchSuite(String platform, Size size, double dpr) {
 void _catalogStatesSuite(String platform, Size size, double dpr) {
   for (final mode in ['loading', 'error', 'empty']) {
     for (final section in ['movies', 'series', 'live']) {
-      testWidgets('$platform catalog $section $mode screenshot', (
+      testScreenshots('$platform catalog $section $mode screenshot', (
         tester,
       ) async {
         await loadScreenshotFonts(tester);
@@ -426,7 +426,7 @@ void _catalogStatesSuite(String platform, Size size, double dpr) {
     }
   }
 
-  testWidgets('$platform trending skeleton screenshot', (tester) async {
+  testScreenshots('$platform trending skeleton screenshot', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(
       tester,
@@ -445,7 +445,7 @@ void _catalogStatesSuite(String platform, Size size, double dpr) {
 
 /// Login error, sign-out dialog and the undo snackbar.
 void _sessionSuite(String platform, Size size, double dpr) {
-  testWidgets('$platform login error screenshot', (tester) async {
+  testScreenshots('$platform login error screenshot', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(
       tester,
@@ -462,7 +462,7 @@ void _sessionSuite(String platform, Size size, double dpr) {
     await shotScreenshot(tester, '$platform-16-login-error', dpr);
   });
 
-  testWidgets('$platform sign out and undo screenshots', (tester) async {
+  testScreenshots('$platform sign out and undo screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(tester, size, dpr);
     await enterDemoScreenshot(tester);
@@ -518,7 +518,7 @@ void _downloadsSuite(String platform, Size size, double dpr) {
     totalBytes: 10 * 1024 * 1024,
   );
 
-  testWidgets('$platform downloads screenshots', (tester) async {
+  testScreenshots('$platform downloads screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     final fake = FakeDownloads();
     await fake.manager.init();
@@ -536,7 +536,7 @@ void _downloadsSuite(String platform, Size size, double dpr) {
     await shotScreenshot(tester, '$platform-17-downloads', dpr);
   });
 
-  testWidgets('$platform downloads empty screenshot', (tester) async {
+  testScreenshots('$platform downloads empty screenshot', (tester) async {
     await loadScreenshotFonts(tester);
     final fake = FakeDownloads();
     await fake.manager.init();
@@ -587,7 +587,7 @@ Future<void> _tabShots(
 }
 
 void _focusSuite() {
-  testWidgets('windows focus screenshots', (tester) async {
+  testScreenshots('windows focus screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(tester, const Size(1280, 800), 1);
     await enterDemoScreenshot(tester);
@@ -613,7 +613,7 @@ Widget _barIcon(IconData icon) =>
 /// and the channel panel live in player_screenshots_test.dart, which
 /// renders the real widgets with demo data.
 void _playerControlsSuite() {
-  testWidgets('windows player controls screenshot', (tester) async {
+  testScreenshots('windows player controls screenshot', (tester) async {
     await loadScreenshotFonts(tester);
     tester.view
       ..physicalSize = const Size(1280, 800)
@@ -678,7 +678,7 @@ void _playerControlsSuite() {
 
 /// The error overlay before the banner (a black screen) and after it.
 void _playerErrorSuite(String platform, Size size, double dpr) {
-  testWidgets('$platform player error screenshots', (tester) async {
+  testScreenshots('$platform player error screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     tester.view
       ..physicalSize = size * dpr
@@ -731,7 +731,7 @@ void _playerErrorSuite(String platform, Size size, double dpr) {
 
 /// An unwatched episode card, hidden and (when it can be) revealed.
 void _episodeSuite(String platform, Size size, double dpr) {
-  testWidgets('$platform episode synopsis screenshots', (tester) async {
+  testScreenshots('$platform episode synopsis screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     tester.view
       ..physicalSize = size * dpr
@@ -778,7 +778,9 @@ void _episodeSuite(String platform, Size size, double dpr) {
 /// The desktop navigation rail at an extended and a narrow window width.
 void _railSuite() {
   for (final size in const [Size(1280, 800), Size(700, 800)]) {
-    testWidgets('rail screenshots at ${size.width.toInt()} px', (tester) async {
+    testScreenshots('rail screenshots at ${size.width.toInt()} px', (
+      tester,
+    ) async {
       await loadScreenshotFonts(tester);
       await pumpScreenshotApp(tester, size, 1);
       await enterDemoScreenshot(tester);
@@ -789,7 +791,7 @@ void _railSuite() {
 
 /// The movie grid on a wide monitor, and a poster under the mouse.
 void _gridSuite() {
-  testWidgets('wide grid and hover screenshots', (tester) async {
+  testScreenshots('wide grid and hover screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(tester, const Size(1920, 1080), 1);
     await enterDemoScreenshot(tester);
@@ -863,7 +865,7 @@ void _librarySuite(String platform, Size size, double dpr) {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('$platform library screenshots', (tester) async {
+  testScreenshots('$platform library screenshots', (tester) async {
     await openLibrary(tester, withItems: true);
     await shotScreenshot(tester, '$platform-13-library', dpr);
 
@@ -882,7 +884,7 @@ void _librarySuite(String platform, Size size, double dpr) {
     await shotScreenshot(tester, '$platform-13-library-sort', dpr);
   });
 
-  testWidgets('$platform library dialog screenshots', (tester) async {
+  testScreenshots('$platform library dialog screenshots', (tester) async {
     await openLibrary(tester, withItems: true);
 
     await tester.tap(find.byKey(const Key('library-new-folder')));
@@ -903,7 +905,7 @@ void _librarySuite(String platform, Size size, double dpr) {
     await shotScreenshot(tester, '$platform-13-library-delete-dialog', dpr);
   });
 
-  testWidgets('$platform library empty screenshot', (tester) async {
+  testScreenshots('$platform library empty screenshot', (tester) async {
     await openLibrary(tester, withItems: false);
     await shotScreenshot(tester, '$platform-13-library-empty', dpr);
   });
@@ -915,7 +917,7 @@ void _librarySuite(String platform, Size size, double dpr) {
 /// window itself is the Android system window and cannot be rendered
 /// here, only checked on a device.
 void _pipPlayerControlsSuite() {
-  testWidgets('android player controls screenshot', (tester) async {
+  testScreenshots('android player controls screenshot', (tester) async {
     await loadScreenshotFonts(tester);
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);

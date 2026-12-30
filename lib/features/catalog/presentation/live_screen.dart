@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -164,7 +165,7 @@ class _LiveContentState extends ConsumerState<_LiveContent> {
     final prefs = ref.watch(channelPrefsProvider).value ?? const ChannelPrefs();
     final epg = ref.watch(epgGuideProvider).value;
     final guide = epg?.guide;
-    final now = epg?.now ?? DateTime.now();
+    final now = epg?.now ?? clock.now();
     final prefsNotifier = ref.read(channelPrefsProvider.notifier);
     // Favourites and recent channels are groups, not copies: one card
     // per channel even when several qualities were starred or watched.

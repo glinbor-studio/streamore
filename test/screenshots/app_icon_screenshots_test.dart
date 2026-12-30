@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'screenshot_harness.dart';
 
 void main() {
-  testWidgets('app icon', (tester) async {
+  testScreenshots('app icon', (tester) async {
     late ui.Image icon;
     await tester.runAsync(() async {
       final codec = await ui.instantiateImageCodec(

@@ -45,7 +45,7 @@ Widget _notice() => const Positioned.fill(
 /// primary bar keeps the real zapping buttons and a static pause
 /// icon in its place.
 void _androidSuite() {
-  testWidgets('android live player source failover notice', (tester) async {
+  testScreenshots('android live player source failover notice', (tester) async {
     await loadScreenshotFonts(tester);
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -135,7 +135,7 @@ void _androidSuite() {
 /// own buttons get static substitutes, as in the movie controls
 /// shot.
 void _windowsSuite() {
-  testWidgets('windows live player source failover notice', (tester) async {
+  testScreenshots('windows live player source failover notice', (tester) async {
     await loadScreenshotFonts(tester);
     tester.view
       ..physicalSize = const Size(1280, 800)

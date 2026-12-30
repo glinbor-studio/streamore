@@ -112,7 +112,7 @@ ValueNotifier<LiveGuideState?> _guide() =>
 /// button needs a live player, so the primary bar keeps the real
 /// zapping buttons and a static pause icon in its place.
 void _androidEpgSuite() {
-  testWidgets('android live player EPG, guide panel and channel list', (
+  testScreenshots('android live player EPG, guide panel and channel list', (
     tester,
   ) async {
     await loadScreenshotFonts(tester);
@@ -224,7 +224,7 @@ void _androidEpgSuite() {
 /// media_kit's own buttons get static substitutes, as in the other
 /// Windows shots.
 void _windowsEpgSuite() {
-  testWidgets('windows live player EPG screenshot', (tester) async {
+  testScreenshots('windows live player EPG screenshot', (tester) async {
     await loadScreenshotFonts(tester);
     tester.view
       ..physicalSize = const Size(1280, 800)

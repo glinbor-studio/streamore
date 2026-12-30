@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
@@ -104,7 +105,7 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
       }
     }
     if (soonest == null) return;
-    final wait = soonest.difference(DateTime.now());
+    final wait = soonest.difference(clock.now());
     _next = Timer(
       wait.isNegative ? Duration.zero : wait,
       () => unawaited(_announce()),
@@ -121,7 +122,7 @@ class _ProgrammeReminderHostState extends ConsumerState<ProgrammeReminderHost> {
 
   Future<void> _announce() async {
     if (!mounted || !_canAnnounce) return;
-    final now = DateTime.now();
+    final now = clock.now();
     final due = await ref
         .read(programmeRemindersProvider.notifier)
         .takeDue(now);

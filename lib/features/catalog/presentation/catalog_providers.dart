@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:streamora/features/catalog/data/prefs_hidden_live_categories_repository.dart';
 import 'package:streamora/features/catalog/domain/cached_catalog_repository.dart';
@@ -77,17 +78,17 @@ class EpgGuideNotifier extends AsyncNotifier<EpgState> {
       if (generation != _generation || !ref.mounted) return;
       final current = state.value;
       if (current != null) {
-        state = AsyncData((guide: current.guide, now: DateTime.now()));
+        state = AsyncData((guide: current.guide, now: clock.now()));
       }
     });
     try {
       final guide = await repository.liveGuide();
       _scheduleRefresh(repository, generation, const Duration(minutes: 45));
-      return (guide: guide, now: DateTime.now());
+      return (guide: guide, now: clock.now());
     } on Object {
       // No guide is not an error state for the grid; retry sooner.
       _scheduleRefresh(repository, generation, const Duration(minutes: 5));
-      return (guide: EpgGuide.empty, now: DateTime.now());
+      return (guide: EpgGuide.empty, now: clock.now());
     }
   }
 
@@ -104,7 +105,7 @@ class EpgGuideNotifier extends AsyncNotifier<EpgState> {
     try {
       final guide = await repository.liveGuide();
       if (generation != _generation || !ref.mounted) return;
-      state = AsyncData((guide: guide, now: DateTime.now()));
+      state = AsyncData((guide: guide, now: clock.now()));
       _scheduleRefresh(repository, generation, const Duration(minutes: 45));
     } on Object {
       if (generation != _generation || !ref.mounted) return;

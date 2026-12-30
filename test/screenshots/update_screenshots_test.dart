@@ -80,7 +80,7 @@ void _suite(
   UpdateTarget target, {
   required bool wide,
 }) {
-  testWidgets('$platform update screenshots', (tester) async {
+  testScreenshots('$platform update screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(
       tester,
