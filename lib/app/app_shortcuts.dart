@@ -2,8 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/features/updates/domain/app_version.dart';
+import 'package:streamora/features/updates/presentation/update_providers.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/logo.dart';
 
 /// Whether the keyboard focus is in a text field.
 bool isTyping() =>
@@ -54,7 +58,7 @@ class AppShortcuts extends StatelessWidget {
       return KeyEventResult.handled;
     }
     if (event.character != '?' || isTyping()) return KeyEventResult.ignored;
-    unawaited(showShortcutHelp(context));
+    unawaited(showWindowsHelp(context));
     return KeyEventResult.handled;
   }
 
@@ -165,8 +169,9 @@ const List<_Shortcut> _playerShortcuts = [
   ),
 ];
 
-/// Shows the keyboard shortcuts; `?` and Escape close them.
-Future<void> showShortcutHelp(BuildContext context) => showDialog<void>(
+/// Shows which Streamore this is and its keyboard shortcuts; `?` and Escape
+/// close it.
+Future<void> showWindowsHelp(BuildContext context) => showDialog<void>(
   context: context,
   builder: (context) => Focus(
     autofocus: true,
@@ -177,15 +182,25 @@ Future<void> showShortcutHelp(BuildContext context) => showDialog<void>(
       Navigator.of(context).pop();
       return KeyEventResult.handled;
     },
-    child: const _ShortcutHelp(),
+    child: const _WindowsHelp(),
   ),
 );
 
-class _ShortcutHelp extends StatelessWidget {
+/// Version and origin of the installed app.
+String _edition(BuildInfo info) => [
+  if (info.version case final version?) version.label,
+  switch (info.channel) {
+    UpdateChannel.github => 'Descargada de GitHub',
+    UpdateChannel.store => 'Microsoft Store',
+    UpdateChannel.test => 'Versión de prueba',
+  },
+].join(' · ');
+
+class _WindowsHelp extends ConsumerWidget {
   const new();
 
   @override
-  Widget build(BuildContext context) => Dialog(
+  Widget build(BuildContext context, WidgetRef ref) => Dialog(
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 780),
       child: SingleChildScrollView(
@@ -195,11 +210,22 @@ class _ShortcutHelp extends StatelessWidget {
           children: [
             Row(
               children: [
+                const StreamoraLogo(size: 44),
+                const SizedBox(width: 14),
                 Expanded(
-                  child: Text(
-                    'Atajos de teclado',
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontWeight: .w700),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Streamore para Windows',
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: .w700),
+                      ),
+                      Text(
+                        _edition(ref.watch(buildInfoProvider)),
+                        style: const TextStyle(color: AppColors.textMuted),
+                      ),
+                    ],
                   ),
                 ),
                 IconButton(
@@ -208,6 +234,15 @@ class _ShortcutHelp extends StatelessWidget {
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
+            ),
+            const SizedBox(height: 20),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Atajos de teclado',
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: .w700),
+              ),
             ),
             const SizedBox(height: 12),
             const Padding(

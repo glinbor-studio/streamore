@@ -1,7 +1,11 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/app/app_shortcuts.dart';
 import 'package:streamora/app/escape_back.dart';
+import 'package:streamora/features/updates/domain/app_version.dart';
+import 'package:streamora/features/updates/presentation/update_providers.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/detail_parts.dart';
 import 'package:streamora/shared/widgets/nav.dart';
@@ -133,6 +137,47 @@ void main() {
     }
   }, variant: _windows);
 
+  testWidgets('the side menu opens the help', (tester) async {
+    await pumpDemo(tester, _window);
+    await tester.tap(find.byKey(const Key('help')));
+    await tester.pumpAndSettle();
+    expect(find.text('Streamore para Windows'), findsOneWidget);
+    expect(find.text('Atajos de teclado'), findsOneWidget);
+  }, variant: _windows);
+
+  testWidgets('the help tells which Streamore is installed', (tester) async {
+    for (final (channel, version, text) in const [
+      (UpdateChannel.github, '0.14.0', 'v0.14.0 · Descargada de GitHub'),
+      (UpdateChannel.store, '0.14.0', 'v0.14.0 · Microsoft Store'),
+      (UpdateChannel.test, '', 'Versión de prueba'),
+    ]) {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            buildInfoProvider.overrideWithValue(
+              BuildInfo(
+                version: AppVersion.tryParse(version),
+                channel: channel,
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showWindowsHelp(context),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+      expect(find.text(text), findsOneWidget);
+    }
+  }, variant: _windows);
+
   testWidgets('the help fits in the smallest window', (tester) async {
     await pumpDemo(tester, const Size(960, 560));
     await _question(tester);
@@ -191,5 +236,6 @@ void main() {
 
     expect(_section(tester), 1);
     expect(find.text('Atajos de teclado'), findsNothing);
+    expect(find.byKey(const Key('help')), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }

@@ -12,6 +12,8 @@ teclas multimedia y atajos.
   aunque Streamore no esté delante.
 - Atajos: `Ctrl+F` buscar, `Ctrl+1` a `Ctrl+4` secciones, `Alt+←` atrás y
   `?` para ver la ayuda.
+- «Ayuda» en el menú lateral: qué Streamore está instalado, su versión y
+  los atajos.
 
 ## Cómo
 
@@ -33,5 +35,6 @@ teclas multimedia y atajos.
 
 ## Fuera de alcance
 
+- La ayuda de la tele y del móvil, que va en su propia issue.
 - Mini-reproductor, bandeja del sistema y reproducción con la ventana
   cerrada.
