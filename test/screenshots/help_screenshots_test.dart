@@ -27,7 +27,10 @@ void _suite(
       extraOverrides: [televisionProvider.overrideWith((ref) => television)],
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('demo')));
+    final demo = find.byKey(const Key('demo'));
+    await tester.ensureVisible(demo);
+    await tester.pumpAndSettle();
+    await tester.tap(demo);
     await tester.pumpAndSettle();
     final menu = find.byKey(const Key('profile-menu'));
     if (menu.evaluate().isNotEmpty) await tester.tap(menu);

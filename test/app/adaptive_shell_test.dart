@@ -67,7 +67,10 @@ Future<void> pumpDemo(
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('demo')));
+  final demo = find.byKey(const Key('demo'));
+  await tester.ensureVisible(demo);
+  await tester.pumpAndSettle();
+  await tester.tap(demo);
   await tester.pumpAndSettle();
 }
 
