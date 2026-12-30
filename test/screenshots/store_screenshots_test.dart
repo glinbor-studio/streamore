@@ -10,6 +10,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -224,7 +225,7 @@ class _StoreCatalog implements CatalogRepository {
 
   @override
   Future<EpgGuide> liveGuide() async {
-    final now = DateTime.now();
+    final now = clock.now();
     return EpgGuide({
       for (final (id, _, _, _, _, programme, elapsed, length) in _channels)
         'store-$id': [
@@ -705,7 +706,7 @@ void main() {
     return;
   }
 
-  testWidgets('store app screenshots', (tester) async {
+  testScreenshots('store app screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     await _precacheArt(tester);
     await _pumpStore(tester);
@@ -749,7 +750,7 @@ void main() {
     await shotScreenshot(tester, '06-mi-lista', 1, dir: _storeDir);
   });
 
-  testWidgets('store player screenshot', (tester) async {
+  testScreenshots('store player screenshot', (tester) async {
     await loadScreenshotFonts(tester);
     await _precacheArt(tester);
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;

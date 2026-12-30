@@ -19,7 +19,7 @@ void main() {
     test('screenshots skipped (SCREENSHOTS_DIR not set)', () {}, skip: true);
     return;
   }
-  testWidgets('tv phone sign-in screenshots', (tester) async {
+  testScreenshots('tv phone sign-in screenshots', (tester) async {
     // The size a 1080p television reports.
     const size = Size(960, 540);
     const dpr = 2.0;

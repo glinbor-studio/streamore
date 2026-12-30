@@ -17,7 +17,7 @@ import 'screenshot_harness.dart';
 import 'screenshots_test.dart';
 
 void _suite(String platform, Size size, double dpr) {
-  testWidgets('$platform edit account screenshots', (tester) async {
+  testScreenshots('$platform edit account screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(
       tester,

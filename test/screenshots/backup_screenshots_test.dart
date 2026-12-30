@@ -81,7 +81,7 @@ class _Files implements BackupFiles {
 }
 
 void _suite(String platform, Size size, double dpr) {
-  testWidgets('$platform backup screenshots', (tester) async {
+  testScreenshots('$platform backup screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(
       tester,

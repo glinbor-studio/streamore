@@ -79,7 +79,9 @@ ValueNotifier<TrackChoices> _noChoice() =>
 /// player, so the primary bar keeps the real zapping buttons and a
 /// static pause icon in its place.
 void _androidLiveSuite() {
-  testWidgets('android live player controls and channel list', (tester) async {
+  testScreenshots('android live player controls and channel list', (
+    tester,
+  ) async {
     await loadScreenshotFonts(tester);
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -169,7 +171,7 @@ void _androidLiveSuite() {
 /// and no audio/subtitle buttons without a track choice. media_kit's
 /// own buttons get static substitutes, as in the movie controls shot.
 void _windowsLiveSuite() {
-  testWidgets('windows live player controls screenshot', (tester) async {
+  testScreenshots('windows live player controls screenshot', (tester) async {
     await loadScreenshotFonts(tester);
     tester.view
       ..physicalSize = const Size(1280, 800)
