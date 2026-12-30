@@ -27,6 +27,7 @@ import 'package:streamora/features/player/presentation/desktop_video_controls.da
 import 'package:streamora/features/player/presentation/epg_guide_panel.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
 import 'package:streamora/features/player/presentation/live_badge.dart';
+import 'package:streamora/features/player/presentation/media_controls.dart';
 import 'package:streamora/features/player/presentation/mobile_player_controls.dart';
 import 'package:streamora/features/player/presentation/picture_in_picture.dart';
 import 'package:streamora/features/player/presentation/playback_error_banner.dart';
@@ -109,6 +110,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   // Picture-in-picture (Android): armed while playing so leaving the
   // app floats the video; _inPip hides the controls in the window.
   static const PictureInPictureChannel _pip = PictureInPictureChannel();
+  // Media keys and panel of Windows.
+  static const MediaControlsChannel _mediaControls = MediaControlsChannel();
   bool _playing = false;
   bool _inPip = false;
 
@@ -178,6 +181,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         onSeek: (position) => unawaited(_player.seek(position)),
       );
       unawaited(_loadTelevision());
+    }
+    if (_isDesktop) {
+      _mediaControls.listen(
+        onPlay: () => unawaited(_player.play()),
+        onPause: () => unawaited(_player.pause()),
+        onPrevious: _previous,
+        onNext: _next,
+      );
     }
     if (widget.target.kind == PlaybackKind.live) {
       _startFailover(widget.target);
@@ -251,19 +262,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           // Rebuild so the system back button floats a playing video
           // and leaves the player when paused.
           if (mounted) setState(() {});
-          _syncPip();
+          _syncSystemControls();
         }),
       )
       ..add(
         _player.stream.width.listen((w) {
           _videoWidth = w;
-          _syncPip();
+          _syncSystemControls();
         }),
       )
       ..add(
         _player.stream.height.listen((h) {
           _videoHeight = h;
-          _syncPip();
+          _syncSystemControls();
         }),
       )
       ..add(
@@ -323,7 +334,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             _duration = Duration.zero;
           });
           _refreshLabels();
-          _syncPip();
+          _syncSystemControls();
         }),
       );
     _saveTimer = Timer.periodic(
@@ -503,7 +514,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _errorMessage = 'Esta emisión no responde.';
       }
     });
-    _syncPip();
+    _syncSystemControls();
   }
 
   /// Reopens the current copy silently (transient failure). A short
@@ -542,7 +553,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _showNotice = !_inPip;
     });
     _refreshLabels();
-    _syncPip();
+    _syncSystemControls();
     copy.onChannelPlayed?.call(copy);
     if (_showNotice) {
       _noticeTimer?.cancel();
@@ -576,7 +587,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     });
     _startFailover(first);
     _refreshLabels();
-    _syncPip();
+    _syncSystemControls();
     unawaited(_open());
   }
 
@@ -829,7 +840,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _startFailover(channel);
     _refreshLabels();
     _refreshEpg();
-    _syncPip();
+    _syncSystemControls();
     channel.onChannelPlayed?.call(channel);
     unawaited(_open());
   }
@@ -1073,6 +1084,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _pip.setHandlers();
       unawaited(_pip.setAutoEnter(enabled: false, aspectRatio: _pipAspect));
     }
+    if (_isDesktop) unawaited(_mediaControls.clear());
     WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
     _remoteNoticeTimer?.cancel();
@@ -1112,10 +1124,22 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final television = await _pip.isTelevision();
     if (!mounted || television == _isTelevision) return;
     setState(() => _isTelevision = television);
-    _syncPip();
+    _syncSystemControls();
   }
 
-  void _syncPip() {
+  /// Keeps what the system shows about the playback in step.
+  void _syncSystemControls() {
+    if (_isDesktop) {
+      unawaited(
+        _mediaControls.update(
+          playing: _playing,
+          hasPrevious: _hasPreviousEpisode,
+          hasNext: _hasNextEpisode,
+          title: _target.title,
+          subtitle: _target.subtitle,
+        ),
+      );
+    }
     if (!_pipAvailable) return;
     unawaited(
       _pip.setAutoEnter(
