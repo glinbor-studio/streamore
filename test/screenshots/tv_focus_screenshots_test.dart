@@ -57,7 +57,7 @@ void main() {
     test('screenshots skipped (SCREENSHOTS_DIR not set)', () {}, skip: true);
     return;
   }
-  testWidgets('tv live focus screenshots', (tester) async {
+  testScreenshots('tv live focus screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(tester, const Size(1920, 1080), 1);
     await enterDemoScreenshot(tester);
@@ -106,7 +106,7 @@ void main() {
     await shotScreenshot(tester, 'tv-30-series-season-focus', 1);
   });
 
-  testWidgets('tv login, library and player options focus', (tester) async {
+  testScreenshots('tv login, library and player options focus', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(tester, const Size(1920, 1080), 1);
 
@@ -131,7 +131,7 @@ void main() {
     await shotScreenshot(tester, 'tv-32-library-menu-focus', 1);
   });
 
-  testWidgets('tv player options focus', (tester) async {
+  testScreenshots('tv player options focus', (tester) async {
     await loadScreenshotFonts(tester);
     tester.view
       ..physicalSize = const Size(1920, 1080)
@@ -194,7 +194,7 @@ void main() {
     await shotScreenshot(tester, 'tv-33-player-options-focus', 1);
   });
 
-  testWidgets('tv banner', (tester) async {
+  testScreenshots('tv banner', (tester) async {
     // The banner is an Android vector drawable, not a widget: render
     // the same artwork (logo, colours and text of
     // tool/generate_tv_banner.py) only when the drawable is in the
@@ -271,7 +271,7 @@ void main() {
     await shotScreenshot(tester, 'tv-34-tv-banner', 1);
   });
 
-  testWidgets('tv live search and categories focus', (tester) async {
+  testScreenshots('tv live search and categories focus', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(tester, const Size(1920, 1080), 1);
     await enterDemoScreenshot(tester);
@@ -306,7 +306,7 @@ void main() {
     await shotScreenshot(tester, 'tv-35-live-hide-categories-focus', 1);
   });
 
-  testWidgets('tv movie detail focus', (tester) async {
+  testScreenshots('tv movie detail focus', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(tester, const Size(1920, 1080), 1);
     await enterDemoScreenshot(tester);
@@ -321,7 +321,9 @@ void main() {
     await shotScreenshot(tester, 'tv-36-movie-detail-focus', 1);
   });
 
-  testWidgets('tv library title, its menu and downloads focus', (tester) async {
+  testScreenshots('tv library title, its menu and downloads focus', (
+    tester,
+  ) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(tester, const Size(1920, 1080), 1);
     await enterDemoScreenshot(tester);
@@ -357,7 +359,7 @@ void main() {
     await shotScreenshot(tester, 'tv-41-downloads-focus', 1);
   });
 
-  testWidgets('tv player channels, guide and tracks focus', (tester) async {
+  testScreenshots('tv player channels, guide and tracks focus', (tester) async {
     await loadScreenshotFonts(tester);
     tester.view
       ..physicalSize = const Size(1920, 1080)

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/domain/epg_grid.dart';
@@ -21,7 +22,7 @@ class _RemindersSheet extends ConsumerWidget {
     final reminders =
         ref.watch(programmeRemindersProvider).value ??
         const <ProgrammeReminder>[];
-    final now = DateTime.now();
+    final now = clock.now();
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,

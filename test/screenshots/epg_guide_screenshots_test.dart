@@ -46,7 +46,7 @@ void _guideSuite(
   bool detail = true,
   bool remoteFocus = false,
 }) {
-  testWidgets('$platform epg guide screenshots', (tester) async {
+  testScreenshots('$platform epg guide screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(tester, size, dpr);
     // Landscape phones scroll the login form; bring Demo into view.

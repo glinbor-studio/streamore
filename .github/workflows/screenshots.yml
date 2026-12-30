@@ -51,27 +51,10 @@ jobs:
         with:
           channel: stable
           cache: true
-      # Both renders run with the clock stopped at the same time. With the
-      # real one, the live progress bars and the guide moved between them and
-      # were reported as changes in every PR. Downloads go before, with the
-      # real time, because certificates are checked against the clock.
-      - name: Prepare the fixed clock
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq faketime
-          flutter precache --universal
-          flutter pub get
-          cat > "$RUNNER_TEMP/render" <<'EOF'
-          #!/bin/bash
-          export TZ=UTC NO_FAKE_STAT=1 FAKETIME_DONT_FAKE_MONOTONIC=1
-          exec faketime -f '2026-01-14 20:10:00' \
-            flutter test --no-pub test/screenshots test/brand
-          EOF
-          chmod +x "$RUNNER_TEMP/render"
       - name: Render screenshots (después)
         env:
           FLUTTER_ALREADY_LOCKED: 'true'
-        run: SCREENSHOTS_DIR="$GITHUB_WORKSPACE/build/screenshots" "$RUNNER_TEMP/render"
+        run: SCREENSHOTS_DIR="$GITHUB_WORKSPACE/build/screenshots" flutter test test/screenshots test/brand
       - name: Render screenshots (antes)
         if: github.event_name == 'pull_request'
         env:
@@ -85,9 +68,9 @@ jobs:
           if git worktree add --detach ../base "$BASE_SHA" 2>/dev/null; then
             cp -r test/screenshots test/brand ../base/test/ 2>/dev/null || true
             cp test/flutter_test_config.dart ../base/test/ 2>/dev/null || true
-            (cd ../base && flutter pub get && SCREENSHOTS_DIR="$GITHUB_WORKSPACE/build/screenshots-base" \
+            (cd ../base && SCREENSHOTS_DIR="$GITHUB_WORKSPACE/build/screenshots-base" \
                ICONS_DIR="$GITHUB_WORKSPACE/build/icons-base" \
-               "$RUNNER_TEMP/render") || true
+               flutter test test/screenshots test/brand) || true
           fi
       - name: Compare and build comment
         if: github.event_name == 'pull_request'

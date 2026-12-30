@@ -88,7 +88,7 @@ void main() {
     ('windows', const Size(1280, 800), 1.0, 5),
     ('tv', const Size(960, 540), 2.0, 5),
   ]) {
-    testWidgets('$platform channels without logo', (tester) async {
+    testScreenshots('$platform channels without logo', (tester) async {
       await loadScreenshotFonts(tester);
       await _pump(tester, _grid(columns: columns), size, dpr);
       if (platform == 'tv') {
@@ -99,7 +99,7 @@ void main() {
     });
   }
 
-  testWidgets('windows row under the mouse', (tester) async {
+  testScreenshots('windows row under the mouse', (tester) async {
     await loadScreenshotFonts(tester);
     await _pump(
       tester,

@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,17 @@ final String? screenshotsDir = Platform.environment['SCREENSHOTS_DIR'];
 
 /// Boundary captured to PNG.
 final GlobalKey screenshotBoundary = GlobalKey();
+
+/// Renders with the clock stopped at the same time, so the live progress and
+/// the guide look the same in every run.
+void testScreenshots(
+  String description,
+  Future<void> Function(WidgetTester tester) body,
+) => testWidgets(
+  description,
+  (tester) =>
+      withClock(Clock.fixed(DateTime(2026, 1, 14, 20, 10)), () => body(tester)),
+);
 
 Directory _fontsDir() {
   // .../flutter/bin/cache/dart-sdk/bin/dart -> .../flutter

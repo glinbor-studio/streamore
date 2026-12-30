@@ -9,6 +9,7 @@
 //
 // Skipped unless SCREENSHOTS_DIR is set.
 // See .github/workflows/screenshots.yml.
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
@@ -67,7 +68,7 @@ https://example.com/live/nova1.m3u8
 ''';
 
 EpgGuide _guide() {
-  final now = DateTime.now();
+  final now = clock.now();
   return EpgGuide({
     'nova.deportes': [
       EpgProgramme(
@@ -81,7 +82,7 @@ EpgGuide _guide() {
 }
 
 void _m3uSuite(String platform, Size size, double dpr) {
-  testWidgets('$platform m3u screenshots', (tester) async {
+  testScreenshots('$platform m3u screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(
       tester,
@@ -127,7 +128,7 @@ void _m3uSuite(String platform, Size size, double dpr) {
 }
 
 void _m3uEmptySuite(String platform, Size size, double dpr) {
-  testWidgets('$platform m3u empty screenshots', (tester) async {
+  testScreenshots('$platform m3u empty screenshots', (tester) async {
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(
       tester,
