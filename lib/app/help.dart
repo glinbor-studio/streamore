@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -276,12 +274,10 @@ class _HelpDialogState extends ConsumerState<_HelpDialog> {
       _ => null,
     };
     if (step == null) return KeyEventResult.ignored;
-    unawaited(
-      _scroll.animateTo(
-        (_scroll.offset + step).clamp(0, _scroll.position.maxScrollExtent),
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeOut,
-      ),
+    _scroll.animateTo(
+      (_scroll.offset + step).clamp(0, _scroll.position.maxScrollExtent),
+      duration: const Duration(milliseconds: 150),
+      curve: Curves.easeOut,
     );
     return KeyEventResult.handled;
   }
