@@ -22,7 +22,11 @@ import 'package:streamora/shared/widgets/nav.dart';
 import '../features/auth/fakes.dart';
 import 'download_fakes.dart';
 
-Future<void> pumpDemo(WidgetTester tester, Size size) async {
+Future<void> pumpDemo(
+  WidgetTester tester,
+  Size size, {
+  bool television = false,
+}) async {
   tester.view
     ..physicalSize = size
     ..devicePixelRatio = 1;
@@ -30,6 +34,7 @@ Future<void> pumpDemo(WidgetTester tester, Size size) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        televisionProvider.overrideWith((ref) => television),
         imageCacheClearerProvider.overrideWithValue(() async {}),
         downloadManagerProvider.overrideWithValue(FakeDownloads().manager),
         progressRepositoryProvider.overrideWithValue(

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +7,7 @@ import 'package:streamora/app/app_shortcuts.dart';
 import 'package:streamora/app/backup_screen.dart';
 import 'package:streamora/app/continue_watching.dart';
 import 'package:streamora/app/edit_account.dart';
+import 'package:streamora/app/help.dart';
 import 'package:streamora/app/library_screen.dart';
 import 'package:streamora/app/library_widgets.dart';
 import 'package:streamora/app/session_cleanup.dart';
@@ -322,6 +322,8 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
 
     final editAccount = _editAccount();
     final openBackup = _openBackup();
+    final television = ref.watch(televisionProvider).value ?? false;
+    void openHelp() => unawaited(showHelp(context, television: television));
     if (isWide) {
       // Back is predictable with a remote: panels and dialogs above
       // this route close first, then back returns from the content
@@ -348,9 +350,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
                     selectedIndex: _index,
                     onSelected: _select,
                     onLogout: () => unawaited(_confirmSignOut(context)),
-                    onHelp: defaultTargetPlatform == TargetPlatform.windows
-                        ? () => unawaited(showWindowsHelp(context))
-                        : null,
+                    onHelp: openHelp,
                     onUpdates: _openUpdates,
                     onEditAccount: editAccount,
                     onBackup: openBackup,
@@ -403,6 +403,15 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
               color: AppColors.textMuted,
             ),
             itemBuilder: (context) => [
+              PopupMenuItem<void>(
+                key: const Key('help'),
+                onTap: openHelp,
+                child: const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.help_outline),
+                  title: Text('Ayuda'),
+                ),
+              ),
               PopupMenuItem<void>(
                 key: const Key('updates'),
                 onTap: _openUpdates,
