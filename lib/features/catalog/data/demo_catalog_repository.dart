@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
@@ -64,7 +65,7 @@ class DemoCatalogRepository implements CatalogRepository {
   @override
   Future<EpgGuide> liveGuide() async {
     final channels = await liveChannels();
-    final now = DateTime.now();
+    final now = clock.now();
     // Programmes run on the half hour for an hour, so the progress bar
     // sits mid-way whenever the demo is opened.
     final start = DateTime(
