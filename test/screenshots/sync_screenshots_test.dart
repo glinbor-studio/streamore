@@ -125,7 +125,7 @@ void main() {
     ('tv', const Size(960, 540), 2.0),
     ('windows', const Size(1280, 800), 1.0),
   ]) {
-    testWidgets('$platform sync code screenshots', (tester) async {
+    testScreenshots('$platform sync code screenshots', (tester) async {
       if (platform == 'windows') {
         debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       }
@@ -152,7 +152,7 @@ void main() {
     });
   }
 
-  testWidgets('android sync screenshots', (tester) async {
+  testScreenshots('android sync screenshots', (tester) async {
     const dpr = 2.625;
     final links = FakeSyncLinks();
     await _pump(
