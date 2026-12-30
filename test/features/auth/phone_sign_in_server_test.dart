@@ -271,6 +271,34 @@ void main() {
     );
   });
 
+  test('picks the address of the home network on Windows', () {
+    expect(
+      pickHomeAddress([
+        ('vEthernet (WSL)', '172.28.0.1'),
+        ('VirtualBox Host-Only Network', '192.168.56.1'),
+        ('OpenVPN TAP-Windows6', '10.8.0.6'),
+        ('Ethernet 3', '192.168.99.1'),
+        ('Wi-Fi', '192.168.1.33'),
+      ]),
+      '192.168.1.33',
+    );
+    expect(
+      pickHomeAddress([
+        ('Conexión de red', '10.0.0.8'),
+        ('Ethernet', '10.0.0.9'),
+      ]),
+      '10.0.0.9',
+    );
+  });
+
+  test('opens what the app seals, each time different', () {
+    const text = '{"title":"película larga, más de un bloque de cifrado ✓"}';
+    final first = seal('ABCDEFGHJKMN', text);
+    expect(openSealed('ABCDEFGHJKMN', first), text);
+    expect(openSealed('ABCDEFGHJKMZ', first), isNull);
+    expect(seal('ABCDEFGHJKMN', text), isNot(first));
+  });
+
   test('opens what the script of the page seals', () async {
     const text = '{"password":"contraseña muy larga, más de un bloque ✓"}';
     final script =

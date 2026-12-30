@@ -14,15 +14,22 @@ String phoneSignInPage({bool? m3u}) =>
 
 /// Only the style and script of the page may run, and it can only talk to
 /// the television.
-final String phoneSignInPolicy =
-    "default-src 'none'; style-src '${_hash(_style)}'; "
-    "script-src '${_hash(_script)}'; connect-src 'self'; "
+final String phoneSignInPolicy = phonePagePolicy(
+  style: phonePageStyle,
+  script: _script,
+);
+
+/// Policy of a page for the phone with only that [style] and [script].
+String phonePagePolicy({required String style, required String script}) =>
+    "default-src 'none'; style-src '${_hash(style)}'; "
+    "script-src '${_hash(script)}'; connect-src 'self'; "
     "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 String _hash(String source) =>
     'sha256-${base64Encode(sha256.convert(utf8.encode(source)).bytes)}';
 
-const _style = '''
+/// Look of the pages for the phone.
+const phonePageStyle = '''
 :root { color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -105,7 +112,7 @@ const _page =
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Streamore</title>
-<style>$_style</style>
+<style>$phonePageStyle</style>
 </head>
 <body data-only="__ONLY__">
 <main>

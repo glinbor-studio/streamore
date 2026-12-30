@@ -424,8 +424,8 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
                   onTap: openBackup,
                   child: const ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.settings_backup_restore),
-                    title: Text('Copia de seguridad'),
+                    leading: Icon(Icons.sync),
+                    title: Text('Sincronizar y copia'),
                   ),
                 ),
               PopupMenuItem<void>(

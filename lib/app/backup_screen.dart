@@ -1,26 +1,24 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/backup.dart';
 import 'package:streamora/app/backup_files.dart';
-import 'package:streamora/app/backup_store.dart';
-import 'package:streamora/app/library.dart';
-import 'package:streamora/app/watched.dart';
+import 'package:streamora/app/backup_providers.dart';
+import 'package:streamora/app/sync_host.dart';
+import 'package:streamora/app/sync_host_screen.dart';
+import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
-import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
-import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
-
-/// Reads and replaces the stored data. Override in tests.
-final backupStoreProvider = Provider<BackupStore>((ref) => const BackupStore());
 
 /// Saves and opens files. Override in tests.
 final backupFilesProvider = Provider<BackupFiles>(
   (ref) => const DeviceBackupFiles(),
 );
 
-/// Saves the local data of the account in a file, and brings it back.
+/// Passes the local data of the account to another device, or to a file and
+/// back.
 class BackupScreen extends ConsumerStatefulWidget {
   /// Creates the screen.
   const new({super.key});
@@ -105,59 +103,91 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           : (await store.load(_accountKey)).mergedWith(backup.data),
       _accountKey,
     );
-    ref
-      ..invalidate(continueWatchingProvider)
-      ..invalidate(watchedKeysProvider)
-      ..invalidate(libraryStateProvider)
-      ..invalidate(channelPrefsProvider)
-      ..invalidate(hiddenLiveCategoriesProvider)
-      ..invalidate(videoFitProvider);
+    if (mounted) reloadLocalData(ref);
     return 'Copia restaurada.';
   }
 
   @override
   Widget build(BuildContext context) {
+    // The phone scans: the code is shown on the screens it cannot carry.
+    final device = ref.watch(televisionProvider).value ?? false
+        ? SyncDevice.tv
+        : defaultTargetPlatform == TargetPlatform.windows
+        ? SyncDevice.pc
+        : null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Copia de seguridad')),
+      appBar: AppBar(title: const Text('Sincronizar y copia')),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
+          constraints: const BoxConstraints(maxWidth: 608),
           child: ListView(
+            shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
             children: [
-              const Icon(
-                Icons.settings_backup_restore,
-                size: 48,
-                color: AppColors.accent,
+              if (device == null)
+                const _Section(
+                  icon: Icons.sync,
+                  title: 'Sincronizar con la tele o el PC',
+                  text:
+                      'En la tele o el PC, abre «Sincronizar y copia», pulsa '
+                      '«Mostrar el código» y escanéalo con la cámara de este '
+                      'móvil.',
+                )
+              else ...[
+                const _Section(
+                  icon: Icons.sync,
+                  title: 'Sincronizar con el móvil',
+                  text:
+                      'Pasa lo que estás viendo, Mi lista y tus favoritos '
+                      'entre este aparato y el móvil.',
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  key: const Key('sync-show-code'),
+                  autofocus: true,
+                  onPressed: _busy
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => SyncHostScreen(device: device),
+                          ),
+                        ),
+                  child: const Text('Mostrar el código'),
+                ),
+              ],
+              const SizedBox(height: 24),
+              const Divider(height: 1),
+              const SizedBox(height: 24),
+              const _Section(
+                icon: Icons.save_alt,
+                title: 'Copia en un archivo',
+                text:
+                    'Para guardarla o recuperarla si reinstalas la app. '
+                    'Incluye los nombres de lo que estás viendo, pero no tu '
+                    'contraseña ni las descargas.',
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Guarda en un archivo tu progreso, lo que has visto, Mi '
-                'lista, tus canales favoritos y las categorías ocultas. '
-                'Sirve para recuperarlos si cambias de dispositivo o '
-                'reinstalas la app.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'El archivo incluye los nombres de lo que estás viendo. No '
-                'incluye tu usuario, tu contraseña ni las descargas.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textMuted),
-              ),
-              const SizedBox(height: 32),
-              FilledButton(
-                key: const Key('backup-export'),
-                autofocus: true,
-                onPressed: _busy ? null : () => unawaited(_run(_export)),
-                child: const Text('Exportar copia'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                clipBehavior: Clip.none,
-                key: const Key('backup-restore'),
-                onPressed: _busy ? null : () => unawaited(_run(_restore)),
-                child: const Text('Restaurar copia'),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      clipBehavior: Clip.none,
+                      key: const Key('backup-export'),
+                      autofocus: device == null,
+                      onPressed: _busy ? null : () => unawaited(_run(_export)),
+                      child: const Text('Exportar'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton(
+                      clipBehavior: Clip.none,
+                      key: const Key('backup-restore'),
+                      onPressed: _busy ? null : () => unawaited(_run(_restore)),
+                      child: const Text('Restaurar'),
+                    ),
+                  ),
+                ],
               ),
               if (_message case final message?) ...[
                 const SizedBox(height: 24),
@@ -172,6 +202,36 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       ),
     );
   }
+}
+
+class _Section extends StatelessWidget {
+  const new({required this.icon, required this.title, required this.text});
+
+  final IconData icon;
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, size: 28, color: AppColors.accent),
+      const SizedBox(width: 16),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            Text(text, style: const TextStyle(color: AppColors.textMuted)),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 /// Shows what the copy holds and asks how to restore it: true replaces,

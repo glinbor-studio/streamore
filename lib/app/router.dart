@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/programme_reminder_host.dart';
 import 'package:streamora/app/shell.dart';
+import 'package:streamora/app/sync_screen.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/auth/presentation/login_screen.dart';
 import 'package:streamora/features/player/domain/playback.dart';
@@ -43,8 +44,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(
         path: '/',
-        builder: (_, _) =>
-            const ProgrammeReminderHost(child: AdaptiveShell()),
+        builder: (_, _) => const ProgrammeReminderHost(
+          child: SyncLinkHost(child: AdaptiveShell()),
+        ),
       ),
       GoRoute(
         path: '/player',

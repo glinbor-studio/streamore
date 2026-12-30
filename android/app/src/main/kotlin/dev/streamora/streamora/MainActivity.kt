@@ -43,6 +43,7 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     private var pipChannel: MethodChannel? = null
     private var reminders: ProgrammeReminderChannel? = null
+    private var syncLinks: MethodChannel? = null
     private var mediaSession: MediaSession? = null
 
     // Armed by Dart while a video plays: leaving the app floats it.
@@ -76,6 +77,17 @@ class MainActivity : FlutterActivity() {
             this,
             flutterEngine.dartExecutor.binaryMessenger,
         )
+        syncLinks = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "dev.streamora.streamora/sync_link",
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "take" -> result.success(takeSyncLink())
+                    else -> result.notImplemented()
+                }
+            }
+        }
         val filter = IntentFilter().apply {
             addAction(ACTION_PIP_PLAY_PAUSE)
             addAction(ACTION_PIP_PREVIOUS)
@@ -161,6 +173,15 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    // The link that opened the app, once. Reopening from recents delivers
+    // the old intent again: ignore it.
+    private fun takeSyncLink(): String? {
+        val link = intent?.data?.takeIf { it.scheme == "streamore" } ?: return null
+        intent.data = null
+        val old = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        return if (old) null else link.toString()
     }
 
     private fun installApk(path: String?): String {
@@ -352,6 +373,8 @@ class MainActivity : FlutterActivity() {
         // later cold read would replay an older notification.
         setIntent(intent)
         reminders?.onNewIntent(intent)
+        // Dart takes it when it can: signed out, it waits in the intent.
+        if (intent.data?.scheme == "streamore") syncLinks?.invokeMethod("opened", null)
     }
 
     override fun onResume() {

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/backup.dart';
 import 'package:streamora/app/backup_files.dart';
+import 'package:streamora/app/backup_providers.dart';
 import 'package:streamora/app/backup_screen.dart';
 import 'package:streamora/app/backup_store.dart';
 import 'package:streamora/app/composition.dart';
@@ -212,7 +213,7 @@ void main() {
     files.toOpen = copyOf({'movie:2'});
     await pumpApp(tester, size: const Size(1280, 800));
     await openScreen(tester);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();

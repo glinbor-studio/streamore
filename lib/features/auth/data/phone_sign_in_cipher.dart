@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -16,25 +17,42 @@ String? openSealed(String code, String body) {
     final nonce = field('iv');
     final sealed = field('data');
     if (nonce.length != 16) return null;
-    final secret = utf8.encode(code);
-    final expected = _mac(_mac(secret, utf8.encode('streamore-authenticate')), [
-      ...nonce,
-      ...sealed,
-    ]);
-    if (!_same(expected, field('tag'))) return null;
-    final key = _mac(secret, utf8.encode('streamore-encrypt'));
-    final plain = Uint8List(sealed.length);
-    for (var i = 0; i < sealed.length; i += 32) {
-      final counter = ByteData(4)..setUint32(0, i ~/ 32);
-      final block = _mac(key, [...nonce, ...counter.buffer.asUint8List()]);
-      for (var j = i; j < sealed.length && j < i + 32; j++) {
-        plain[j] = sealed[j] ^ block[j - i];
-      }
-    }
-    return utf8.decode(plain);
+    if (!_same(_tag(code, nonce, sealed), field('tag'))) return null;
+    return utf8.decode(_crypt(code, nonce, sealed));
   } on Object {
     return null;
   }
+}
+
+/// Seals [text] with [code], as [phoneSignInCipherScript] does in the page.
+String seal(String code, String text) {
+  final random = Random.secure();
+  final nonce = [for (var i = 0; i < 16; i++) random.nextInt(256)];
+  final sealed = _crypt(code, nonce, utf8.encode(text));
+  return jsonEncode({
+    'iv': base64Encode(nonce),
+    'data': base64Encode(sealed),
+    'tag': base64Encode(_tag(code, nonce, sealed)),
+  });
+}
+
+List<int> _tag(String code, List<int> nonce, List<int> sealed) => _mac(
+  _mac(utf8.encode(code), utf8.encode('streamore-authenticate')),
+  [...nonce, ...sealed],
+);
+
+/// Encrypts, or decrypts what is encrypted.
+Uint8List _crypt(String code, List<int> nonce, List<int> data) {
+  final key = _mac(utf8.encode(code), utf8.encode('streamore-encrypt'));
+  final out = Uint8List(data.length);
+  for (var i = 0; i < data.length; i += 32) {
+    final counter = ByteData(4)..setUint32(0, i ~/ 32);
+    final block = _mac(key, [...nonce, ...counter.buffer.asUint8List()]);
+    for (var j = i; j < data.length && j < i + 32; j++) {
+      out[j] = data[j] ^ block[j - i];
+    }
+  }
+  return out;
 }
 
 List<int> _mac(List<int> key, List<int> data) =>

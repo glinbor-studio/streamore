@@ -188,6 +188,61 @@ void main() {
     });
   });
 
+  group('syncing two devices', () {
+    void expectBoth(BackupData a, BackupData b, Object progress) {
+      for (final joined in [a.syncedWith(b), b.syncedWith(a)]) {
+        expect([for (final p in joined.progress) p.id], progress);
+      }
+    }
+
+    test('joins everything, whichever starts', () {
+      final a = BackupData(
+        progress: [_progress(1, at: 9, position: 5), _progress(5)],
+        watched: const {'movie:7'},
+        items: [_item(1)],
+        channels: const ChannelPrefs(favorites: [30]),
+        hidden: const HiddenLiveCategories(ids: {21}),
+        videoFit: VideoFitMode.fill,
+      );
+      expectBoth(a, _full, [1, 5]);
+      final joined = a.syncedWith(_full);
+      expect(joined.progress.first.updatedAtMs, 9);
+      expect(joined.watched, {'movie:7', 'movie:2', 'episode:3'});
+      expect({for (final item in joined.items) item.id}, {1, 4});
+      expect(joined.folders.single.name, 'Verano');
+      expect(joined.channels.favorites, [30, 10, 11]);
+      expect(joined.hidden.ids, {20, 21});
+      // Each screen keeps its own.
+      expect(joined.videoFit, isNull);
+    });
+
+    test('a title finished on one is not left halfway', () {
+      expectBoth(
+        BackupData(progress: [_progress(1)]),
+        const BackupData(watched: {'movie:1'}),
+        isEmpty,
+      );
+    });
+
+    test('a title being watched again on one is kept', () {
+      expectBoth(
+        BackupData(progress: [_progress(1)], watched: const {'movie:1'}),
+        const BackupData(watched: {'movie:1'}),
+        [1],
+      );
+    });
+
+    test('again changes nothing', () {
+      final other = BackupData(
+        progress: [_progress(2, at: 3), _progress(6, at: 4)],
+        watched: const {'movie:1', 'movie:6'},
+        items: [_item(8)],
+      );
+      final joined = _full.syncedWith(other);
+      expect(_json(joined.syncedWith(joined)), _json(joined));
+    });
+  });
+
   group('a file is rejected when', () {
     test('it is not a copy or is cut short', () {
       final file = _file(_full);
