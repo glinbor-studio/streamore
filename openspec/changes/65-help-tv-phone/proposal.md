@@ -17,8 +17,8 @@ instrucciones.
 - En la tele, el botón de cerrar empieza seleccionado y las flechas mueven
   el texto si no cabe.
 - En una pantalla estrecha, las dos columnas pasan a una.
-- Se dice «para la tele» y no «para Android TV» porque también vale para
-  Fire TV.
+- La tele es «Streamore TV», sin «Android», porque también vale para Fire
+  TV.
 
 ## Límites
 

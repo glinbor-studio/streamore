@@ -69,7 +69,7 @@ void main() {
     }
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
-    expect(find.text('Streamore para la tele'), findsOneWidget);
+    expect(find.text('Streamore TV'), findsOneWidget);
     expect(find.text('Canal anterior o siguiente'), findsOneWidget);
     expect(find.text('Atajos de teclado'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -77,7 +77,7 @@ void main() {
     // The close button has the focus: OK closes the help.
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
-    expect(find.text('Streamore para la tele'), findsNothing);
+    expect(find.text('Streamore TV'), findsNothing);
   });
 
   for (final size in const [Size(360, 800), Size(800, 360)]) {

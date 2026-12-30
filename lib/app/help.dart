@@ -288,11 +288,11 @@ class _HelpDialogState extends ConsumerState<_HelpDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final (device, columns) = widget.television
-        ? ('la tele', _televisionHelp)
+    final (name, columns) = widget.television
+        ? ('Streamore TV', _televisionHelp)
         : defaultTargetPlatform == TargetPlatform.windows
-        ? ('Windows', _windowsHelp)
-        : ('Android', _phoneHelp);
+        ? ('Streamore para Windows', _windowsHelp)
+        : ('Streamore para Android', _phoneHelp);
     final wide = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
     final titles = Theme.of(context).textTheme;
     return Focus(
@@ -322,7 +322,7 @@ class _HelpDialogState extends ConsumerState<_HelpDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Streamore para $device',
+                            name,
                             style: titles.titleLarge?.copyWith(
                               fontWeight: .w700,
                             ),
