@@ -143,12 +143,48 @@ class BackupData {
   /// This data plus [copy], whose entries only add to what is here: the
   /// latest progress of each title wins and everything else is joined.
   /// Doing it twice gives the same result as once.
-  BackupData mergedWith(BackupData copy) {
+  BackupData mergedWith(BackupData copy) => _joined(
+    copy,
+    // Watched here and not in progress: it was finished after the copy.
+    [
+      for (final entry in copy.progress)
+        if (!watched.contains(entry.key) || _inProgress(entry.key)) entry,
+    ],
+    videoFit,
+  );
+
+  /// What this device and [other] should both hold after a sync. Without a
+  /// video fit: each screen keeps its own.
+  BackupData syncedWith(BackupData other) => BackupData(
+    progress: _unfinishedIn(other),
+    watched: watched,
+    folders: folders,
+    items: items,
+    sorts: sorts,
+    channels: channels,
+    hidden: hidden,
+  )._joined(other, other._unfinishedIn(this), null);
+
+  bool _inProgress(String key) => progress.any((entry) => entry.key == key);
+
+  /// The titles in progress here, without those only [other] has finished.
+  /// One marked as watched on both is being watched again, so it stays.
+  List<WatchProgress> _unfinishedIn(BackupData other) => [
+    for (final entry in progress)
+      if (watched.contains(entry.key) ||
+          !other.watched.contains(entry.key) ||
+          other._inProgress(entry.key))
+        entry,
+  ];
+
+  BackupData _joined(
+    BackupData copy,
+    List<WatchProgress> copyProgress,
+    VideoFitMode? videoFit,
+  ) {
     final latest = {for (final entry in progress) entry.key: entry};
-    for (final entry in copy.progress) {
+    for (final entry in copyProgress) {
       final here = latest[entry.key];
-      // Watched here and not in progress: it was finished after the copy.
-      if (here == null && watched.contains(entry.key)) continue;
       if (here == null || entry.updatedAtMs > here.updatedAtMs) {
         latest[entry.key] = entry;
       }

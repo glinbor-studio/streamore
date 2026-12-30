@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:qr/qr.dart';
 import 'package:streamora/features/auth/domain/phone_sign_in.dart';
 import 'package:streamora/features/auth/presentation/auth_failure_message.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/qr_code.dart';
 
 enum _Step { starting, noNetwork, waiting, checking, expired }
 
@@ -153,16 +153,9 @@ class _Code extends StatelessWidget {
       spacing: 48,
       runSpacing: 24,
       children: [
-        Semantics(
-          image: true,
-          label: 'Código QR para abrir la página en el móvil',
-          child: CustomPaint(
-            key: const Key('phone-qr'),
-            size: const Size.square(260),
-            painter: _QrPainter(
-              '${session.address}/#${session.code.replaceAll('-', '')}',
-            ),
-          ),
+        QrCodeImage(
+          key: const Key('phone-qr'),
+          data: '${session.address}/#${session.code.replaceAll('-', '')}',
         ),
         SizedBox(
           width: 380,
@@ -266,46 +259,4 @@ class _BackButton extends StatelessWidget {
     onPressed: () => Navigator.of(context).maybePop(),
     child: const Text('Escribir con el mando'),
   );
-}
-
-/// Black on white with the margin readers need, whatever the theme.
-class _QrPainter extends CustomPainter {
-  new(this.data)
-    : _image = QrImage(QrCode(payload: QrPayload.fromString(data)));
-
-  final String data;
-  final QrImage _image;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const margin = 4;
-    final module = size.width / (_image.moduleCount + margin * 2);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(12)),
-      Paint()..color = Colors.white,
-    );
-    final dark = Path();
-    for (var row = 0; row < _image.moduleCount; row++) {
-      for (var column = 0; column < _image.moduleCount; column++) {
-        if (!_image.isDark(row, column)) continue;
-        dark.addRect(
-          Rect.fromLTWH(
-            (column + margin) * module,
-            (row + margin) * module,
-            module,
-            module,
-          ),
-        );
-      }
-    }
-    canvas.drawPath(
-      dark,
-      Paint()
-        ..color = Colors.black
-        ..isAntiAlias = false,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_QrPainter oldDelegate) => oldDelegate.data != data;
 }

@@ -1,6 +1,6 @@
 # Política de privacidad — Streamore
 
-**Última actualización:** 2026-12-29
+**Última actualización:** 2026-12-30
 
 Streamore es un reproductor OTT genérico desarrollado por Guillermo Linares Borrego («el desarrollador»). Esta política describe qué datos manejan las apps de Windows y Android.
 
@@ -37,9 +37,17 @@ En una tele puedes pulsar «Usar el móvil» para escribir los datos de tu cuent
 
 Los datos van **directos del móvil a la tele**, sin pasar por ningún servidor del desarrollador. Se envían cifrados con el código que muestra la tele, que sirve una sola vez. La página se carga por HTTP, sin el candado del navegador, así que úsala solo en una red de confianza.
 
+## Sincronizar con el móvil
+
+En una tele o en un PC puedes pulsar «Mostrar el código» para pasar datos entre ese aparato y tu móvil. Mientras se muestra el código QR, el aparato responde en tu red de casa. Se cierra al terminar, al salir de esa pantalla o a los 10 minutos.
+
+Los dos aparatos se envían tu progreso (con los nombres de lo que estás viendo), los marcadores de visto, Mi lista, los canales favoritos y recientes, las categorías ocultas y el ajuste de vídeo. También va el identificador de tu cuenta del que no se pueden leer tu usuario ni tu servidor, para comprobar que es la misma en los dos. No se envían tu servidor, tu usuario, tu contraseña, la URL de tu lista ni las descargas.
+
+Los datos van **directos de un aparato a otro**, sin pasar por ningún servidor del desarrollador, y cifrados con el código del QR, que sirve una sola vez. La página que abre la cámara se carga por HTTP, sin el candado del navegador, así que úsalo solo en una red de confianza.
+
 ## Copia de seguridad
 
-Si pulsas «Exportar copia», la app crea un archivo **donde tú elijas**. Contiene tu progreso (con los nombres de lo que estás viendo), los marcadores de visto, Mi lista, los canales favoritos y recientes, las categorías ocultas y el ajuste de vídeo. También lleva la fecha y un identificador de tu cuenta del que no se pueden leer tu usuario ni tu servidor.
+Si pulsas «Exportar», la app crea un archivo **donde tú elijas**. Contiene tu progreso (con los nombres de lo que estás viendo), los marcadores de visto, Mi lista, los canales favoritos y recientes, las categorías ocultas y el ajuste de vídeo. También lleva la fecha y un identificador de tu cuenta del que no se pueden leer tu usuario ni tu servidor.
 
 No contiene tu servidor, tu usuario, tu contraseña, la URL de tu lista ni las descargas. El archivo **no está cifrado**: quien lo abra puede ver qué estás viendo. La app no lo envía a ningún sitio y no se borra al cerrar sesión ni al desinstalarla; eliminarlo depende de ti.
 
@@ -54,7 +62,7 @@ La app solo se comunica con:
 
 Como en cualquier conexión a internet, esos servicios reciben tu dirección IP.
 
-En una tele, además, responde a tu móvil dentro de tu red de casa mientras se muestra el código QR de «Usar el móvil».
+Además, una tele o un PC responde a tu móvil dentro de tu red de casa mientras muestra el código QR de «Usar el móvil» (solo en la tele) o de «Sincronizar con el móvil».
 
 Algunos proveedores solo ofrecen HTTP sin cifrar. Si configuras ese tipo de servidor o lista, el tráfico hacia él no está cifrado. El desarrollador no intercepta, registra ni inspecciona ese tráfico.
 

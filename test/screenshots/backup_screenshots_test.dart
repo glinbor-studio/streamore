@@ -15,6 +15,7 @@ import 'package:streamora/app/backup_screen.dart';
 import 'package:streamora/app/composition.dart';
 import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/domain/credentials.dart';
+import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/domain/channel_prefs.dart';
 import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
@@ -91,6 +92,7 @@ void _suite(String platform, Size size, double dpr) {
         checker: (_) async {},
       ),
       extraOverrides: [
+        televisionProvider.overrideWith((ref) => platform == 'tv'),
         backupFilesProvider.overrideWithValue(const _Files()),
         hiddenLiveCategoriesAccountKeyProvider.overrideWith(
           buildHiddenLiveCategoriesAccountKey,
@@ -111,6 +113,8 @@ void _suite(String platform, Size size, double dpr) {
     if (platform == 'tv') {
       // With the remote, so the selected button shows its ring.
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     } else {

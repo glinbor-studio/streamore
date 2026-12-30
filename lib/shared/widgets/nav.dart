@@ -321,8 +321,8 @@ class IconRail extends StatelessWidget {
           if (onBackup != null)
             _RailButton(
               buttonKey: const Key('backup'),
-              label: 'Copia de seguridad',
-              icon: Icons.settings_backup_restore,
+              label: 'Sincronizar y copia',
+              icon: Icons.sync,
               selected: false,
               extended: extended,
               onTap: onBackup!,

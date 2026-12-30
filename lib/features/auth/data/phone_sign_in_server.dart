@@ -14,7 +14,7 @@ Future<PhoneSignInSession?> startPhoneSignIn({
   required void Function() onExpired,
   bool? m3u,
   Duration lifetime = const Duration(minutes: 10),
-  Future<InternetAddress?> Function() findAddress = _homeAddress,
+  Future<InternetAddress?> Function() findAddress = findHomeAddress,
 }) async {
   try {
     final address = await findAddress();
@@ -31,7 +31,8 @@ Future<PhoneSignInSession?> startPhoneSignIn({
   }
 }
 
-Future<InternetAddress?> _homeAddress() async {
+/// Address of this device in the home network, or null without one.
+Future<InternetAddress?> findHomeAddress() async {
   final interfaces = await NetworkInterface.list(
     type: InternetAddressType.IPv4,
   );
@@ -45,19 +46,38 @@ Future<InternetAddress?> _homeAddress() async {
 
 /// Chooses the address of the home network among (interface, address)
 /// pairs: a private one, on Wi-Fi or cable if possible, and never that of
-/// a VPN or mobile data.
+/// a VPN, mobile data or the virtual machines of a computer.
 String? pickHomeAddress(List<(String, String)> candidates) {
-  final private = RegExp(r'^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)');
-  final remote = RegExp('^(tun|tap|ppp|wg|ipsec|rmnet|ccmni|pdp)');
-  final local = RegExp('^(wlan|eth|en|wl)');
-  final usable = [
-    for (final (name, address) in candidates)
-      if (private.hasMatch(address) && !remote.hasMatch(name)) (name, address),
-  ];
-  for (final (name, address) in usable) {
-    if (local.hasMatch(name)) return address;
+  final remote = RegExp(
+    '^(tun|tap|ppp|wg|ipsec|rmnet|ccmni|pdp)|vpn|vethernet|virtual|vmware|wsl',
+    caseSensitive: false,
+  );
+  final local = RegExp('^(wlan|eth|en|wl|wi-?fi)', caseSensitive: false);
+  // The host side of a virtual network ends in .1, like a router.
+  int rank((String, String) candidate) =>
+      (candidate.$2.endsWith('.1') ? 2 : 0) +
+      (local.hasMatch(candidate.$1) ? 0 : 1);
+  (String, String)? best;
+  for (final candidate in candidates) {
+    final (name, address) = candidate;
+    if (!isPrivateAddress(address) || remote.hasMatch(name)) continue;
+    if (best == null || rank(candidate) < rank(best)) best = candidate;
   }
-  return usable.firstOrNull?.$2;
+  return best?.$2;
+}
+
+/// Whether [address] is an IPv4 address of a home network.
+bool isPrivateAddress(String address) =>
+    InternetAddress.tryParse(address)?.type == InternetAddressType.IPv4 &&
+    RegExp(r'^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)').hasMatch(address);
+
+/// Twelve characters that are not mistaken for one another.
+String newPhoneCode() {
+  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  final random = Random.secure();
+  return [
+    for (var i = 0; i < 12; i++) alphabet[random.nextInt(alphabet.length)],
+  ].join();
 }
 
 class _PhoneSignInServer implements PhoneSignInSession {
@@ -84,18 +104,9 @@ class _PhoneSignInServer implements PhoneSignInSession {
   final PhoneAccountHandler onAccount;
   final void Function() onExpired;
   final bool? m3u;
-  final String _code = _newCode();
+  final String _code = newPhoneCode();
   late final Timer _expiry;
   bool _busy = false;
-
-  /// Twelve characters that are not mistaken for one another.
-  static String _newCode() {
-    const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-    final random = Random.secure();
-    return [
-      for (var i = 0; i < 12; i++) alphabet[random.nextInt(alphabet.length)],
-    ].join();
-  }
 
   @override
   late final String address;
