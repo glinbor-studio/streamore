@@ -6,13 +6,16 @@
 
 #include <memory>
 
+#include "media_controls.h"
 #include "win32_window.h"
+#include "window_state.h"
 
 // A window that does nothing but host a Flutter view.
 class FlutterWindow : public Win32Window {
  public:
-  // Creates a new FlutterWindow hosting a Flutter view running |project|.
-  explicit FlutterWindow(const flutter::DartProject& project);
+  // Creates a new FlutterWindow hosting a Flutter view running |project|. It
+  // keeps |state|, which must outlive it, up to date.
+  FlutterWindow(const flutter::DartProject& project, WindowState* state);
   virtual ~FlutterWindow();
 
  protected:
@@ -28,6 +31,10 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  WindowState* state_;
+
+  std::unique_ptr<MediaControls> media_controls_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

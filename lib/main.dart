@@ -53,6 +53,7 @@ class StreamoraApp extends ConsumerWidget {
         routerConfig: router,
         builder: (context, child) => EscapeGoesBack(
           navigatorKey: router.routerDelegate.navigatorKey,
+          inPlayer: () => router.state.matchedLocation == '/player',
           child: child ?? const SizedBox.shrink(),
         ),
         theme: AppTheme.dark(focusRingVisible: ringVisible),

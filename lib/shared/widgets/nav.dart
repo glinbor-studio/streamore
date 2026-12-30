@@ -204,6 +204,7 @@ class IconRail extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelected,
     required this.onLogout,
+    this.onHelp,
     this.onUpdates,
     this.onEditAccount,
     this.onBackup,
@@ -223,6 +224,9 @@ class IconRail extends StatelessWidget {
 
   /// Called when the sign-out button is pressed.
   final VoidCallback onLogout;
+
+  /// Called when the help entry is pressed, when there is one.
+  final VoidCallback? onHelp;
 
   /// Called when the updates entry is pressed, when there is one.
   final VoidCallback? onUpdates;
@@ -299,6 +303,15 @@ class IconRail extends StatelessWidget {
               ),
             ),
           const Spacer(),
+          if (onHelp != null)
+            _RailButton(
+              buttonKey: const Key('help'),
+              label: 'Ayuda',
+              icon: Icons.help_outline,
+              selected: false,
+              extended: extended,
+              onTap: onHelp!,
+            ),
           if (onUpdates != null)
             _RailButton(
               buttonKey: const Key('updates'),

@@ -58,3 +58,10 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build windows --release
+      # To try a pull request on a real computer before merging it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.event_name == 'pull_request'
+        with:
+          name: streamore-windows
+          path: build/windows/x64/runner/Release
+          retention-days: 7

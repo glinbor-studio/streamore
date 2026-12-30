@@ -3,7 +3,9 @@
 #include <windows.h>
 
 #include "flutter_window.h"
+#include "single_instance.h"
 #include "utils.h"
+#include "window_state.h"
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
@@ -12,6 +14,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   if (!::AttachConsole(ATTACH_PARENT_PROCESS) && ::IsDebuggerPresent()) {
     CreateAndAttachConsole();
   }
+
+  constexpr const wchar_t* kTitle = L"Streamore";
+#ifndef _DEBUG
+  // A debug build can run next to the installed app.
+  if (!ClaimSingleInstance(kTitle)) {
+    return EXIT_SUCCESS;
+  }
+#endif
 
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
@@ -24,10 +34,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
-  FlutterWindow window(project);
-  Win32Window::Point origin(10, 10);
-  Win32Window::Size size(1280, 720);
-  if (!window.Create(L"Streamore", origin, size)) {
+  WindowState window_state;
+  FlutterWindow window(project, &window_state);
+  if (!window.Create(kTitle, window_state.InitialFrame())) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

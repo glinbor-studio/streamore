@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/app/app_shortcuts.dart';
 import 'package:streamora/app/backup_screen.dart';
 import 'package:streamora/app/continue_watching.dart';
 import 'package:streamora/app/edit_account.dart';
@@ -11,6 +13,7 @@ import 'package:streamora/app/library_widgets.dart';
 import 'package:streamora/app/session_cleanup.dart';
 import 'package:streamora/features/auth/domain/auth_session.dart';
 import 'package:streamora/features/auth/presentation/auth_providers.dart';
+import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/live_screen.dart';
 import 'package:streamora/features/catalog/presentation/movies_screen.dart';
 import 'package:streamora/features/catalog/presentation/series_screen.dart';
@@ -279,8 +282,25 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     _visited.add(i);
   });
 
+  /// Focuses the search box of the section on display, when it has one.
+  bool _focusSearch() {
+    for (final node in _bodyScope.traversalDescendants) {
+      final search = node.context?.findAncestorWidgetOfExactType<SearchField>();
+      if (search == null) continue;
+      node.requestFocus();
+      return true;
+    }
+    return false;
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AppShortcuts(
+    onSection: _select,
+    onSearch: _focusSearch,
+    child: _shell(context),
+  );
+
+  Widget _shell(BuildContext context) {
     final updatesPending = ref.watch(
       updateControllerProvider.select((state) => state.pending),
     );
@@ -328,6 +348,9 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
                     selectedIndex: _index,
                     onSelected: _select,
                     onLogout: () => unawaited(_confirmSignOut(context)),
+                    onHelp: defaultTargetPlatform == TargetPlatform.windows
+                        ? () => unawaited(showWindowsHelp(context))
+                        : null,
                     onUpdates: _openUpdates,
                     onEditAccount: editAccount,
                     onBackup: openBackup,
