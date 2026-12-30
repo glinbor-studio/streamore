@@ -106,7 +106,6 @@ void _suite(String platform, Size size, double dpr) {
       await tester.tap(menu);
       await tester.pumpAndSettle();
     }
-    await shotScreenshot(tester, '$platform-46-backup-entry', dpr);
     await tester.tap(find.byKey(const Key('backup')));
     await tester.pumpAndSettle();
     await shotScreenshot(tester, '$platform-46-backup', dpr);

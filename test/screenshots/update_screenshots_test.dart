@@ -14,6 +14,8 @@
 // See .github/workflows/screenshots.yml.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
+import 'package:streamora/features/auth/domain/credentials.dart';
 import 'package:streamora/features/updates/domain/app_version.dart';
 import 'package:streamora/features/updates/domain/update_installer.dart';
 import 'package:streamora/features/updates/domain/update_release.dart';
@@ -21,6 +23,7 @@ import 'package:streamora/features/updates/domain/update_repository.dart';
 import 'package:streamora/features/updates/domain/update_store.dart';
 import 'package:streamora/features/updates/presentation/update_providers.dart';
 
+import '../features/auth/fakes.dart';
 import 'screenshot_harness.dart';
 import 'screenshots_test.dart';
 
@@ -86,6 +89,18 @@ void _suite(
       tester,
       size,
       dpr,
+      // With an account, the menu of the phone shows every entry.
+      authRepository: wide
+          ? null
+          : XtreamAuthRepository(
+              store: FakeCredentialStore()
+                ..stored = const Credentials(
+                  server: 'http://example.com:8080',
+                  username: 'usuario',
+                  password: 'password',
+                ),
+              checker: (_) async {},
+            ),
       extraOverrides: [
         buildInfoProvider.overrideWithValue(
           BuildInfo(
@@ -98,7 +113,8 @@ void _suite(
         updateInstallerProvider.overrideWithValue(_FakeInstaller(target)),
       ],
     );
-    await enterDemoScreenshot(tester);
+    if (wide) await enterDemoScreenshot(tester);
+    await tester.pumpAndSettle();
 
     // The notice shows on entry, over the home sections.
     expect(find.byKey(const Key('update-notice-dialog')), findsOneWidget);

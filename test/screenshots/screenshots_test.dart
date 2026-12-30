@@ -775,18 +775,15 @@ void _episodeSuite(String platform, Size size, double dpr) {
   });
 }
 
-/// The desktop navigation rail at an extended and a narrow window width.
+/// The desktop navigation rail at a narrow window width; the wide one is in
+/// every other capture.
 void _railSuite() {
-  for (final size in const [Size(1280, 800), Size(700, 800)]) {
-    testScreenshots('rail screenshots at ${size.width.toInt()} px', (
-      tester,
-    ) async {
-      await loadScreenshotFonts(tester);
-      await pumpScreenshotApp(tester, size, 1);
-      await enterDemoScreenshot(tester);
-      await shotScreenshot(tester, 'windows-11-rail-${size.width.toInt()}', 1);
-    });
-  }
+  testScreenshots('narrow rail screenshot', (tester) async {
+    await loadScreenshotFonts(tester);
+    await pumpScreenshotApp(tester, const Size(700, 800), 1);
+    await enterDemoScreenshot(tester);
+    await shotScreenshot(tester, 'windows-11-rail-700', 1);
+  });
 }
 
 /// The movie grid on a wide monitor, and a poster under the mouse.

@@ -39,8 +39,10 @@ void _suite(String platform, Size size, double dpr) {
     if (menu.evaluate().isNotEmpty) {
       await tester.tap(menu);
       await tester.pumpAndSettle();
+    } else {
+      // The menu of the phone is in the update screenshots.
+      await shotScreenshot(tester, '$platform-45-edit-account-entry', dpr);
     }
-    await shotScreenshot(tester, '$platform-45-edit-account-entry', dpr);
     await tester.tap(find.byKey(const Key('edit-account')));
     await tester.pumpAndSettle();
     await shotScreenshot(tester, '$platform-45-edit-account', dpr);
