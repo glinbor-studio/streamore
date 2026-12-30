@@ -1,7 +1,7 @@
 name: PR APK
 
 # Builds the pull request as a release-signed APK when someone with write access
-# comments /apk on it, publishes the APKs as assets of a per-PR prerelease
+# comments /apk on it, publishes the APK as the asset of a per-PR prerelease
 # (tag pr-<number>, recreated on every /apk) and answers on the PR with a
 # direct download link to the .apk asset. The result is a single comment per
 # pull request (hidden marker below), edited in place on every /apk with the
@@ -167,15 +167,14 @@ jobs:
             echo "::error::La última versión publicada no tiene el formato vX.Y.Z: $LATEST"
             exit 1
           }
-          # Same number as in release.yml, with nothing added per processor.
+          # Same number and processors as in release.yml.
           BUILD_NUMBER=$((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3] + 2000))
-          flutter build apk --release --split-per-abi \
-            --android-project-arg=force-version-code-ignoring-abi=true \
+          flutter build apk --release --target-platform android-arm,android-arm64 \
             --build-number="$BUILD_NUMBER" \
             --dart-define=TMDB_READ_TOKEN=${TMDB_READ_TOKEN} \
             --dart-define=STREAMORE_VERSION="$VERSION" \
             --dart-define=STREAMORE_CHANNEL="$CHANNEL"
-      - name: Verify the APKs and name them
+      - name: Verify the APK and name it
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           HEAD_REF: ${{ steps.pr.outputs.head_ref }}
@@ -185,32 +184,32 @@ jobs:
           out=build/app/outputs/flutter-apk
           slug="$(printf '%s' "$HEAD_REF" | tr -c 'A-Za-z0-9._-' '-' | sed 's/^-*//; s/-*$//')"
           test -n "$slug" || slug=pr
-          for pair in "arm64-v8a:arm64" "armeabi-v7a:armv7"; do
-            abi=${pair%%:*}
-            suffix=${pair##*:}
-            apk="$out/app-$abi-release.apk"
-            test -f "$apk"
-            # Every signer on the APK must equal the expected one
-            # (a single unique digest, so a second signer would fail the
-            # comparison). apksigner prints every certificate on newer
-            # build-tools versions and only the first on older ones; the
-            # grep keeps the SHA-256 line (the first one, with --verbose).
-            digests=$("$APKSIGNER" verify --print-certs --verbose "$apk" 2>/dev/null | grep 'certificate SHA-256 digest:' | grep -oE '[0-9a-fA-F]{64}' | sort -u)
-            echo "$apk certificate SHA-256: $digests"
-            if [ "$digests" != "$EXPECTED_CERT_SHA256" ]; then
-              echo "::error::APK $abi is not signed with the expected release certificate."
-              exit 1
-            fi
-            mv "$apk" "$out/streamore-pr${PR_NUMBER}-${slug}-${suffix}.apk"
-          done
+          apk="$out/app-release.apk"
+          abis=$(unzip -Z1 "$apk" 'lib/*' | cut -d/ -f2 | sort -u | xargs)
+          if [ "$abis" != "arm64-v8a armeabi-v7a" ]; then
+            echo "::error::The APK must only have arm64-v8a and armeabi-v7a libraries, found: $abis"
+            exit 1
+          fi
+          # Every signer on the APK must equal the expected one
+          # (a single unique digest, so a second signer would fail the
+          # comparison). apksigner prints every certificate on newer
+          # build-tools versions and only the first on older ones; the
+          # grep keeps the SHA-256 line (the first one, with --verbose).
+          digests=$("$APKSIGNER" verify --print-certs --verbose "$apk" 2>/dev/null | grep 'certificate SHA-256 digest:' | grep -oE '[0-9a-fA-F]{64}' | sort -u)
+          echo "$apk certificate SHA-256: $digests"
+          if [ "$digests" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::The APK is not signed with the expected release certificate."
+            exit 1
+          fi
+          mv "$apk" "$out/streamore-pr${PR_NUMBER}-${slug}.apk"
           echo "SLUG=$slug" >> "$GITHUB_ENV"
           ls -l "$out"/streamore-pr*.apk
 
       # Publish as release assets so the PR comment can link straight to the
       # .apk file: one tap downloads it, no Actions artifact ZIP in between.
       # The pr-<number> prerelease is recreated on every /apk, so the tag
-      # always points at the tested commit and only the latest APKs remain.
-      - name: Publish the APKs as a prerelease
+      # always points at the tested commit and only the latest APK remains.
+      - name: Publish the APK as a prerelease
         id: publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -220,20 +219,17 @@ jobs:
         run: |
           set -euo pipefail
           out=build/app/outputs/flutter-apk
-          arm64="$out/streamore-pr${PR_NUMBER}-${SLUG}-arm64.apk"
-          armv7="$out/streamore-pr${PR_NUMBER}-${SLUG}-armv7.apk"
-          test -f "$arm64"
-          test -f "$armv7"
+          apk="$out/streamore-pr${PR_NUMBER}-${SLUG}.apk"
+          test -f "$apk"
           tag="pr-${PR_NUMBER}"
           gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$tag" "$arm64" "$armv7" \
+          gh release create "$tag" "$apk" \
             --prerelease \
             --target "$HEAD_SHA" \
             --title "Streamore PR${PR_NUMBER}" \
             --notes "APK de prueba de la PR #${PR_NUMBER} (rama \`${HEAD_REF}\`, commit \`${HEAD_SHA}\`). Firmado como la Release; se instala encima de la versión normal conservando los datos y se ve como **Streamore PR${PR_NUMBER}**. Comenta \`/apk\` en la PR para compilar una versión nueva."
           base="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${tag}"
-          echo "arm64_url=${base}/$(basename "$arm64")" >> "$GITHUB_OUTPUT"
-          echo "armv7_url=${base}/$(basename "$armv7")" >> "$GITHUB_OUTPUT"
+          echo "apk_url=${base}/$(basename "$apk")" >> "$GITHUB_OUTPUT"
           echo "release_url=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${tag}" >> "$GITHUB_OUTPUT"
 
       - name: Report the result on the PR
@@ -243,8 +239,7 @@ jobs:
           HEAD_REF: ${{ steps.pr.outputs.head_ref }}
           HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
           JOB_STATUS: ${{ job.status }}
-          APK_ARM64_URL: ${{ steps.publish.outputs.arm64_url }}
-          APK_ARMV7_URL: ${{ steps.publish.outputs.armv7_url }}
+          APK_URL: ${{ steps.publish.outputs.apk_url }}
           RELEASE_URL: ${{ steps.publish.outputs.release_url }}
         with:
           script: |
@@ -295,7 +290,7 @@ jobs:
                     marker,
                     `📱 **APK de la PR #${prNumber} listo**`,
                     '',
-                    `[![Descargar APK PR ${prNumber}](${badge})](${process.env.APK_ARM64_URL})`,
+                    `[![Descargar APK PR ${prNumber}](${badge})](${process.env.APK_URL})`,
                     ...(downloaderCode
                       ? [
                           '',
@@ -307,9 +302,8 @@ jobs:
                         ]
                       : []),
                     '',
-                    'Toca el botón y se descarga el APK directamente (arm64, el de ' +
-                      'casi cualquier móvil actual). ' +
-                      `[Versión armv7](${process.env.APK_ARMV7_URL}) · ` +
+                    'Toca el botón y se descarga el APK directamente. Es el mismo ' +
+                      'para el móvil y para la tele. ' +
                       `[Release de la PR](${process.env.RELEASE_URL}). ` +
                       'Se instala encima de la versión normal conservando tus datos ' +
                       `y se ve como **Streamore PR${prNumber}**. ` +

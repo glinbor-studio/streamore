@@ -10,7 +10,7 @@ PR title (for example `streamore-pr118-picture-in-picture.apk`).
 ### Scenario: testing Picture-in-Picture before merging
 - WHEN the workflow is dispatched with PR 118
 - THEN the run produces an artifact containing
-  `streamore-pr118-...-arm64.apk` signed with the release certificate
+  `streamore-pr118-....apk` signed with the release certificate
 - AND installing it over the release build keeps the app data
 
 ### Scenario: fork pull request
