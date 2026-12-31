@@ -90,4 +90,66 @@ void main() {
     expect(find.byIcon(Icons.subtitles_outlined), findsOneWidget);
     expect(find.byIcon(Icons.audiotrack_outlined), findsOneWidget);
   });
+
+  testWidgets('an episode arrow only shows when there is such an episode', (
+    tester,
+  ) async {
+    final labels = ValueNotifier(const EpisodeLabels(next: '2'));
+    final choices = ValueNotifier<TrackChoices>((
+      audio: false,
+      subtitles: false,
+    ));
+    addTearDown(labels.dispose);
+    addTearDown(choices.dispose);
+    final calls = <String>[];
+    const play = Key('play');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MobilePlayerControls(
+          labels: labels,
+          isLive: false,
+          canZap: false,
+          choices: choices,
+          onBack: () {},
+          onChannels: () {},
+          onPreviousChannel: () => calls.add('previous'),
+          onNextChannel: () => calls.add('next'),
+          onSubtitles: () {},
+          onAudio: () {},
+          onToggleFit: () {},
+          child: Builder(
+            builder: (context) => Scaffold(
+              body: Row(
+                children: [
+                  for (final w in MaterialVideoControlsTheme.of(
+                    context,
+                  ).normal.primaryButtonBar)
+                    // media_kit's own button needs a VideoState above it.
+                    if (w is MaterialPlayOrPauseButton)
+                      const SizedBox.square(key: play, dimension: 56)
+                    else
+                      w,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final previous = find.byTooltip('Episodio anterior').hitTestable();
+    final next = find.byTooltip('Episodio siguiente').hitTestable();
+
+    expect(previous, findsNothing);
+    await tester.tap(next);
+    final centre = tester.getCenter(find.byKey(play));
+
+    labels.value = const EpisodeLabels(previous: '1');
+    await tester.pump();
+    expect(next, findsNothing);
+    await tester.tap(previous);
+    expect(calls, ['next', 'previous']);
+    // The empty side keeps its space, so play stays in the middle.
+    expect(tester.getCenter(find.byKey(play)), centre);
+  });
 }

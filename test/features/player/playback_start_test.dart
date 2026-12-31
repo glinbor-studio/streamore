@@ -1,10 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:media_kit_video/media_kit_video.dart';
 import 'package:streamora/features/player/presentation/playback_start.dart';
-import 'package:streamora/features/player/presentation/video_controls_theme.dart';
 
 void main() {
   group('playbackStart', () {
@@ -46,29 +43,5 @@ void main() {
       await pumpEventQueue();
       expect(started, isTrue);
     });
-  });
-
-  testWidgets('the buffering spinner yields to the starting one', (
-    tester,
-  ) async {
-    final starting = ValueNotifier(true);
-    addTearDown(starting.dispose);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: mobileVideoControlsTheme(
-          Builder(
-            builder: (context) =>
-                MaterialVideoControlsTheme.of(context)
-                    .normal
-                    .bufferingIndicatorBuilder!(context),
-          ),
-          starting: starting,
-        ),
-      ),
-    );
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-    starting.value = false;
-    await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 }

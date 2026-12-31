@@ -9,7 +9,12 @@ const double skipLabelHeight = 16;
 /// the slot and stays level with the play button next to it.
 class SkipButtonSlot extends StatelessWidget {
   /// Creates a slot around [button] with [label] above it.
-  const new({required this.button, required this.label, super.key});
+  const new({
+    required this.button,
+    required this.label,
+    this.visible = true,
+    super.key,
+  });
 
   /// The skip button.
   final Widget button;
@@ -17,13 +22,23 @@ class SkipButtonSlot extends StatelessWidget {
   /// Label shown above the button (may be empty).
   final Widget label;
 
+  /// False when there is nowhere to skip to. The space stays, so the play
+  /// button does not move.
+  final bool visible;
+
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      SizedBox(height: skipLabelHeight, child: label),
-      button,
-      const SizedBox(height: skipLabelHeight),
-    ],
+  Widget build(BuildContext context) => Visibility(
+    visible: visible,
+    maintainSize: true,
+    maintainAnimation: true,
+    maintainState: true,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(height: skipLabelHeight, child: label),
+        button,
+        const SizedBox(height: skipLabelHeight),
+      ],
+    ),
   );
 }

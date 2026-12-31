@@ -40,17 +40,9 @@ Widget mobileVideoControlsTheme(
   void Function(double)? onVolumeChanged,
   void Function(double)? onBrightnessChanged,
   VoidCallback? onPictureInPicture,
-  ValueListenable<bool>? starting,
 }) {
-  // The player shows its own spinner until the first picture.
-  Widget bufferingIndicator(BuildContext context) {
-    const spinner = CircularProgressIndicator(color: Colors.white);
-    if (starting == null) return spinner;
-    return ValueListenableBuilder<bool>(
-      valueListenable: starting,
-      builder: (_, value, _) => value ? const SizedBox.shrink() : spinner,
-    );
-  }
+  // The player screen shows the only spinner, see PlayerSpinner.
+  Widget bufferingIndicator(BuildContext context) => const SizedBox.shrink();
 
   final effectiveBottomButtonBar = bottomButtonBar == null
       ? null

@@ -34,7 +34,14 @@ String episodeLabel(PlaybackTarget target) {
 @immutable
 class EpisodeLabels {
   /// Creates labels from already computed texts.
-  const new({this.current, this.previous, this.next});
+  const new({
+    this.current,
+    this.previous,
+    this.next,
+    bool? hasPrevious,
+    bool? hasNext,
+  }) : hasPrevious = hasPrevious ?? previous != null,
+       hasNext = hasNext ?? next != null;
 
   /// Labels for [current] and its neighbours in the queue.
   factory of(
@@ -45,6 +52,8 @@ class EpisodeLabels {
     current: episodeLabel(current),
     previous: previous == null ? null : episodeNumber(previous),
     next: next == null ? null : episodeNumber(next),
+    hasPrevious: previous != null,
+    hasNext: next != null,
   );
 
   /// Top bar label of what is being played.
@@ -56,13 +65,22 @@ class EpisodeLabels {
   /// Episode number of the next episode.
   final String? next;
 
+  /// Whether there is a previous episode, even without a known number.
+  final bool hasPrevious;
+
+  /// Whether there is a next episode, even without a known number.
+  final bool hasNext;
+
   @override
   bool operator ==(Object other) =>
       other is EpisodeLabels &&
       other.current == current &&
       other.previous == previous &&
-      other.next == next;
+      other.next == next &&
+      other.hasPrevious == hasPrevious &&
+      other.hasNext == hasNext;
 
   @override
-  int get hashCode => Object.hash(current, previous, next);
+  int get hashCode =>
+      Object.hash(current, previous, next, hasPrevious, hasNext);
 }
