@@ -1,8 +1,5 @@
-// Renders the edit account form and the entries that open it, over the
-// real app and demo data with a fictional account.
-//
-// Separate file on purpose: the form does not exist on the base, so its
-// screens publish as new while the rest still render their before.
+// Renders the edit account form and the rail of an account, over the real
+// app and demo data with a fictional account.
 //
 // Skipped unless SCREENSHOTS_DIR is set.
 // See .github/workflows/screenshots.yml.
@@ -39,8 +36,10 @@ void _suite(String platform, Size size, double dpr) {
     if (menu.evaluate().isNotEmpty) {
       await tester.tap(menu);
       await tester.pumpAndSettle();
+    } else {
+      // The menu of the phone is in the update screenshots.
+      await shotScreenshot(tester, '$platform-45-edit-account-entry', dpr);
     }
-    await shotScreenshot(tester, '$platform-45-edit-account-entry', dpr);
     await tester.tap(find.byKey(const Key('edit-account')));
     await tester.pumpAndSettle();
     await shotScreenshot(tester, '$platform-45-edit-account', dpr);

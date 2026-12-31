@@ -1,4 +1,4 @@
-// Renders the help of each device and its entry in the menu.
+// Renders the help of each device.
 //
 // Skipped unless SCREENSHOTS_DIR is set.
 // See .github/workflows/screenshots.yml.
@@ -33,8 +33,10 @@ void _suite(
     await tester.tap(demo);
     await tester.pumpAndSettle();
     final menu = find.byKey(const Key('profile-menu'));
-    if (menu.evaluate().isNotEmpty) await tester.tap(menu);
-    await shotScreenshot(tester, '$platform-47-help-menu', dpr);
+    if (menu.evaluate().isNotEmpty) {
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.byKey(const Key('help')));
     await shotScreenshot(tester, '$platform-47-help', dpr);
     debugDefaultTargetPlatformOverride = null;
