@@ -267,6 +267,16 @@ void main() {
       expect(find.text('1 descarga'), findsOneWidget);
     });
 
+    testWidgets('the title starts where the folders start', (tester) async {
+      for (final width in [400.0, 1280.0]) {
+        await pumpLibrary(tester, size: Size(width, 900));
+        expect(
+          tester.getTopLeft(find.text('Mi lista')).dx,
+          tester.getTopLeft(find.byType(FolderMosaic).first).dx,
+        );
+      }
+    });
+
     testWidgets('the Descargas folder shows the covers it holds', (
       tester,
     ) async {

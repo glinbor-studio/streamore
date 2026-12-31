@@ -185,7 +185,7 @@ void main() {
     for (final finder in [
       find.textContaining('episodios vistos'),
       find.byType(ChoiceChip),
-      find.byType(EpisodeCard),
+      find.byKey(const Key('episode-card-body')),
     ]) {
       expect(tester.getTopLeft(finder).dx, left);
     }

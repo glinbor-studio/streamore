@@ -269,7 +269,8 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                   const SizedBox(height: 12),
                   for (final e in episodes)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                      // The card brings its own margin of 4.
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                       child: EpisodeCard(
                         number: e.number,
                         title: e.title,

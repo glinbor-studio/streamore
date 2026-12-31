@@ -236,6 +236,7 @@ abstract final class AppTheme {
     fontFamily: 'Archivo',
     fontSize: 22,
     height: 28 / 22,
+    leadingDistribution: TextLeadingDistribution.even,
     fontWeight: FontWeight.w800,
     color: AppColors.text,
   );
