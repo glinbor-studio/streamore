@@ -89,8 +89,7 @@ void main() {
     });
 
     test('store and test channels never prompt', () {
-      for (final channel in UpdateChannel.values) {
-        if (channel == UpdateChannel.github) continue;
+      for (final channel in [UpdateChannel.store, UpdateChannel.test]) {
         expect(
           shouldShowUpdateNotice(
             channel: channel,
@@ -225,7 +224,6 @@ void main() {
     test('parses channel names, defaulting to test', () {
       expect(UpdateChannel.parse('github'), UpdateChannel.github);
       expect(UpdateChannel.parse('store'), UpdateChannel.store);
-      expect(UpdateChannel.parse('amazon'), UpdateChannel.amazon);
       expect(UpdateChannel.parse('prueba'), UpdateChannel.test);
       expect(UpdateChannel.parse(''), UpdateChannel.test);
       expect(UpdateChannel.parse('whatever'), UpdateChannel.test);

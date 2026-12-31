@@ -126,31 +126,6 @@ jobs:
         with:
           name: android
           path: streamore-android.apk
-      # Same app for the Amazon Appstore, which updates it: no update notice
-      # and no permission to install apps. Uploaded by hand to that store.
-      - name: Rebuild for the Amazon Appstore (amazon channel)
-        env:
-          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
-          ORG_GRADLE_PROJECT_streamoreChannel: amazon
-        run: |
-          set -euo pipefail
-          VERSION="${TAG#v}"
-          flutter build apk --release --target-platform android-arm,android-arm64 \
-            --build-name="$VERSION" --build-number="$BUILD_NUMBER" \
-            --dart-define=TMDB_READ_TOKEN="$TMDB_READ_TOKEN" \
-            --dart-define=STREAMORE_VERSION="$VERSION" \
-            --dart-define=STREAMORE_CHANNEL=amazon
-          mv build/app/outputs/flutter-apk/app-release.apk streamore-amazon.apk
-          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
-          "$AAPT" dump permissions streamore-amazon.apk > permissions.txt
-          if grep REQUEST_INSTALL_PACKAGES permissions.txt; then
-            echo "::error::The Amazon Appstore build must not be able to install apps."
-            exit 1
-          fi
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: amazon-store
-          path: streamore-amazon.apk
 
   windows:
     runs-on: windows-latest
@@ -228,8 +203,8 @@ jobs:
         with:
           ref: ${{ env.TAG }}
           persist-credentials: false
-      # Intentionally download only the public artifacts: the unsigned MSIX and
-      # the Amazon APK are for their stores, not for GitHub Releases.
+      # Intentionally download only the public artifacts: the unsigned MSIX is
+      # for Partner Center and must not be published on GitHub Releases.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: android

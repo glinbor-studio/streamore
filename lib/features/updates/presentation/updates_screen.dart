@@ -50,11 +50,6 @@ class UpdatesScreen extends ConsumerWidget {
                   'Las actualizaciones llegan desde Microsoft Store.',
                   textAlign: TextAlign.center,
                 )
-              else if (state.buildInfo.channel == UpdateChannel.amazon)
-                const Text(
-                  'Las actualizaciones llegan desde la tienda de Amazon.',
-                  textAlign: TextAlign.center,
-                )
               else if (state.buildInfo.channel == UpdateChannel.test)
                 const Text(
                   'Esta es una versión de prueba: no avisa de '
