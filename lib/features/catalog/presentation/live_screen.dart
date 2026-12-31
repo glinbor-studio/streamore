@@ -8,7 +8,6 @@ import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/domain/channel_prefs.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
-import 'package:streamora/features/catalog/domain/epg_grid.dart';
 import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
 import 'package:streamora/features/catalog/domain/live_categories.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
@@ -19,6 +18,7 @@ import 'package:streamora/features/catalog/presentation/channel_prefs.dart';
 import 'package:streamora/features/catalog/presentation/epg_guide_grid.dart';
 import 'package:streamora/features/catalog/presentation/hide_live_categories_sheet.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
+import 'package:streamora/features/catalog/presentation/programme_reminder_actions.dart';
 import 'package:streamora/features/catalog/presentation/programme_reminders.dart';
 import 'package:streamora/features/catalog/presentation/programme_reminders_sheet.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
@@ -105,24 +105,16 @@ class _LiveContentState extends ConsumerState<_LiveContent> {
       );
       return;
     }
-    final alarms = ref.read(programmeReminderAlarmsProvider);
-    final reminder = await notifier.add(channel, programme);
-    final allowed = await alarms.requestPermission();
-    if (alarms.worksInBackground &&
-        allowed &&
-        await alarms.shouldAskExact() &&
-        mounted) {
-      await _explainExactAlarms(context, alarms);
-    }
-    final at = reminder.notifyAt.isBefore(reminder.start)
-        ? 'Te avisaremos a las ${epgClock(reminder.notifyAt)} y al empezar'
-        : 'Te avisaremos al empezar, a las ${epgClock(reminder.start)}';
+    final (:reminder, :message) = await addProgrammeReminder(
+      context,
+      notifier: notifier,
+      alarms: ref.read(programmeReminderAlarmsProvider),
+      channel: channel,
+      programme: programme,
+    );
     showUndoSnackBar(
       messenger,
-      // Say it when the notice needs the app to be open.
-      message: alarms.worksInBackground && allowed
-          ? at
-          : '$at si tienes Streamore abierta',
+      message: message,
       onUndo: () => notifier.remove(reminder),
     );
   }
@@ -554,38 +546,6 @@ class _LiveContentState extends ConsumerState<_LiveContent> {
       ],
     );
   }
-}
-
-/// Explains why the exact alarm permission helps and opens its settings.
-Future<void> _explainExactAlarms(
-  BuildContext context,
-  ProgrammeReminderAlarms alarms,
-) async {
-  final open = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Avisos a su hora'),
-      content: const Text(
-        'Para avisarte justo 5 minutos antes y al empezar, Android '
-        'necesita que permitas «Alarmas y recordatorios» a Streamore. '
-        'Sin ese permiso los avisos pueden llegar tarde.',
-      ),
-      actions: [
-        TextButton(
-          clipBehavior: Clip.none,
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Ahora no'),
-        ),
-        TextButton(
-          clipBehavior: Clip.none,
-          key: const Key('exact-alarms-settings'),
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Abrir ajustes'),
-        ),
-      ],
-    ),
-  );
-  if (open ?? false) await alarms.openExactSettings();
 }
 
 /// Lets the user pick one of a channel's [copies] and plays it.

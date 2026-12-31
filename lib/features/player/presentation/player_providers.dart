@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:streamora/features/catalog/domain/epg.dart';
+import 'package:streamora/features/catalog/domain/programme_reminder.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/data/prefs_video_fit_repository.dart';
 import 'package:streamora/features/player/domain/media_sources.dart';
@@ -45,6 +47,27 @@ typedef DownloadButtonBuilder = Widget Function(PlaybackTarget target);
 final downloadButtonBuilderProvider = Provider<DownloadButtonBuilder?>(
   (ref) => null,
 );
+
+/// Pending programme reminders. Override in the app.
+///
+/// The player does not know how the catalog keeps them; the app layer
+/// connects them. By default there are none.
+final playerRemindersProvider = Provider<List<ProgrammeReminder>>(
+  (ref) => const [],
+);
+
+/// Adds a reminder of a programme of the channel, or removes the existing
+/// one. Returns the text that says when the notice comes, if it was added.
+typedef ReminderToggle = Future<String?> Function(
+  BuildContext context,
+  PlaybackTarget channel,
+  EpgProgramme programme,
+  ProgrammeReminder? existing,
+);
+
+/// What a programme of the player guide does when picked. Override in the
+/// app; with none the guide is only for reading.
+final reminderToggleProvider = Provider<ReminderToggle?>((ref) => null);
 
 /// The saved video fit preference.
 final videoFitProvider = FutureProvider<VideoFitMode>(

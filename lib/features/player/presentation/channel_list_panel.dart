@@ -6,6 +6,7 @@ import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/adaptive_sheet.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
 import 'package:streamora/shared/widgets/focus_ring.dart';
+import 'package:streamora/shared/widgets/selector_tile.dart';
 import 'package:streamora/shared/widgets/side_panel.dart';
 
 /// Height of one channel row, for scrolling the current one into view.
@@ -104,14 +105,7 @@ class _ChannelListPanelState extends State<ChannelListPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          child: Text(
-            'Canales',
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-        ),
+        const SelectorSheetHeader(title: 'Canales'),
         Flexible(
           child: ListView.builder(
             controller: _scroll,
