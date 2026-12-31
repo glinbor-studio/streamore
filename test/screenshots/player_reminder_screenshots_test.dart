@@ -27,7 +27,7 @@ EpgProgramme _programme(String title, int start, {String? desc}) =>
       description: desc,
     );
 
-final _schedule = [
+final List<EpgProgramme> _schedule = [
   _programme('Partido en directo', 20, desc: 'La previa y el partido.'),
   _programme('Resumen del partido', 21, desc: 'Los goles de la jornada.'),
   _programme('Rueda de prensa', 22),

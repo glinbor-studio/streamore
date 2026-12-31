@@ -156,6 +156,11 @@ class _EpgGuidePanelState extends State<EpgGuidePanel> {
         widget.onToggleReminder != null && programme.start.isAfter(now);
     final reminder = canRemind ? _reminderOf(programme) : null;
     final added = _added;
+    final notice = reminder == null
+        ? null
+        : added != null && added.start.isAtSameMomentAs(programme.start)
+        ? added.text
+        : 'Te avisaremos a las ${epgClock(reminder.notifyAt)}';
     final when = isCurrent
         ? 'Ahora · ${programme.rangeLine}'
         : index == 0 || widget.schedule[index - 1].isOnAt(now)
@@ -171,17 +176,14 @@ class _EpgGuidePanelState extends State<EpgGuidePanel> {
       subtitle: [
         when,
         // Before the description, so a long one never hides it.
-        if (reminder != null)
-          added != null && added.start.isAtSameMomentAs(programme.start)
-              ? added.text
-              : 'Te avisaremos a las ${epgClock(reminder.notifyAt)}',
+        ?notice,
         if (description != null && description.isNotEmpty) description,
       ].join('\n'),
       subtitleMaxLines: 4,
       selected: isCurrent,
       // Already on that programme: back to the video.
       onTap: isCurrent
-          ? () => unawaited(Navigator.of(context).maybePop())
+          ? () => Navigator.of(context).maybePop()
           : canRemind
           ? () => unawaited(_toggle(programme, reminder))
           : () {},
