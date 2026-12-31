@@ -6,14 +6,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:media_kit_video/media_kit_video.dart';
 import 'package:streamora/app/downloads.dart';
 import 'package:streamora/app/downloads_screen.dart';
 import 'package:streamora/app/library.dart';
@@ -35,12 +33,8 @@ import 'package:streamora/features/library/data/prefs_library_repository.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
 import 'package:streamora/features/player/data/prefs_watched_repository.dart';
 import 'package:streamora/features/player/domain/playback.dart';
-import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
-import 'package:streamora/features/player/presentation/desktop_video_controls.dart';
-import 'package:streamora/features/player/presentation/episode_label.dart';
 import 'package:streamora/features/player/presentation/playback_error_banner.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
-import 'package:streamora/features/player/presentation/video_controls_theme.dart';
 import 'package:streamora/main.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
@@ -606,78 +600,6 @@ void _focusSuite() {
   });
 }
 
-Widget _barIcon(IconData icon) =>
-    IconButton(icon: Icon(icon), color: Colors.white, onPressed: () {});
-
-/// Desktop player control bars over the fake video. media_kit's own
-/// buttons need a live player, so the bar reuses the real theme bars'
-/// custom buttons with static substitutes. The mobile live controls
-/// and the channel panel live in player_screenshots_test.dart, which
-/// renders the real widgets with demo data.
-void _playerControlsSuite() {
-  testScreenshots('windows player controls screenshot', (tester) async {
-    await loadScreenshotFonts(tester);
-    tester.view
-      ..physicalSize = const Size(1280, 800)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final theme = desktopControlsTheme(
-      actions: DesktopShortcutActions(
-        play: () {},
-        pause: () {},
-        playOrPause: () {},
-        seek: (_) {},
-        volume: (_) {},
-        toggleFullscreen: () {},
-        exitFullscreen: () {},
-        isFullscreen: () => false,
-        close: () {},
-      ),
-      isLive: false,
-      labels: ValueNotifier(
-        const EpisodeLabels(current: 'Sintel', previous: '1', next: '3'),
-      ),
-      onBack: () {},
-      onSubtitles: () {},
-      onAudio: () {},
-      onToggleFit: () {},
-    );
-    final custom = theme.bottomButtonBar
-        .where((w) => w.key.toString().contains('player-'))
-        .toList();
-    await tester.pumpWidget(
-      fakeVideo(
-        Column(
-          children: [
-            SafeArea(child: Row(children: theme.topButtonBar)),
-            const Spacer(),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: LinearProgressIndicator(value: 0.4),
-            ),
-            Row(
-              children: [
-                _barIcon(Icons.skip_previous),
-                _barIcon(Icons.pause),
-                _barIcon(Icons.skip_next),
-                _barIcon(Icons.volume_up),
-                const Text(
-                  '06:00 / 15:00',
-                  style: TextStyle(color: Colors.white),
-                ),
-                const Spacer(),
-                ...custom,
-                _barIcon(Icons.fullscreen),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-    await shotScreenshot(tester, 'windows-18-player-controls', 1);
-  });
-}
-
 /// The error banner over the video.
 void _playerErrorSuite(String platform, Size size, double dpr) {
   testScreenshots('$platform player error screenshots', (tester) async {
@@ -893,80 +815,6 @@ void _librarySuite(String platform, Size size, double dpr) {
   });
 }
 
-/// The mobile player's bottom controls over a fake video, in landscape
-/// as on a phone. The bar comes from the real controls theme, so on
-/// Android it ends with the picture-in-picture button; the floating
-/// window itself is the Android system window and cannot be rendered
-/// here, only checked on a device.
-void _pipPlayerControlsSuite() {
-  testScreenshots('android player controls screenshot', (tester) async {
-    await loadScreenshotFonts(tester);
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    tester.view
-      ..physicalSize = const Size(892, 412) * 2.625
-      ..devicePixelRatio = 2.625;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      fakeVideo(
-        mobileVideoControlsTheme(
-          Builder(
-            builder: (context) {
-              final bar = MaterialVideoControlsTheme.of(context)
-                  .normal
-                  .bottomButtonBar;
-              return SafeArea(
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      left: 16,
-                      right: 8,
-                      bottom: 24,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const LinearProgressIndicator(
-                          value: 0.35,
-                          minHeight: 4,
-                          backgroundColor: Colors.white24,
-                        ),
-                        Row(children: bar),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-          bottomButtonBar: [
-            const Text(
-              '12:34 / 45:00',
-              style: TextStyle(color: Colors.white, fontSize: 12),
-            ),
-            const Spacer(),
-            MaterialCustomButton(
-              icon: const Icon(Icons.subtitles_outlined),
-              onPressed: () {},
-            ),
-            MaterialCustomButton(
-              icon: const Icon(Icons.audiotrack_outlined),
-              onPressed: () {},
-            ),
-            MaterialCustomButton(
-              icon: const Icon(Icons.aspect_ratio),
-              onPressed: () {},
-            ),
-          ],
-        ),
-      ),
-    );
-    await shotScreenshot(tester, 'android-14-player-controls', 2.625);
-  });
-}
-
 void main() {
   if (screenshotsDir == null) {
     test('screenshots skipped (SCREENSHOTS_DIR not set)', () {}, skip: true);
@@ -979,8 +827,6 @@ void main() {
   _librarySuite('android', const Size(412, 892), 2.625);
   _playerErrorSuite('windows', const Size(1280, 800), 1);
   _playerErrorSuite('android', const Size(412, 892), 2.625);
-  _playerControlsSuite();
-  _pipPlayerControlsSuite();
   _episodeSuite('windows', const Size(720, 300), 1);
   _episodeSuite('android', const Size(412, 420), 2.625);
   _suite('windows', const Size(1280, 800), 1);

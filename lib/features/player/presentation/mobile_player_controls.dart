@@ -45,7 +45,6 @@ class MobilePlayerControls extends StatelessWidget {
     this.onPictureInPicture,
     this.guide,
     this.onGuide,
-    this.starting,
     super.key,
   });
 
@@ -70,10 +69,10 @@ class MobilePlayerControls extends StatelessWidget {
   /// Opens the channel list.
   final VoidCallback onChannels;
 
-  /// Zaps to the previous channel.
+  /// Goes to the previous channel or episode.
   final VoidCallback onPreviousChannel;
 
-  /// Zaps to the next channel.
+  /// Goes to the next channel or episode.
   final VoidCallback onNextChannel;
 
   /// Opens the subtitle picker.
@@ -111,9 +110,6 @@ class MobilePlayerControls extends StatelessWidget {
   /// Opens the guide panel; null hides the info button.
   final VoidCallback? onGuide;
 
-  /// True until the first picture: the player shows its own spinner.
-  final ValueListenable<bool>? starting;
-
   Widget _neighbourLabel(String? Function(EpisodeLabels) pick) =>
       ValueListenableBuilder<EpisodeLabels>(
         valueListenable: labels,
@@ -127,6 +123,28 @@ class MobilePlayerControls extends StatelessWidget {
                 );
         },
       );
+
+  /// media_kit's own skip buttons also show at both ends of the series.
+  Widget _episodeSkip({
+    required bool Function(EpisodeLabels) has,
+    required String? Function(EpisodeLabels) number,
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) => ValueListenableBuilder<EpisodeLabels>(
+    valueListenable: labels,
+    builder: (_, value, _) => SkipButtonSlot(
+      visible: has(value),
+      label: _neighbourLabel(number),
+      button: Tooltip(
+        message: tooltip,
+        child: MaterialCustomButton(
+          icon: Icon(icon, size: _skipIconSize),
+          onPressed: onPressed,
+        ),
+      ),
+    ),
+  );
 
   Widget _trackButton({
     required bool Function(TrackChoices) show,
@@ -144,7 +162,6 @@ class MobilePlayerControls extends StatelessWidget {
     return mobileVideoControlsTheme(
       child,
       displaySeekBar: !isLive,
-      starting: starting,
       initialVolume: initialVolume,
       initialBrightness: initialBrightness,
       onVolumeChanged: onVolumeChanged,
@@ -227,8 +244,6 @@ class MobilePlayerControls extends StatelessWidget {
       onPictureInPicture: onPictureInPicture,
       primaryButtonBar: [
         const Spacer(flex: 2),
-        // Live zapping is manual (one stream at a time), so its
-        // buttons are ours; episodes keep media_kit's.
         if (canZap)
           Tooltip(
             message: 'Canal anterior',
@@ -238,12 +253,12 @@ class MobilePlayerControls extends StatelessWidget {
             ),
           )
         else
-          SkipButtonSlot(
-            label: _neighbourLabel((l) => l.previous),
-            button: const Tooltip(
-              message: 'Episodio anterior',
-              child: MaterialSkipPreviousButton(iconSize: _skipIconSize),
-            ),
+          _episodeSkip(
+            has: (l) => l.hasPrevious,
+            number: (l) => l.previous,
+            tooltip: 'Episodio anterior',
+            icon: Icons.skip_previous,
+            onPressed: onPreviousChannel,
           ),
         const Spacer(),
         const MaterialPlayOrPauseButton(iconSize: 56),
@@ -257,12 +272,12 @@ class MobilePlayerControls extends StatelessWidget {
             ),
           )
         else
-          SkipButtonSlot(
-            label: _neighbourLabel((l) => l.next),
-            button: const Tooltip(
-              message: 'Episodio siguiente',
-              child: MaterialSkipNextButton(iconSize: _skipIconSize),
-            ),
+          _episodeSkip(
+            has: (l) => l.hasNext,
+            number: (l) => l.next,
+            tooltip: 'Episodio siguiente',
+            icon: Icons.skip_next,
+            onPressed: onNextChannel,
           ),
         const Spacer(flex: 2),
       ],

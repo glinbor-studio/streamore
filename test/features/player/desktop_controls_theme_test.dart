@@ -9,7 +9,10 @@ import 'package:streamora/features/player/presentation/episode_label.dart';
 import 'package:streamora/features/player/presentation/live_badge.dart';
 import 'package:streamora/features/player/presentation/track_choices.dart';
 
-DesktopShortcutActions _actions() => DesktopShortcutActions(
+DesktopShortcutActions _actions({
+  VoidCallback? previousEpisode,
+  VoidCallback? nextEpisode,
+}) => DesktopShortcutActions(
   play: () {},
   pause: () {},
   playOrPause: () {},
@@ -19,6 +22,8 @@ DesktopShortcutActions _actions() => DesktopShortcutActions(
   exitFullscreen: () {},
   isFullscreen: () => false,
   close: () {},
+  previousEpisode: previousEpisode,
+  nextEpisode: nextEpisode,
 );
 
 void main() {
@@ -40,7 +45,10 @@ void main() {
     ValueListenable<LiveGuideState?>? guide,
     VoidCallback? onGuide,
   }) => desktopControlsTheme(
-    actions: _actions(),
+    actions: _actions(
+      previousEpisode: () => calls.add('previous'),
+      nextEpisode: () => calls.add('next'),
+    ),
     isLive: isLive,
     labels: labels,
     onBack: () => calls.add('back'),
@@ -99,6 +107,41 @@ void main() {
       download: const SizedBox(key: Key('player-download')),
     ).bottomButtonBar.map((w) => w.key);
     expect(withSlot, contains(const Key('player-download')));
+  });
+
+  testWidgets('an episode arrow only shows when there is such an episode', (
+    tester,
+  ) async {
+    final previous = find.byKey(const Key('player-previous-episode'));
+    final next = find.byKey(const Key('player-next-episode'));
+    // Only our own buttons: media_kit's need a VideoState above them.
+    await pumpBar(tester, [
+      for (final w in theme().bottomButtonBar)
+        if (w is ValueListenableBuilder<EpisodeLabels>) w,
+    ]);
+    expect(previous, findsNothing);
+    expect(next, findsNothing);
+
+    labels.value = const EpisodeLabels(next: '2');
+    await tester.pump();
+    expect(previous, findsNothing);
+    await tester.tap(next);
+
+    labels.value = const EpisodeLabels(previous: '1');
+    await tester.pump();
+    expect(next, findsNothing);
+    await tester.tap(previous);
+    expect(calls, ['next', 'previous']);
+  });
+
+  testWidgets('the loading spinner is white, like the buttons', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: Builder(builder: theme().bufferingIndicatorBuilder!)),
+    );
+    final spinner = tester.widget<CircularProgressIndicator>(
+      find.byType(CircularProgressIndicator),
+    );
+    expect(spinner.color, Colors.white);
   });
 
   test('a movie shows the seek bar and the position', () {

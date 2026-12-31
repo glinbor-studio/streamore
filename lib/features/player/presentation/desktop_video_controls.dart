@@ -24,14 +24,17 @@ Widget _barButton({
 );
 
 /// A skip button with the number of the episode it leads to beside it.
+/// Nothing without such an episode: media_kit's own buttons stay at both ends.
 Widget _skip({
   required ValueListenable<EpisodeLabels> labels,
+  required bool Function(EpisodeLabels) has,
   required String? Function(EpisodeLabels) pick,
   required Widget button,
   required bool labelFirst,
 }) => ValueListenableBuilder<EpisodeLabels>(
   valueListenable: labels,
   builder: (_, value, _) {
+    if (!has(value)) return const SizedBox.shrink();
     final number = pick(value);
     final text = number == null
         ? null
@@ -95,6 +98,9 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
     playAndPauseOnTap: true,
     keyboardShortcuts: desktopShortcuts(actions),
     controlsHoverDuration: const Duration(seconds: 4),
+    // The same spinner as PlayerSpinner.
+    bufferingIndicatorBuilder: (_) =>
+        const CircularProgressIndicator(color: Colors.white),
     seekBarPositionColor: AppColors.accent,
     seekBarThumbColor: AppColors.accent,
     topButtonBarMargin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -139,8 +145,6 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
         ),
     ],
     bottomButtonBar: [
-      // Live zapping is manual (one stream at a time), so its buttons
-      // are ours; episodes keep media_kit's playlist buttons.
       if (onPreviousChannel != null)
         _barButton(
           key: 'player-previous-channel',
@@ -151,9 +155,15 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
       else
         _skip(
           labels: labels,
+          has: (l) => l.hasPrevious,
           pick: (l) => l.previous,
           labelFirst: true,
-          button: const MaterialDesktopSkipPreviousButton(),
+          button: _barButton(
+            key: 'player-previous-episode',
+            tooltip: 'Episodio anterior',
+            icon: Icons.skip_previous,
+            onPressed: () => actions.previousEpisode?.call(),
+          ),
         ),
       const MaterialDesktopPlayOrPauseButton(),
       if (onNextChannel != null)
@@ -166,9 +176,15 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
       else
         _skip(
           labels: labels,
+          has: (l) => l.hasNext,
           pick: (l) => l.next,
           labelFirst: false,
-          button: const MaterialDesktopSkipNextButton(),
+          button: _barButton(
+            key: 'player-next-episode',
+            tooltip: 'Episodio siguiente',
+            icon: Icons.skip_next,
+            onPressed: () => actions.nextEpisode?.call(),
+          ),
         ),
       const MaterialDesktopVolumeButton(),
       if (isLive)

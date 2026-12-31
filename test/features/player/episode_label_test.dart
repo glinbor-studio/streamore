@@ -86,6 +86,16 @@ void main() {
       expect(EpisodeLabels.of(three, previous: two).next, isNull);
     });
 
+    test('knows its neighbours even without an episode number', () {
+      final unnumbered = _episode(9, null);
+      final first = EpisodeLabels.of(one, next: unnumbered);
+
+      expect(first.hasPrevious, isFalse);
+      expect(first.hasNext, isTrue);
+      expect(first.next, isNull);
+      expect(first, isNot(EpisodeLabels.of(one)));
+    });
+
     test('compares by value so the notifier only fires on real changes', () {
       expect(
         EpisodeLabels.of(one, next: two),
