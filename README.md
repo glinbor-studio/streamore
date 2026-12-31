@@ -9,14 +9,16 @@ A free player for your own IPTV subscription on **Android**, **Android TV / Fire
 ## Features
 - **Live TV, movies and series** from your own Xtream-compatible provider or M3U playlist, with search, detail pages, channel zapping and a picker to choose which categories are shown.
 - **M3U playlists:** sign in with an M3U/M3U8 URL and an optional XMLTV guide URL. Movies and series are recognised from strong playlist signals; anything that cannot be classified confidently stays visible in Live TV, and live-only playlists say so in the Movies and Series tabs.
-- **Programme guide** for every channel, hour by hour, on channel cards and in the player, with reminders when a programme starts.
+- **Programme guide** for every channel, hour by hour, on channel cards and in the player, with reminders you can set from either guide.
 - **Made for the TV remote:** browse with the arrows, and the account can be typed on the phone by scanning a QR code instead of using the on-screen keyboard.
 - **Continue watching** and a **My list** with your own folders (rename, reorder, delete).
 - **Downloads** to watch movies and episodes offline.
+- **Sync:** pass your progress, lists and favourites between the phone and a TV or PC by scanning a QR code. It goes straight from one device to the other, on your own network.
 - **Backup:** export your progress, lists and favourites to a file and restore them on another device. It never contains your server or password.
 - **Audio and subtitle picker** that names tracks by language, and a player that recovers from dropped streams without leaving the screen, automatically trying another copy of the same channel when one fails and remembering the copy that worked.
 - **Spoiler-aware episodes:** the synopsis and still of unwatched episodes stay hidden until you reveal them.
 - **Phone, desktop and TV** layouts: bottom navigation on phones, labelled navigation rail and wider grids on desktop and TV, plus picture-in-picture on Android.
+- **At home on Windows:** the window opens where you left it, only one runs at a time, and media keys and keyboard shortcuts work. Help lists them, and the gestures and remote buttons of the other devices.
 - **Accessible:** visible keyboard focus ring and text contrast covered by tests (WCAG AA).
 - **Private by default:** no telemetry or analytics, credentials stay on the device.
 

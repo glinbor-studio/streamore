@@ -204,6 +204,7 @@ User content comes only from the Xtream server or M3U playlist explicitly entere
 - Watched markers are local item identifiers only and are cleared on sign-out; they contain no content metadata, URLs or credentials.
 - "My list" is a local library with user-created folders. It stores only local identifiers, folder names and timestamps; titles and artwork are read from the catalog. It is cleared on sign-out.
 - "Export copy" writes a backup file only where the user chooses. It holds watch progress, lists and preferences, never the server, user name, password or playlist URL. The app does not upload it.
+- "Sync with the phone" runs only while its QR code is on screen, for 10 minutes at most. The PC answers on the local network to a phone that scans the code. Watch progress, lists and preferences go directly between both devices, encrypted with a one-time code, never the server, user name, password or playlist URL. No developer server is involved. Windows may ask for network access.
 - Programme reminders are stored locally and need no server.
 - runFullTrust is required because playback uses the Win32 media_kit/libmpv engine and credentials use the Windows Credential Manager.
 - Some providers only offer plain HTTP; the app allows the user to configure such a server. Traffic goes directly to the server the user chose.
@@ -246,7 +247,7 @@ Streamore es un reproductor de películas, series y canales en directo (IPTV) qu
 
 Mira qué echan en todos los canales, hora a hora, y pide un aviso cuando empiece un programa. Cambia de canal sin salir del reproductor y sigue las películas y series donde las dejaste. Organiza lo que quieres ver en Mi lista, con tus propias carpetas.
 
-Si cambias de dispositivo, exporta una copia con tu progreso, tus listas y tus favoritos, y recupérala en el nuevo. La copia nunca lleva tu servidor ni tu contraseña.
+Empieza una película en el PC y síguela en el móvil o en la tele: escanea un código QR y tu progreso, tus listas y tus favoritos pasan de un aparato a otro. También puedes guardar una copia en un archivo. Tu servidor y tu contraseña nunca se envían.
 
 ¿Quieres probarlo antes? Abre el Modo demo: es un catálogo ficticio en el que cada vídeo reproduce una película abierta de la Blender Foundation.
 
@@ -263,8 +264,9 @@ Cambio de canal y lista de canales sin salir del reproductor
 Sigue viendo donde lo dejaste
 Mi lista con tus propias carpetas
 Descargas para ver sin conexión
+Sincronización con el móvil mediante un código QR
 Copia de seguridad para cambiar de dispositivo
-Manejo con teclado
+Teclas multimedia y atajos de teclado
 Modo demo sin cuenta
 Sin telemetría, anuncios ni compras
 No incluye canales ni credenciales
@@ -283,7 +285,7 @@ Streamore is a player for movies, series and live channels (IPTV) that uses the 
 
 See what is on every channel, hour by hour, and ask for a reminder when a programme starts. Change channel without leaving the player, and resume movies and series where you left off. Keep what you want to watch in My list, with your own folders.
 
-Changing devices? Export a copy of your progress, lists and favourites and restore it on the new one. The copy never contains your server or password.
+Start a film on the PC and carry on with it on your phone or TV: scan a QR code and your progress, lists and favourites move from one device to the other. You can also save a copy to a file. Your server and password are never sent.
 
 Want to try it first? Open Demo Mode: a fictional catalog where every video plays an open film from the Blender Foundation.
 
@@ -300,8 +302,9 @@ Channel zapping and channel list inside the player
 Resume where you left off
 My list with your own folders
 Downloads to watch offline
+Sync with your phone by scanning a QR code
 Backup to change devices
-Keyboard control
+Media keys and keyboard shortcuts
 Demo Mode with no account
 No telemetry, ads or purchases
 No channels or credentials included
@@ -309,24 +312,24 @@ No channels or credentials included
 
 ### 5.3 Notas de versión
 
-Se reescriben en cada envío, con lo que cambia desde la última versión que está en la Store. Estas son las de la 0.13:
+Se reescriben en cada envío, con lo que cambia desde la última versión que está en la Store. Estas son las de la 0.15, desde la 0.13:
 
 **English (United States)**
 ```text
-- New black look with a new logo.
-- Programme guide for every channel, with reminders.
-- Export a copy of your progress and lists and restore it on another device.
-- Change your account details without losing anything.
-- See more clearly what is selected, and move the rows with arrows.
+- Move your progress and lists between the PC and your phone with a QR code.
+- Set a reminder from the guide in the player, without leaving the channel.
+- The window opens the way you left it and responds to the media keys.
+- New keyboard shortcuts, all listed in Help.
+- Fixed: two loading spinners at once, and episode arrows with no more episodes.
 ```
 
 **Español (España)**
 ```text
-- Nuevo aspecto en negro y nuevo logo.
-- Guía de todos los canales, con recordatorios.
-- Guarda una copia de tu progreso y tus listas, y recupérala en otro dispositivo.
-- Cambia los datos de tu cuenta sin perder nada.
-- Ves mejor qué está seleccionado y mueves las filas con flechas.
+- Pasa tu progreso y tus listas entre el PC y el móvil con un código QR.
+- Pon un recordatorio desde la guía del reproductor, sin dejar de ver el canal.
+- La ventana se abre como la dejaste y responde a las teclas multimedia.
+- Nuevos atajos de teclado, todos en Ayuda.
+- Corregido: dos ruedas de carga a la vez y flechas sin más episodios.
 ```
 
 ---

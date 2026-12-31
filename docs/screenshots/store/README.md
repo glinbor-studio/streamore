@@ -44,6 +44,7 @@ Características ES para Partner Center:
 - Guía de programación de todos los canales, hora a hora, con recordatorios
 - Selector de calidad por canal (Full HD/HD/SD)
 - Favoritos y recientes sin duplicados por calidad
+- Sincroniza tu progreso y tus listas con el móvil mediante un código QR
 - Copia de seguridad: llévate tu progreso y tus listas a otro dispositivo
 - Windows, Android y Android TV: la misma app en PC, móvil y tele
 - En Android, ventana flotante PiP con pausa y anterior/siguiente
@@ -56,6 +57,7 @@ Features EN:
 - Programme guide for every channel, hour by hour, with reminders
 - Per-channel quality picker (Full HD/HD/SD)
 - Favourites and recents deduplicated by quality
+- Sync your progress and lists with your phone by scanning a QR code
 - Backup: take your progress and lists to another device
 - Windows, Android and Android TV: the same app on PC, phone and TV
 - On Android, a floating PiP window with pause and previous/next
