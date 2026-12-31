@@ -247,7 +247,7 @@ Streamore es un reproductor de películas, series y canales en directo (IPTV) qu
 
 Mira qué echan en todos los canales, hora a hora, y pide un aviso cuando empiece un programa. Cambia de canal sin salir del reproductor y sigue las películas y series donde las dejaste. Organiza lo que quieres ver en Mi lista, con tus propias carpetas.
 
-Empieza una película en el PC y síguela en el móvil o en la tele: escanea un código QR y tu progreso, tus listas y tus favoritos pasan de un aparato a otro. También puedes guardar una copia en un archivo. Tu servidor y tu contraseña nunca se envían.
+Empieza una película en el PC y síguela en el móvil: escanea un código QR y tu progreso, tus listas y tus favoritos pasan de un aparato a otro. También puedes guardar una copia en un archivo. Tu servidor y tu contraseña nunca van en esos datos.
 
 ¿Quieres probarlo antes? Abre el Modo demo: es un catálogo ficticio en el que cada vídeo reproduce una película abierta de la Blender Foundation.
 
@@ -285,7 +285,7 @@ Streamore is a player for movies, series and live channels (IPTV) that uses the 
 
 See what is on every channel, hour by hour, and ask for a reminder when a programme starts. Change channel without leaving the player, and resume movies and series where you left off. Keep what you want to watch in My list, with your own folders.
 
-Start a film on the PC and carry on with it on your phone or TV: scan a QR code and your progress, lists and favourites move from one device to the other. You can also save a copy to a file. Your server and password are never sent.
+Start a film on the PC and carry on with it on your phone: scan a QR code and your progress, lists and favourites move from one device to the other. You can also save a copy to a file. Your server and password are never part of that data.
 
 Want to try it first? Open Demo Mode: a fictional catalog where every video plays an open film from the Blender Foundation.
 
