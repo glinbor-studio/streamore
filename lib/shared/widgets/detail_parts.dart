@@ -8,7 +8,7 @@ const double _detailActionsRoom = 320;
 /// Height of the backdrop of a detail page: [full], or less on a short screen
 /// such as a television, so the play button is always in sight.
 double detailBackdropHeight(BuildContext context, double full) =>
-    (MediaQuery.sizeOf(context).height - _detailActionsRoom).clamp(120, full);
+    (MediaQuery.sizeOf(context).height - _detailActionsRoom).clamp(120.0, full);
 
 /// Back arrow of a detail page, drawn on a scrim so it stays readable over a
 /// bright backdrop, with a 48 px touch target.
