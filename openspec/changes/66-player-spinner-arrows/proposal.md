@@ -10,6 +10,7 @@ anterior en el primer episodio.
   directo.
 - La flecha de episodio anterior no sale en el primero, ni la de siguiente en
   el último.
+- La tele no enseña el botón de «Ventana flotante», que allí no hacía nada.
 
 ## Por qué pasaba
 

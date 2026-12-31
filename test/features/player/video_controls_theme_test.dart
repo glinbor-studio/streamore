@@ -220,6 +220,25 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('no PiP button where it cannot open, as on a TV', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    late MaterialVideoControlsTheme theme;
+    await tester.pumpWidget(
+      mobileVideoControlsTheme(
+        Builder(
+          builder: (context) {
+            theme = MaterialVideoControlsTheme.of(context);
+            return const SizedBox.shrink();
+          },
+        ),
+        bottomButtonBar: const [SizedBox.shrink()],
+      ),
+    );
+
+    expect(theme.normal.bottomButtonBar, hasLength(1));
+  });
+
   testWidgets('no PiP button off Android', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);

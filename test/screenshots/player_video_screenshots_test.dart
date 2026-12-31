@@ -100,8 +100,9 @@ Widget _bars({
 
 Widget _mobile(
   ValueListenable<EpisodeLabels> labels,
-  ValueListenable<TrackChoices> choices,
-) => MobilePlayerControls(
+  ValueListenable<TrackChoices> choices, {
+  required bool tv,
+}) => MobilePlayerControls(
   labels: labels,
   isLive: false,
   canZap: false,
@@ -114,6 +115,7 @@ Widget _mobile(
   onSubtitles: _nothing,
   onAudio: _nothing,
   onToggleFit: _nothing,
+  onPictureInPicture: tv ? null : _nothing,
   child: Builder(
     builder: (context) {
       final theme = MaterialVideoControlsTheme.of(context).normal;
@@ -181,7 +183,9 @@ void _suite(String platform, Size size, double dpr, {bool desktop = false}) {
     await tester.pumpWidget(
       fakeVideo(
         showPlayIcon: false,
-        desktop ? _desktop(labels, choices) : _mobile(labels, choices),
+        desktop
+            ? _desktop(labels, choices)
+            : _mobile(labels, choices, tv: platform == 'tv'),
       ),
     );
     for (final MapEntry(key: scene, value: shown) in _scenes.entries) {

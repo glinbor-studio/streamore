@@ -25,7 +25,8 @@ const Color _controlsBackdrop = Color(0x99000000);
 ///
 /// On Android the bottom bar ends with the picture-in-picture button
 /// (the floating window is an Android system feature); tapping it calls
-/// [onPictureInPicture]. Keeping the button here, instead of in the
+/// [onPictureInPicture], and without it, as on a TV, there is no button.
+/// Keeping the button here, instead of in the
 /// player screen, lets the screenshot tests render the real bar.
 Widget mobileVideoControlsTheme(
   Widget child, {
@@ -48,12 +49,13 @@ Widget mobileVideoControlsTheme(
       ? null
       : [
           ...bottomButtonBar,
-          if (defaultTargetPlatform == TargetPlatform.android)
+          if (onPictureInPicture != null &&
+              defaultTargetPlatform == TargetPlatform.android)
             Tooltip(
               message: 'Ventana flotante',
               child: MaterialCustomButton(
                 icon: const Icon(Icons.picture_in_picture_alt),
-                onPressed: onPictureInPicture ?? () {},
+                onPressed: onPictureInPicture,
               ),
             ),
         ];
