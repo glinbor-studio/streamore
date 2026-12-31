@@ -123,7 +123,7 @@ class PosterCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   // Keeps the text off the focus ring drawn on the card edge.
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -705,11 +705,18 @@ class ChannelCard extends StatelessWidget {
                       )
                     else ...[
                       Artwork(title: title, showTitle: false),
-                      Center(
-                        child: Icon(
-                          Icons.live_tv,
-                          color: AppColors.text.withValues(alpha: 0.7),
-                          size: 32,
+                      Padding(
+                        // Above the quality chip, smaller if it must be.
+                        padding: qualityLabel == null
+                            ? EdgeInsets.zero
+                            : const EdgeInsets.only(top: 4, bottom: 32),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Icon(
+                            Icons.live_tv,
+                            color: AppColors.text.withValues(alpha: 0.7),
+                            size: 32,
+                          ),
                         ),
                       ),
                     ],

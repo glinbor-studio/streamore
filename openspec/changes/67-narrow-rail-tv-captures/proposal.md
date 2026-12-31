@@ -8,6 +8,8 @@
   puntos a doble densidad y en modo tele.
 - En la ficha de una película o serie, el botón de reproducir se ve entero en la
   tele al abrirla.
+- En un canal sin logo, la etiqueta de calidad ya no tapa el icono.
+- El título de una carátula deja aire con el marco de selección.
 
 ## Por qué
 

@@ -31,8 +31,8 @@ void main() {
     final title = tester.getTopLeft(_label('Sintel', FontWeight.w600)).dx;
     final subtitle = tester.getTopLeft(_label('Reanudar', null)).dx;
 
-    expect(title - cardLeft, greaterThanOrEqualTo(4));
-    expect(subtitle - cardLeft, greaterThanOrEqualTo(4));
+    expect(title - cardLeft, greaterThanOrEqualTo(8));
+    expect(subtitle - cardLeft, greaterThanOrEqualTo(8));
   });
 
   testWidgets('no play mark on a resume poster, only the progress bar', (
