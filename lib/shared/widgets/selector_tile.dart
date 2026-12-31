@@ -20,6 +20,7 @@ class SelectorTile extends StatelessWidget {
     this.destructive = false,
     this.subtitleMaxLines = 1,
     this.footer,
+    this.trailing,
     this.autofocus = false,
     super.key,
   });
@@ -52,6 +53,9 @@ class SelectorTile extends StatelessWidget {
   /// Extra content under the subtitle, like the progress bar of the
   /// programme running now in the guide panel.
   final Widget? footer;
+
+  /// Extra content at the end of the tile, before the check.
+  final Widget? trailing;
 
   /// Whether the tile takes the remote focus when it appears.
   final bool autofocus;
@@ -112,6 +116,7 @@ class SelectorTile extends StatelessWidget {
                   ],
                 ),
               ),
+              ?trailing,
               if (selected)
                 const Icon(Icons.check, size: 18, color: AppColors.fill),
             ],

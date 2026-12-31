@@ -18,8 +18,11 @@ import 'package:streamora/features/catalog/data/xtream_catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/cached_catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/catalog_repository.dart';
 import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
+import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/trending.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
+import 'package:streamora/features/catalog/presentation/programme_reminder_actions.dart';
+import 'package:streamora/features/catalog/presentation/programme_reminders.dart';
 import 'package:streamora/features/player/presentation/picture_in_picture.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 
@@ -131,6 +134,30 @@ AuthRepository buildAuthRepository(Ref ref) => XtreamAuthRepository(
   },
 );
 
+/// Lets the guide of the player read and change the catalog reminders.
+final List<Override> playerReminderOverrides = [
+  playerRemindersProvider.overrideWith(
+    (ref) => ref.watch(programmeRemindersProvider).value ?? const [],
+  ),
+  reminderToggleProvider.overrideWith(
+    (ref) => (context, channel, programme, existing) async {
+      final notifier = ref.read(programmeRemindersProvider.notifier);
+      if (existing != null) {
+        await notifier.remove(existing);
+        return null;
+      }
+      final added = await addProgrammeReminder(
+        context,
+        notifier: notifier,
+        alarms: ref.read(programmeReminderAlarmsProvider),
+        channel: LiveChannel(id: channel.id, title: channel.title),
+        programme: programme,
+      );
+      return added.message;
+    },
+  ),
+];
+
 /// Wires features together. This is the only place that knows several
 /// features at once.
 final List<Override> appOverrides = [
@@ -154,4 +181,5 @@ final List<Override> appOverrides = [
     (ref) =>
         (key) => ref.read(downloadManagerProvider).localPath(key),
   ),
+  ...playerReminderOverrides,
 ];

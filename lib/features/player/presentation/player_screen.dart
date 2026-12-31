@@ -880,6 +880,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       channelTitle: _target.title,
       schedule: _epgSchedule,
       now: DateTime.now(),
+      channel: _target,
     );
   }
 
