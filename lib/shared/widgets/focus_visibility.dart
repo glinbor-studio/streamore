@@ -21,11 +21,19 @@ final _navigationKeys = <LogicalKeyboardKey>{
 /// their own (cards, rail, selectors). Buttons and chips read it through
 /// the theme instead.
 class FocusVisibilityScope extends InheritedWidget {
-  /// Creates a scope carrying [ringVisible].
-  const new({required this.ringVisible, required super.child, super.key});
+  /// Creates a scope carrying [ringVisible] and [television].
+  const new({
+    required this.ringVisible,
+    required super.child,
+    this.television = false,
+    super.key,
+  });
 
   /// True while the last navigation input was keys or a remote.
   final bool ringVisible;
+
+  /// Whether this device is a television, used only with a remote.
+  final bool television;
 
   /// The nearest scope, or null outside [FocusVisibility] (tests).
   static FocusVisibilityScope? maybeOf(BuildContext context) =>
@@ -33,7 +41,8 @@ class FocusVisibilityScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(FocusVisibilityScope oldWidget) =>
-      ringVisible != oldWidget.ringVisible;
+      ringVisible != oldWidget.ringVisible ||
+      television != oldWidget.television;
 }
 
 /// Tracks the input method so the focus ring only shows for keyboard and
@@ -61,6 +70,7 @@ class FocusVisibility extends StatefulWidget {
 class _FocusVisibilityState extends State<FocusVisibility> {
   bool _ringVisible = false;
   bool _pointerUsed = false;
+  bool _television = false;
 
   @override
   void initState() {
@@ -70,8 +80,11 @@ class _FocusVisibilityState extends State<FocusVisibility> {
     if (loader != null) {
       unawaited(
         loader().then((television) {
-          if (mounted && television && !_pointerUsed) {
-            setState(() => _ringVisible = true);
+          if (mounted && television) {
+            setState(() {
+              _television = true;
+              if (!_pointerUsed) _ringVisible = true;
+            });
           }
         }),
       );
@@ -106,6 +119,7 @@ class _FocusVisibilityState extends State<FocusVisibility> {
     onPointerDown: _onPointerDown,
     child: FocusVisibilityScope(
       ringVisible: _ringVisible,
+      television: _television,
       child: Builder(
         builder: (context) => widget.builder(context, _ringVisible),
       ),

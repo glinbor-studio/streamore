@@ -55,7 +55,7 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
         padding: EdgeInsets.zero,
         children: [
           SizedBox(
-            height: isWide ? 420 : 300,
+            height: detailBackdropHeight(context, isWide ? 420 : 300),
             child: Stack(
               fit: StackFit.expand,
               children: [

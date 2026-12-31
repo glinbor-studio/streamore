@@ -46,6 +46,37 @@ void main() {
       expect(find.byIcon(Icons.live_tv), findsOneWidget);
     });
 
+    testWidgets('the placeholder icon stays clear of the quality chip', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: Center(
+              // The size of the recent cards.
+              child: SizedBox(
+                width: 160,
+                height: 126,
+                child: ChannelCard(
+                  title: 'La 1',
+                  qualityLabel: 'Full HD',
+                  onQualityTap: () {},
+                  onTap: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final icon = tester.getRect(find.byIcon(Icons.live_tv));
+      final chip = tester.getRect(find.byKey(const Key('channel-quality')));
+      expect(icon.overlaps(chip), isFalse);
+      // The test font is taller than the real one and leaves less room.
+      expect(icon.height, greaterThanOrEqualTo(16));
+    });
+
     testWidgets('does not draw a placeholder icon over a logo', (tester) async {
       await tester.pumpWidget(_card(logoUrl: 'https://example.test/c4.png'));
 

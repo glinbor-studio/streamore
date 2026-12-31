@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
@@ -28,6 +32,59 @@ double _contrast(Color a, Color b) {
 }
 
 void main() {
+  testWidgets('the collapsed rail splits no word of its labels', (
+    tester,
+  ) async {
+    // The test font is wider than the real one.
+    await tester.runAsync(() async {
+      for (final weight in ['Medium', 'Bold']) {
+        final bytes = File('assets/fonts/Archivo-$weight.ttf')
+            .readAsBytesSync();
+        final loader = FontLoader('Archivo')
+          ..addFont(Future.syncValue(ByteData.sublistView(bytes)));
+        await loader.load();
+      }
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: Row(
+            children: [
+              IconRail(
+                items: _items,
+                selectedIndex: 0,
+                onSelected: (_) {},
+                onLogout: () {},
+                onHelp: () {},
+                onUpdates: () {},
+                onEditAccount: () {},
+                onBackup: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    for (final (label, words) in [
+      ('Películas', ['Películas']),
+      ('Actualizaciones', ['Actualizaciones']),
+      ('Editar cuenta', ['Editar', 'cuenta']),
+      ('Sincronizar y copia', ['Sincronizar', 'copia']),
+      ('Cerrar sesión', ['Cerrar', 'sesión']),
+    ]) {
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
+      for (final word in words) {
+        final start = label.indexOf(word);
+        final boxes = paragraph.getBoxesForSelection(
+          TextSelection(baseOffset: start, extentOffset: start + word.length),
+        );
+        expect(boxes.map((box) => box.top).toSet(), hasLength(1), reason: word);
+      }
+    }
+  });
+
   testWidgets('selected nav label is readable on its pill (4.5:1)', (
     tester,
   ) async {

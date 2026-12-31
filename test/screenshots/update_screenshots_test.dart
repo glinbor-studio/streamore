@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/auth/data/xtream_auth_repository.dart';
 import 'package:streamora/features/auth/domain/credentials.dart';
+import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/updates/domain/app_version.dart';
 import 'package:streamora/features/updates/domain/update_installer.dart';
 import 'package:streamora/features/updates/domain/update_release.dart';
@@ -96,6 +97,7 @@ void _suite(
               checker: (_) async {},
             ),
       extraOverrides: [
+        televisionProvider.overrideWith((ref) => platform == 'tv'),
         buildInfoProvider.overrideWithValue(
           BuildInfo(
             version: AppVersion.tryParse('0.11.0'),
@@ -122,6 +124,9 @@ void _suite(
       await tester.pumpAndSettle();
       await shotScreenshot(tester, '$platform-42-account-menu', dpr);
     }
+    // A television scrolls the rail.
+    await tester.ensureVisible(find.byKey(const Key('updates')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('updates')).hitTestable());
     await tester.pumpAndSettle();
     await shotScreenshot(tester, '$platform-42-updates-screen', dpr);
@@ -141,5 +146,5 @@ void main() {
     wide: false,
   );
   _suite('windows', const Size(1280, 800), 1, UpdateTarget.windows, wide: true);
-  _suite('tv', const Size(1920, 1080), 1, UpdateTarget.television, wide: true);
+  _suite('tv', const Size(960, 540), 2, UpdateTarget.television, wide: true);
 }

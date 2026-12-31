@@ -12,6 +12,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/features/auth/presentation/auth_providers.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/presentation/channel_list_panel.dart';
@@ -23,6 +24,14 @@ import 'package:streamora/shared/widgets/logo.dart';
 
 import 'screenshot_harness.dart';
 import 'screenshots_test.dart';
+
+/// The app as a 1080p television shows it.
+Future<void> _pumpTv(WidgetTester tester) => pumpScreenshotApp(
+  tester,
+  const Size(960, 540),
+  2,
+  extraOverrides: [televisionProvider.overrideWith((ref) => true)],
+);
 
 Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.sendKeyEvent(key);
@@ -59,7 +68,7 @@ void main() {
   }
   testScreenshots('tv live focus screenshots', (tester) async {
     await loadScreenshotFonts(tester);
-    await pumpScreenshotApp(tester, const Size(1920, 1080), 1);
+    await _pumpTv(tester);
     await enterDemoScreenshot(tester);
 
     // Movies is the first section: right lands on the first poster.
@@ -67,7 +76,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
-    await shotScreenshot(tester, 'tv-28-movies-poster-focus', 1);
+    await shotScreenshot(tester, 'tv-28-movies-poster-focus', 2);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
@@ -75,13 +84,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    await shotScreenshot(tester, 'tv-27-live-rail-focus', 1);
+    await shotScreenshot(tester, 'tv-27-live-rail-focus', 2);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
-    await shotScreenshot(tester, 'tv-27-live-card-focus', 1);
+    await shotScreenshot(tester, 'tv-27-live-card-focus', 2);
 
     // Series posters and the detail Play focus.
     await tester.binding.handlePopRoute();
@@ -94,29 +103,31 @@ void main() {
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
-    await shotScreenshot(tester, 'tv-29-series-poster-focus', 1);
+    await shotScreenshot(tester, 'tv-29-series-poster-focus', 2);
     // Down to a trending poster: Continue watching would play the
     // episode instead of opening the detail.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    await shotScreenshot(tester, 'tv-30-series-detail-focus', 1);
+    await shotScreenshot(tester, 'tv-30-series-detail-focus', 2);
     await _key(tester, LogicalKeyboardKey.arrowDown);
-    await shotScreenshot(tester, 'tv-30-series-season-focus', 1);
+    await shotScreenshot(tester, 'tv-30-series-season-focus', 2);
   });
 
   testScreenshots('tv login, library and player options focus', (tester) async {
     await loadScreenshotFonts(tester);
-    await pumpScreenshotApp(tester, const Size(1920, 1080), 1);
+    await _pumpTv(tester);
 
-    // Login opens with the source selector focused; OK picks M3U.
-    await shotScreenshot(tester, 'tv-31-login-focus', 1);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
-    await shotScreenshot(tester, 'tv-31-login-m3u-focus', 1);
+    // Login opens on «Usar el móvil», in the phone sign-in captures;
+    // below it is the source selector, where OK picks M3U.
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    if (_focusedKey() != const Key('source-m3u')) {
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+    }
+    expect(_focusedKey(), const Key('source-m3u'));
+    await _key(tester, LogicalKeyboardKey.enter);
+    await shotScreenshot(tester, 'tv-31-login-m3u-focus', 2);
 
     // Mi lista: rail down to it, right onto the first folder, menu
     // key opens its options with the first action focused.
@@ -125,17 +136,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
-    await shotScreenshot(tester, 'tv-32-library-folder-focus', 1);
+    await shotScreenshot(tester, 'tv-32-library-folder-focus', 2);
     await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
     await tester.pumpAndSettle();
-    await shotScreenshot(tester, 'tv-32-library-menu-focus', 1);
+    await shotScreenshot(tester, 'tv-32-library-menu-focus', 2);
   });
 
   testScreenshots('tv player options focus', (tester) async {
     await loadScreenshotFonts(tester);
     tester.view
       ..physicalSize = const Size(1920, 1080)
-      ..devicePixelRatio = 1;
+      ..devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       fakeVideo(
@@ -191,7 +202,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.pumpAndSettle();
-    await shotScreenshot(tester, 'tv-33-player-options-focus', 1);
+    await shotScreenshot(tester, 'tv-33-player-options-focus', 2);
   });
 
   testScreenshots('tv banner', (tester) async {
@@ -273,7 +284,7 @@ void main() {
 
   testScreenshots('tv live search and categories focus', (tester) async {
     await loadScreenshotFonts(tester);
-    await pumpScreenshotApp(tester, const Size(1920, 1080), 1);
+    await _pumpTv(tester);
     await enterDemoScreenshot(tester);
 
     // Rail up to Live, OK, right into the content and up to the
@@ -292,7 +303,7 @@ void main() {
       }
     }
     expect(_focusedKey(), const Key('category-picker'));
-    await shotScreenshot(tester, 'tv-35-live-search-categories-focus', 1);
+    await shotScreenshot(tester, 'tv-35-live-search-categories-focus', 2);
 
     // OK opens the panel; its footer opens «Elegir qué categorías
     // se ven», first switch focused.
@@ -303,12 +314,12 @@ void main() {
     expect(find.byKey(const Key('hide-categories-sheet')), findsOneWidget);
     await _key(tester, LogicalKeyboardKey.arrowDown);
     await _key(tester, LogicalKeyboardKey.arrowUp);
-    await shotScreenshot(tester, 'tv-35-live-hide-categories-focus', 1);
+    await shotScreenshot(tester, 'tv-35-live-hide-categories-focus', 2);
   });
 
   testScreenshots('tv movie detail focus', (tester) async {
     await loadScreenshotFonts(tester);
-    await pumpScreenshotApp(tester, const Size(1920, 1080), 1);
+    await _pumpTv(tester);
     await enterDemoScreenshot(tester);
 
     // Right onto the first poster, down to a trending one (Continue
@@ -318,14 +329,14 @@ void main() {
     await _key(tester, LogicalKeyboardKey.arrowDown);
     await _key(tester, LogicalKeyboardKey.enter);
     expect(find.text('Reproducir'), findsOneWidget);
-    await shotScreenshot(tester, 'tv-36-movie-detail-focus', 1);
+    await shotScreenshot(tester, 'tv-36-movie-detail-focus', 2);
   });
 
   testScreenshots('tv library title, its menu and downloads focus', (
     tester,
   ) async {
     await loadScreenshotFonts(tester);
-    await pumpScreenshotApp(tester, const Size(1920, 1080), 1);
+    await _pumpTv(tester);
     await enterDemoScreenshot(tester);
     await tester.tap(find.byKey(const Key('nav-library')));
     await tester.pumpAndSettle();
@@ -334,10 +345,10 @@ void main() {
     // the menu key opens the title options.
     await _key(tester, LogicalKeyboardKey.arrowRight);
     await _key(tester, LogicalKeyboardKey.enter);
-    await shotScreenshot(tester, 'tv-37-library-title-focus', 1);
+    await shotScreenshot(tester, 'tv-37-library-title-focus', 2);
     await _key(tester, LogicalKeyboardKey.contextMenu);
     expect(find.byKey(const Key('library-item-remove')), findsOneWidget);
-    await shotScreenshot(tester, 'tv-37-library-title-menu-focus', 1);
+    await shotScreenshot(tester, 'tv-37-library-title-menu-focus', 2);
 
     // Back closes the menu and the folder; right walks to Descargas
     // and OK opens it with the back arrow focused.
@@ -356,14 +367,14 @@ void main() {
     await _key(tester, LogicalKeyboardKey.enter);
     expect(find.text('Descargas'), findsWidgets);
     expect(_focusedKey(), const Key('library-back'));
-    await shotScreenshot(tester, 'tv-41-downloads-focus', 1);
+    await shotScreenshot(tester, 'tv-41-downloads-focus', 2);
   });
 
   testScreenshots('tv player channels, guide and tracks focus', (tester) async {
     await loadScreenshotFonts(tester);
     tester.view
       ..physicalSize = const Size(1920, 1080)
-      ..devicePixelRatio = 1;
+      ..devicePixelRatio = 2;
     addTearDown(tester.view.reset);
 
     const channels = [
@@ -445,7 +456,7 @@ void main() {
       // Down and back up: keyboard highlight on the current row.
       await _key(tester, LogicalKeyboardKey.arrowDown);
       await _key(tester, LogicalKeyboardKey.arrowUp);
-      await shotScreenshot(tester, shot, 1);
+      await shotScreenshot(tester, shot, 2);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
     }

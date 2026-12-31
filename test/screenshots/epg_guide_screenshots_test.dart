@@ -12,6 +12,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/features/auth/presentation/auth_providers.dart';
+import 'package:streamora/shared/theme/app_theme.dart';
 
 import 'screenshot_harness.dart';
 import 'screenshots_test.dart';
@@ -27,6 +29,9 @@ Future<bool> _openFutureDetail(WidgetTester tester) async {
   Rect? target;
   var bestLeft = double.infinity;
   for (final element in blocks.evaluate()) {
+    // Programmes on air start playing instead of opening the detail.
+    final material = element.findAncestorWidgetOfExactType<Material>();
+    if (material?.color == AppColors.surfaceHigh) continue;
     final rect = tester.getRect(find.byWidget(element.widget));
     if (rect.left > width * 0.55 && rect.left < bestLeft) {
       bestLeft = rect.left;
@@ -48,10 +53,14 @@ void _guideSuite(
 }) {
   testScreenshots('$platform epg guide screenshots', (tester) async {
     await loadScreenshotFonts(tester);
-    await pumpScreenshotApp(tester, size, dpr);
-    // Landscape phones scroll the login form; bring Demo into view.
-    await tester.ensureVisible(find.byKey(const Key('demo')));
-    await tester.pumpAndSettle();
+    await pumpScreenshotApp(
+      tester,
+      size,
+      dpr,
+      extraOverrides: [
+        televisionProvider.overrideWith((ref) => platform == 'tv'),
+      ],
+    );
     await enterDemoScreenshot(tester);
 
     await tester.tap(find.byKey(const Key('nav-live')));
@@ -116,5 +125,5 @@ void main() {
   _guideSuite('android', const Size(412, 892), 2.625);
   _guideSuite('android-landscape', const Size(892, 412), 2.625, detail: false);
   _guideSuite('windows', const Size(1280, 800), 1);
-  _guideSuite('tv', const Size(1920, 1080), 1, remoteFocus: true);
+  _guideSuite('tv', const Size(960, 540), 2, remoteFocus: true);
 }

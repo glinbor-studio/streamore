@@ -246,7 +246,8 @@ class IconRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: extended ? 220 : 84,
+      // Collapsed, the longest label fits in one line.
+      width: extended ? 220 : 96,
       color: AppColors.surface,
       child: SafeArea(
         // On a short window (a phone on its side) the rail scrolls rather
@@ -265,7 +266,7 @@ class IconRail extends StatelessWidget {
 
   Widget _column() {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: extended ? 12 : 8),
+      padding: EdgeInsets.symmetric(horizontal: extended ? 12 : 4),
       child: Column(
         children: [
           const SizedBox(height: 16),
@@ -425,7 +426,7 @@ class _RailButton extends StatelessWidget {
           width: double.infinity,
           constraints: BoxConstraints(minHeight: extended ? 52 : 64),
           padding: EdgeInsets.symmetric(
-            horizontal: extended ? 16 : 4,
+            horizontal: extended ? 16 : 2,
             vertical: extended ? 8 : 6,
           ),
           decoration: BoxDecoration(

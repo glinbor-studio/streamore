@@ -102,7 +102,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
         padding: EdgeInsets.zero,
         children: [
           SizedBox(
-            height: isWide ? 380 : 280,
+            height: detailBackdropHeight(context, isWide ? 380 : 280),
             child: Stack(
               fit: StackFit.expand,
               children: [

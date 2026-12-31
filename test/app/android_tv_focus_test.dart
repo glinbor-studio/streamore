@@ -25,9 +25,10 @@ Future<void> _pumpDemoTv(
   bool enterDemo = true,
   String? libraryBlob,
 }) async {
+  // What a 1080p television reports.
   tester.view
     ..physicalSize = const Size(1920, 1080)
-    ..devicePixelRatio = 1;
+    ..devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
@@ -65,6 +66,9 @@ Future<void> _pumpDemoTv(
   );
   await tester.pumpAndSettle();
   if (enterDemo) {
+    // The login form is taller than a television.
+    await tester.ensureVisible(find.byKey(const Key('demo')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('demo')));
     await tester.pumpAndSettle();
   }
@@ -254,6 +258,8 @@ void main() {
     await _key(tester, LogicalKeyboardKey.enter);
     expect(find.text('Reproducir'), findsOneWidget);
     expect(_focusedText(), 'Reproducir');
+    // In sight without scrolling: a television is 540 px high.
+    expect(tester.getRect(find.text('Reproducir')).bottom, lessThan(530));
     await _key(tester, LogicalKeyboardKey.arrowRight);
     expect(_focusedText(), 'Mi lista');
 
@@ -278,6 +284,10 @@ void main() {
     await _key(tester, LogicalKeyboardKey.enter);
     expect(find.byKey(const Key('series-play')), findsOneWidget);
     expect(_focusIn<FilledButton>(tester), isTrue);
+    expect(
+      tester.getRect(find.byKey(const Key('series-play'))).bottom,
+      lessThan(540),
+    );
 
     // Down walks through the actions toward seasons and episodes.
     var reachedEpisode = false;

@@ -107,6 +107,9 @@ void _suite(String platform, Size size, double dpr) {
       await tester.tap(menu);
       await tester.pumpAndSettle();
     }
+    // A television scrolls the rail.
+    await tester.ensureVisible(find.byKey(const Key('backup')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('backup')));
     await tester.pumpAndSettle();
     if (platform == 'tv') {
@@ -132,5 +135,5 @@ void main() {
   }
   _suite('android', const Size(412, 892), 2.625);
   _suite('windows', const Size(1280, 800), 1);
-  _suite('tv', const Size(1920, 1080), 1);
+  _suite('tv', const Size(960, 540), 2);
 }
