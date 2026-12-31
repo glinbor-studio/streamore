@@ -239,6 +239,7 @@ String _edition(BuildInfo info) => [
   switch (info.channel) {
     UpdateChannel.github => 'Descargada de GitHub',
     UpdateChannel.store => 'Microsoft Store',
+    UpdateChannel.amazon => 'Tienda de Amazon',
     UpdateChannel.test => 'Versión de prueba',
   },
 ].join(' · ');

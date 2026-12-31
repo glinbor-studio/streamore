@@ -46,6 +46,23 @@ jobs:
             echo "::error::The APK must only have arm64-v8a and armeabi-v7a libraries, found: $abis"
             exit 1
           fi
+      # Only the manifest: nothing is signed, so the key is a placeholder.
+      - name: Check that the Amazon build cannot install apps
+        env:
+          ORG_GRADLE_PROJECT_streamoreChannel: amazon
+        run: |
+          set -euo pipefail
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT" dump permissions build/app/outputs/flutter-apk/app-debug.apk | grep REQUEST_INSTALL_PACKAGES
+          printf 'storeFile=none.jks\nstorePassword=none\nkeyAlias=none\nkeyPassword=none\n' > android/key.properties
+          (cd android && ./gradlew -q :app:processReleaseMainManifest)
+          rm android/key.properties
+          manifest=$(find build/app/intermediates/merged_manifest/release -name AndroidManifest.xml)
+          grep -q LEANBACK_LAUNCHER "$manifest"
+          if grep -nE "REQUEST_INSTALL_PACKAGES|update_file_provider" "$manifest"; then
+            echo "::error::The Amazon Appstore build must not be able to install apps."
+            exit 1
+          fi
 
   build-windows:
     needs: verify

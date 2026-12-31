@@ -1,0 +1,13 @@
+<!-- Added to the release manifest of the Amazon Appstore build only (see
+     build.gradle.kts): that store updates the app, so it never installs APKs. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="remove"/>
+    <application>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            tools:node="remove"/>
+    </application>
+</manifest>

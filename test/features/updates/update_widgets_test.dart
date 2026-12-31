@@ -60,15 +60,13 @@ Future<ProviderContainer> _pump(
   WidgetTester tester, {
   required Widget home,
   UpdateTarget target = UpdateTarget.android,
+  UpdateChannel channel = UpdateChannel.github,
   _Store? store,
 }) async {
   final container = ProviderContainer(
     overrides: [
       buildInfoProvider.overrideWithValue(
-        BuildInfo(
-          version: AppVersion.tryParse('0.10.0'),
-          channel: UpdateChannel.github,
-        ),
+        BuildInfo(version: AppVersion.tryParse('0.10.0'), channel: channel),
       ),
       latestReleaseRepositoryProvider.overrideWithValue(_Repository()),
       updateStoreProvider.overrideWithValue(store ?? _Store()),
@@ -218,6 +216,27 @@ void main() {
     expect(find.textContaining('Guía completa'), findsOneWidget);
     expect(find.byKey(const Key('updates-update')), findsOneWidget);
     expect(find.byKey(const Key('updates-check')), findsOneWidget);
+  });
+
+  testWidgets('store builds say who updates them and offer no action', (
+    tester,
+  ) async {
+    for (final (channel, text) in const [
+      (
+        UpdateChannel.store,
+        'Las actualizaciones llegan desde Microsoft Store.',
+      ),
+      (
+        UpdateChannel.amazon,
+        'Las actualizaciones llegan desde la tienda de Amazon.',
+      ),
+    ]) {
+      await _pump(tester, channel: channel, home: const UpdatesScreen());
+
+      expect(find.text(text), findsOneWidget);
+      expect(find.byKey(const Key('updates-update')), findsNothing);
+      expect(find.byKey(const Key('updates-check')), findsNothing);
+    }
   });
 
   testWidgets('silenced update stays reachable on the screen', (tester) async {

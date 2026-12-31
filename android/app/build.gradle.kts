@@ -44,6 +44,11 @@ android {
         packaging.jniLibs.excludes += "**/x86_64/**"
     }
 
+    // Amazon Appstore build: ORG_GRADLE_PROJECT_streamoreChannel=amazon.
+    if (findProperty("streamoreChannel") == "amazon") {
+        sourceSets.getByName("release").manifest.srcFile("src/amazon/AndroidManifest.xml")
+    }
+
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
             create("release") {
