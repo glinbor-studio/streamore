@@ -81,7 +81,7 @@ class UpdateState {
     dismissedVersion: dismissedVersion,
   );
 
-  /// Whether this device installs through the Downloader code.
+  /// Whether this device is used with a remote.
   bool get isTelevision => target == UpdateTarget.television;
 
   /// A copy with the given fields replaced. [message] and
@@ -196,18 +196,13 @@ class UpdateController extends Notifier<UpdateState> {
   }
 
   /// Downloads the matching asset and opens the system installer.
-  /// On television there is nothing to download: the notice shows
-  /// the Downloader code instead.
   Future<void> update() async {
     final latest = state.latest;
     if (latest == null || state.downloading) return;
     final asset = latest.assetFor(state.target);
     if (asset == null) {
       state = state.copyWith(
-        message: state.isTelevision
-            ? 'En la tele se actualiza con Downloader y el código '
-                  '4392890.'
-            : 'Este aparato no tiene una descarga compatible.',
+        message: 'Este aparato no tiene una descarga compatible.',
       );
       return;
     }
@@ -227,6 +222,10 @@ class UpdateController extends Notifier<UpdateState> {
           InstallOutcome.opened =>
             'Instalador abierto. Confirma ahí para terminar de '
                 'actualizar.',
+          InstallOutcome.needsInstallPermission when state.isTelevision =>
+            'En los ajustes de la tele, permite que Streamore instale '
+                'aplicaciones. Después vuelve aquí y pulsa Actualizar '
+                'otra vez.',
           InstallOutcome.needsInstallPermission =>
             'Android necesita tu permiso para instalar desde '
                 'Streamore. Actívalo y toca Actualizar otra vez.',

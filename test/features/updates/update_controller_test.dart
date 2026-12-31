@@ -194,7 +194,7 @@ void main() {
     expect(state.message, contains('Instalador abierto'));
   });
 
-  test('television downloads nothing and shows the code path', () async {
+  test('television downloads the same file as a phone', () async {
     installer.deviceTarget = UpdateTarget.television;
     final c = container();
     final controller = c.read(updateControllerProvider.notifier);
@@ -202,7 +202,25 @@ void main() {
 
     await controller.update();
 
-    expect(installer.downloaded, isNull);
-    expect(c.read(updateControllerProvider).message, contains('4392890'));
+    expect(installer.downloaded?.name, 'streamore-android.apk');
+    expect(
+      c.read(updateControllerProvider).message,
+      contains('Instalador abierto'),
+    );
+  });
+
+  test('television explains the permission without saying tap', () async {
+    installer
+      ..deviceTarget = UpdateTarget.television
+      ..outcome = InstallOutcome.needsInstallPermission;
+    final c = container();
+    final controller = c.read(updateControllerProvider.notifier);
+    await controller.checkOnLaunch();
+
+    await controller.update();
+
+    final message = c.read(updateControllerProvider).message;
+    expect(message, contains('permite que Streamore instale aplicaciones'));
+    expect(message, isNot(contains('toca')));
   });
 }

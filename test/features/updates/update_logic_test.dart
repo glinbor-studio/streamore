@@ -180,8 +180,14 @@ void main() {
       );
     });
 
-    test('television and unsupported devices download nothing', () {
-      expect(release.assetFor(UpdateTarget.television), isNull);
+    test('television downloads the phone file', () {
+      expect(
+        release.assetFor(UpdateTarget.television)?.name,
+        'streamore-android.apk',
+      );
+    });
+
+    test('unsupported devices download nothing', () {
       expect(release.assetFor(UpdateTarget.unsupported), isNull);
     });
   });

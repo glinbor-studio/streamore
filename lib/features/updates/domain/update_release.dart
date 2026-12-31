@@ -30,7 +30,7 @@ enum UpdateTarget {
   /// Windows desktop.
   windows,
 
-  /// Android TV / Fire TV: shows the Downloader code instead.
+  /// Android TV / Fire TV: the phone file, used with a remote.
   television,
 
   /// Anything else: no matching download.
@@ -69,12 +69,13 @@ class UpdateRelease {
   final List<ReleaseAsset> assets;
 
   /// The asset [target] should download, or null when the release
-  /// has none for it (television uses the Downloader code).
+  /// has none for it.
   ReleaseAsset? assetFor(UpdateTarget target) {
     final wanted = switch (target) {
-      UpdateTarget.android => 'streamore-android.apk',
+      UpdateTarget.android ||
+      UpdateTarget.television => 'streamore-android.apk',
       UpdateTarget.windows => 'streamore-windows-setup.exe',
-      UpdateTarget.television || UpdateTarget.unsupported => null,
+      UpdateTarget.unsupported => null,
     };
     if (wanted == null) return null;
     for (final asset in assets) {

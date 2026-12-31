@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.app.UiModeManager
 import android.app.PictureInPictureParams
 import android.app.RemoteAction
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -196,7 +197,12 @@ class MainActivity : FlutterActivity() {
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:$packageName"),
             )
-            startActivity(settings)
+            // Some televisions lack that screen: open the settings.
+            try {
+                startActivity(settings)
+            } catch (e: ActivityNotFoundException) {
+                startActivity(Intent(Settings.ACTION_SETTINGS))
+            }
             return "needsInstallPermission"
         }
         val file = File(path)
