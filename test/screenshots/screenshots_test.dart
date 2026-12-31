@@ -281,6 +281,9 @@ Future<void> _scrollDown(WidgetTester tester, double dy) async {
 }
 
 Future<void> enterDemoScreenshot(WidgetTester tester) async {
+  // Short screens scroll the login form.
+  await tester.ensureVisible(find.byKey(const Key('demo')));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('demo')));
   await tester.pumpAndSettle();
 }

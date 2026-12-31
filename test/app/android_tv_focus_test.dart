@@ -25,9 +25,10 @@ Future<void> _pumpDemoTv(
   bool enterDemo = true,
   String? libraryBlob,
 }) async {
+  // What a 1080p television reports.
   tester.view
     ..physicalSize = const Size(1920, 1080)
-    ..devicePixelRatio = 1;
+    ..devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
