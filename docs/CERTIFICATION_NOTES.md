@@ -22,6 +22,7 @@ User content comes only from the Xtream server or M3U playlist **explicitly ente
 - Watched markers are local item identifiers only and are cleared on sign-out; they contain no content metadata, URLs or credentials.
 - "My list" is a local library with user-created folders. It stores only local identifiers, folder names and timestamps; titles and artwork are read from the catalog. It is cleared on sign-out.
 - "Export copy" writes a backup file only where the user chooses. It holds watch progress, lists and preferences, never the server, user name, password or playlist URL. The app does not upload it.
+- "Sync with the phone" runs only while its QR code is on screen, for 10 minutes at most. The PC answers on the local network to a phone that scans the code. Watch progress, lists and preferences go directly between both devices, encrypted with a one-time code, never the server, user name, password or playlist URL. No developer server is involved. Windows may ask for network access.
 - Programme reminders are stored locally and need no server.
 - `runFullTrust` is required because playback uses the Win32 `media_kit`/libmpv engine and credentials use the Windows Credential Manager.
 - Some providers only offer plain HTTP; the app allows the user to configure such a server. Traffic goes directly to the server the user chose.
