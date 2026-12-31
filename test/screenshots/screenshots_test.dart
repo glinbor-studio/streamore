@@ -678,7 +678,7 @@ void _playerControlsSuite() {
   });
 }
 
-/// The error overlay before the banner (a black screen) and after it.
+/// The error banner over the video.
 void _playerErrorSuite(String platform, Size size, double dpr) {
   testScreenshots('$platform player error screenshots', (tester) async {
     await loadScreenshotFonts(tester);
@@ -687,47 +687,30 @@ void _playerErrorSuite(String platform, Size size, double dpr) {
       ..devicePixelRatio = dpr;
     addTearDown(tester.view.reset);
 
-    Future<void> show(String name, Widget overlay) async {
-      await tester.pumpWidget(
-        fakeVideo(
-          Stack(
-            fit: StackFit.expand,
-            children: [
-              const SafeArea(
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: Padding(
-                    padding: EdgeInsets.all(8),
-                    child: Icon(Icons.arrow_back, color: Colors.white),
-                  ),
+    await tester.pumpWidget(
+      fakeVideo(
+        Stack(
+          fit: StackFit.expand,
+          children: [
+            const SafeArea(
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Icon(Icons.arrow_back, color: Colors.white),
                 ),
               ),
-              overlay,
-            ],
-          ),
-        ),
-      );
-      await shotScreenshot(tester, '$platform-9-player-error-$name', dpr);
-    }
-
-    await show(
-      'before',
-      ColoredBox(
-        color: Colors.black,
-        child: ErrorView(
-          message: 'No se pudo reproducir esta emisión.',
-          onRetry: () {},
+            ),
+            PlaybackErrorBanner(
+              message: 'Se perdió la conexión con el proveedor.',
+              onRetry: () {},
+              onBack: () {},
+            ),
+          ],
         ),
       ),
     );
-    await show(
-      'after',
-      PlaybackErrorBanner(
-        message: 'Se perdió la conexión con el proveedor.',
-        onRetry: () {},
-        onBack: () {},
-      ),
-    );
+    await shotScreenshot(tester, '$platform-9-player-error', dpr);
   });
 }
 
