@@ -206,6 +206,7 @@ Future<void> pumpScreenshotApp(
   addTearDown(tester.view.reset);
   final downloads = FakeDownloads();
   await downloads.manager.init();
+  var progress = _seededProgress();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -218,8 +219,9 @@ Future<void> pumpScreenshotApp(
         ),
         progressRepositoryProvider.overrideWithValue(
           PrefsProgressRepository(
-            reader: () => Future.syncValue(_seededProgress()),
-            writer: (_) => Future.value(),
+            reader: () => Future.syncValue(progress),
+            // Kept, so a removed title leaves the row.
+            writer: (value) async => progress = value,
           ),
         ),
         watchedRepositoryProvider.overrideWithValue(
@@ -676,7 +678,7 @@ void _playerControlsSuite() {
   });
 }
 
-/// The error overlay before the banner (a black screen) and after it.
+/// The error banner over the video.
 void _playerErrorSuite(String platform, Size size, double dpr) {
   testScreenshots('$platform player error screenshots', (tester) async {
     await loadScreenshotFonts(tester);
@@ -685,47 +687,30 @@ void _playerErrorSuite(String platform, Size size, double dpr) {
       ..devicePixelRatio = dpr;
     addTearDown(tester.view.reset);
 
-    Future<void> show(String name, Widget overlay) async {
-      await tester.pumpWidget(
-        fakeVideo(
-          Stack(
-            fit: StackFit.expand,
-            children: [
-              const SafeArea(
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: Padding(
-                    padding: EdgeInsets.all(8),
-                    child: Icon(Icons.arrow_back, color: Colors.white),
-                  ),
+    await tester.pumpWidget(
+      fakeVideo(
+        Stack(
+          fit: StackFit.expand,
+          children: [
+            const SafeArea(
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Icon(Icons.arrow_back, color: Colors.white),
                 ),
               ),
-              overlay,
-            ],
-          ),
-        ),
-      );
-      await shotScreenshot(tester, '$platform-9-player-error-$name', dpr);
-    }
-
-    await show(
-      'before',
-      ColoredBox(
-        color: Colors.black,
-        child: ErrorView(
-          message: 'No se pudo reproducir esta emisión.',
-          onRetry: () {},
+            ),
+            PlaybackErrorBanner(
+              message: 'Se perdió la conexión con el proveedor.',
+              onRetry: () {},
+              onBack: () {},
+            ),
+          ],
         ),
       ),
     );
-    await show(
-      'after',
-      PlaybackErrorBanner(
-        message: 'Se perdió la conexión con el proveedor.',
-        onRetry: () {},
-        onBack: () {},
-      ),
-    );
+    await shotScreenshot(tester, '$platform-9-player-error', dpr);
   });
 }
 
@@ -775,18 +760,15 @@ void _episodeSuite(String platform, Size size, double dpr) {
   });
 }
 
-/// The desktop navigation rail at an extended and a narrow window width.
+/// The desktop navigation rail at a narrow window width; the wide one is in
+/// every other capture.
 void _railSuite() {
-  for (final size in const [Size(1280, 800), Size(700, 800)]) {
-    testScreenshots('rail screenshots at ${size.width.toInt()} px', (
-      tester,
-    ) async {
-      await loadScreenshotFonts(tester);
-      await pumpScreenshotApp(tester, size, 1);
-      await enterDemoScreenshot(tester);
-      await shotScreenshot(tester, 'windows-11-rail-${size.width.toInt()}', 1);
-    });
-  }
+  testScreenshots('narrow rail screenshot', (tester) async {
+    await loadScreenshotFonts(tester);
+    await pumpScreenshotApp(tester, const Size(700, 800), 1);
+    await enterDemoScreenshot(tester);
+    await shotScreenshot(tester, 'windows-11-rail-700', 1);
+  });
 }
 
 /// The movie grid on a wide monitor, and a poster under the mouse.
