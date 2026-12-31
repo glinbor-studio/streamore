@@ -4,14 +4,16 @@
 // library). Nothing is composited over the UI; whatever shows is
 // what the app draws. No real provider, brands or people.
 //
-// Skipped unless STORE_SCREENSHOTS_DIR is set, so CI never renders
-// these. Regenerate with tool/generate_store_assets.sh; see
-// docs/screenshots/store/README.md.
+// The Microsoft Store ones are skipped unless STORE_SCREENSHOTS_DIR is
+// set, so CI never renders them. The Amazon Appstore ones (television
+// and artwork) also render in CI. Regenerate everything with
+// tool/generate_store_assets.sh; see docs/screenshots/*/README.md.
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,6 +43,7 @@ import 'package:streamora/features/player/presentation/track_choices.dart';
 import 'package:streamora/main.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
+import 'package:streamora/shared/widgets/logo.dart';
 
 import '../app/download_fakes.dart';
 import '../features/auth/fakes.dart';
@@ -227,7 +230,8 @@ class _StoreCatalog implements CatalogRepository {
   Future<EpgGuide> liveGuide() async {
     final now = clock.now();
     return EpgGuide({
-      for (final (id, _, _, _, _, programme, elapsed, length) in _channels)
+      for (final (i, (id, _, _, _, _, programme, elapsed, length))
+          in _channels.indexed)
         'store-$id': [
           EpgProgramme(
             channelId: 'store-$id',
@@ -235,12 +239,16 @@ class _StoreCatalog implements CatalogRepository {
             start: now.subtract(Duration(minutes: elapsed)),
             end: now.add(Duration(minutes: length - elapsed)),
           ),
-          EpgProgramme(
-            channelId: 'store-$id',
-            title: 'A continuación',
-            start: now.add(Duration(minutes: length - elapsed)),
-            end: now.add(Duration(minutes: length - elapsed + 60)),
-          ),
+          // Later programmes borrow the titles of other channels.
+          for (var next = 0; next < 4; next++)
+            EpgProgramme(
+              channelId: 'store-$id',
+              title: _channels[(i + 5 * (next + 1)) % _channels.length].$6,
+              start: now.add(Duration(minutes: length - elapsed + 50 * next)),
+              end: now.add(
+                Duration(minutes: length - elapsed + 50 * (next + 1)),
+              ),
+            ),
         ],
     });
   }
@@ -608,16 +616,17 @@ String _librarySeed() {
   });
 }
 
-Future<void> _pumpStore(WidgetTester tester) async {
+Future<void> _pumpStore(WidgetTester tester, {bool television = false}) async {
   tester.view
     ..physicalSize = const Size(1920, 1080)
-    ..devicePixelRatio = 1;
+    ..devicePixelRatio = television ? 2 : 1;
   addTearDown(tester.view.reset);
   final downloads = FakeDownloads();
   await downloads.manager.init();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (television) televisionProvider.overrideWith((ref) => true),
         libraryRepositoryProvider.overrideWithValue(
           PrefsLibraryRepository(
             reader: () => Future.syncValue(_librarySeed()),
@@ -669,7 +678,7 @@ Future<void> _pumpStore(WidgetTester tester) async {
 
 /// File artwork decodes on real async; give it real time, then paint.
 Future<void> _artSettled(WidgetTester tester) async {
-  await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 8)));
+  await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 3)));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
 }
@@ -700,7 +709,258 @@ Future<void> _precacheArt(WidgetTester tester) async {
 
 final String? _storeDir = Platform.environment['STORE_SCREENSHOTS_DIR'];
 
+/// Next to the Microsoft Store ones, or with the rest of the CI captures.
+final String? _amazonDir = _storeDir == null
+    ? screenshotsDir
+    : '$_storeDir/../amazon';
+
+Future<void> _press(WidgetTester tester, List<LogicalKeyboardKey> keys) async {
+  for (final key in keys) {
+    await tester.sendKeyEvent(key);
+    await tester.pumpAndSettle();
+  }
+}
+
+/// Television captures and artwork of the Amazon Appstore listing.
+void _amazonSuite() {
+  const right = LogicalKeyboardKey.arrowRight;
+
+  testScreenshots('amazon television screenshots', (tester) async {
+    Future<void> shot(String name) async {
+      await _artSettled(tester);
+      await shotScreenshot(tester, 'amazon-$name', 2, dir: _amazonDir);
+    }
+
+    Future<void> open(String section) async {
+      await tester.tap(find.byKey(Key('nav-$section')));
+      await tester.pumpAndSettle();
+      await _artSettled(tester);
+    }
+
+    await loadScreenshotFonts(tester);
+    await _precacheArt(tester);
+    await _pumpStore(tester, television: true);
+    await tester.ensureVisible(find.byKey(const Key('demo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('demo')));
+    await tester.pumpAndSettle();
+    await _artSettled(tester);
+
+    await _press(tester, [right, right]);
+    await shot('04-peliculas');
+
+    await tester.tap(
+      find
+          .byWidgetPredicate(
+            (w) => w is PosterCard && w.title == 'Reino de papel',
+          )
+          .hitTestable()
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await shot('05-ficha');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await open('series');
+    await _press(tester, [right, right]);
+    await shot('06-series');
+
+    await open('library');
+    await _press(tester, [right]);
+    await shot('07-mi-lista');
+
+    await open('live');
+    await _press(tester, [right, right]);
+    await shot('01-directo');
+
+    await tester.tap(find.byKey(const Key('live-view-guide')));
+    await tester.pumpAndSettle();
+    await shot('02-guia');
+  });
+
+  testScreenshots('amazon television player screenshot', (tester) async {
+    await loadScreenshotFonts(tester);
+    await _precacheArt(tester);
+    tester.view
+      ..physicalSize = const Size(1920, 1080)
+      ..devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final now = clock.now();
+    late BuildContext panelContext;
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: screenshotBoundary,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                panelContext = context;
+                return SizedBox.expand(
+                  child: Image.file(
+                    File('$_artDir/stadium-1080.jpg'),
+                    fit: BoxFit.cover,
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    showChannelList(
+      panelContext,
+      channels: [
+        for (final (id, slug, name, _, qualities, _, _, _) in _channels)
+          PlaybackTarget(
+            kind: PlaybackKind.live,
+            id: id,
+            title: name,
+            subtitle: qualities.first.isEmpty ? 'Estándar' : qualities.first,
+            url: 'demo',
+            imageUrl: _art('logo-$slug'),
+          ),
+      ],
+      currentId: 104,
+      programmes: {
+        for (final (id, _, _, _, _, programme, elapsed, length) in _channels)
+          id: EpgProgramme(
+            channelId: 'store-$id',
+            title: programme,
+            start: now.subtract(Duration(minutes: elapsed)),
+            end: now.add(Duration(minutes: length - elapsed)),
+          ),
+      },
+      onPick: (_) {},
+    ).ignore();
+    await tester.pumpAndSettle();
+    await _press(tester, [
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowUp,
+    ]);
+    await _artSettled(tester);
+    await shotScreenshot(
+      tester,
+      'amazon-03-reproductor-canales',
+      2,
+      dir: _amazonDir,
+    );
+  });
+
+  testScreenshots('amazon artwork', (tester) async {
+    addTearDown(tester.view.reset);
+    Future<void> art(String name, Size size, Widget child) async {
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: RepaintBoundary(key: screenshotBoundary, child: child),
+        ),
+      );
+      await _artSettled(tester);
+      await captureScreenshot(tester, 'amazon-$name', 1, dir: _amazonDir);
+    }
+
+    await loadScreenshotFonts(tester);
+    await _precacheArt(tester);
+
+    // Logo and name inside the 882x448 safe area, without a slogan.
+    await art(
+      'icono-tv-1280x720',
+      const Size(1280, 720),
+      const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF3A3A42), AppColors.background],
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            StreamoraLogo(size: 260),
+            SizedBox(width: 12),
+            Text(
+              'Streamore',
+              style: TextStyle(
+                fontFamily: 'Archivo',
+                fontSize: 104,
+                fontWeight: FontWeight.w800,
+                color: AppColors.text,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    // Amazon allows neither logos nor titles in the background.
+    const posters = [
+      ['frontera', 'neon', 'jardin', 'acero-nieve', 'orbita', 'selva'],
+      ['legion', 'reino', 'guerrero', 'maquina', 'isla', 'archivo'],
+    ];
+    await art(
+      'fondo-1920x1080',
+      const Size(1920, 1080),
+      ColoredBox(
+        color: AppColors.background,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Column(
+              children: [
+                for (final row in posters)
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final poster in row)
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Image.file(
+                                File('$_artDir/poster-$poster.jpg'),
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xCC0A0A0B), Color(0x4D0A0A0B)],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final icon = FileImage(
+      File('${Directory.current.path}/assets/brand/icon-1024.png'),
+    );
+    for (final side in [512, 114]) {
+      await art(
+        'icono-$side',
+        Size.square(side.toDouble()),
+        Image(image: icon, filterQuality: FilterQuality.medium),
+      );
+    }
+  });
+}
+
 void main() {
+  if (_amazonDir != null) _amazonSuite();
   if (_storeDir == null) {
     test('store screenshots skipped', () {}, skip: true);
     return;

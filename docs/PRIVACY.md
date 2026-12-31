@@ -58,7 +58,7 @@ La app solo se comunica con:
 1. el servidor Xtream o la lista M3U y guía EPG **que tú** configuraste, y las direcciones de imágenes y vídeos que estos indiquen;
 2. las URLs públicas que usa el Modo demo (películas abiertas de Blender Foundation);
 3. **TMDB** (`api.themoviedb.org`), para pedir la lista semanal de tendencias. La app no le envía tu cuenta, tu catálogo ni lo que ves: la comparación con tu catálogo se hace en tu dispositivo, y
-4. **GitHub** (`api.github.com` y sus descargas), para comprobar si hay una versión nueva y descargarla. La versión de Microsoft Store no lo hace.
+4. **GitHub** (`api.github.com` y sus descargas), para comprobar si hay una versión nueva y descargarla. Las versiones de Microsoft Store y de la tienda de Amazon no lo hacen.
 
 Como en cualquier conexión a internet, esos servicios reciben tu dirección IP.
 
