@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
+import 'package:streamora/features/catalog/domain/epg_grid.dart';
 import 'package:streamora/features/catalog/domain/programme_reminder.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';

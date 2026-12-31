@@ -8,7 +8,6 @@ import 'package:streamora/features/catalog/domain/catalog_query.dart';
 import 'package:streamora/features/catalog/domain/channel_prefs.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
-import 'package:streamora/features/catalog/domain/epg_grid.dart';
 import 'package:streamora/features/catalog/domain/hidden_live_categories.dart';
 import 'package:streamora/features/catalog/domain/live_categories.dart';
 import 'package:streamora/features/catalog/domain/media.dart';

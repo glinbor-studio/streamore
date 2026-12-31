@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
+import 'package:streamora/features/catalog/domain/epg_grid.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/programme_reminder.dart';
 import 'package:streamora/features/catalog/presentation/programme_reminders.dart';
