@@ -145,7 +145,8 @@ void main() {
   });
 
   test('store and test builds never check', () async {
-    for (final channel in [UpdateChannel.store, UpdateChannel.test]) {
+    for (final channel in UpdateChannel.values) {
+      if (channel == UpdateChannel.github) continue;
       final c = container(channel: channel);
       expect(
         await c.read(updateControllerProvider.notifier).checkOnLaunch(),

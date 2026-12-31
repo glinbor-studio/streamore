@@ -73,15 +73,17 @@ class AppVersion implements Comparable<AppVersion> {
 
 /// Where this build was distributed from, baked in at build time.
 ///
-/// Only [github] builds check for updates: the Microsoft Store
-/// updates its own builds and pull request test builds must never
-/// prompt.
+/// Only [github] builds check for updates: each store updates its
+/// own builds and pull request test builds must never prompt.
 enum UpdateChannel {
   /// APK or Windows setup downloaded from GitHub Releases.
   github,
 
   /// Microsoft Store package, updated by the Store itself.
   store,
+
+  /// Amazon Appstore package for Fire TV, updated by that store.
+  amazon,
 
   /// Pull request test build or local development build.
   test;
@@ -91,6 +93,7 @@ enum UpdateChannel {
   static UpdateChannel parse(String raw) => switch (raw.trim()) {
     'github' => UpdateChannel.github,
     'store' => UpdateChannel.store,
+    'amazon' => UpdateChannel.amazon,
     _ => UpdateChannel.test,
   };
 }
