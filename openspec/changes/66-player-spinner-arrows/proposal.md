@@ -5,8 +5,8 @@ anterior en el primer episodio.
 
 ## Qué
 
-- Una sola ruleta azul desde que se abre el reproductor hasta que se ve el
-  vídeo, también si se para a cargar a mitad. Vale para series, películas y
+- Una sola ruleta, blanca como los botones, desde que se abre el reproductor
+  hasta que se ve el vídeo, también si se para a cargar a mitad. Vale para series, películas y
   directo.
 - La flecha de episodio anterior no sale en el primero, ni la de siguiente en
   el último.
@@ -22,7 +22,7 @@ anterior en el primer episodio.
 ## Cómo
 
 - `PlayerSpinner` cubre las dos esperas en el móvil y la tele. En Windows, la
-  ruleta de los controles usa el color de la app.
+  ruleta es la de los controles, igual de blanca.
 - Los botones de episodio son ahora de la app. En el móvil y la tele se guarda
   el hueco, para que el botón de reproducir siga en el centro.
 

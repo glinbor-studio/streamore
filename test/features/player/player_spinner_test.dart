@@ -19,6 +19,10 @@ void main() {
     );
     final spinner = find.byType(CircularProgressIndicator);
     final first = tester.element(spinner);
+    expect(
+      tester.widget<CircularProgressIndicator>(spinner).color,
+      Colors.white,
+    );
 
     buffering.value = true;
     await tester.pump();

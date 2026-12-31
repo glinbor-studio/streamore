@@ -98,8 +98,9 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
     playAndPauseOnTap: true,
     keyboardShortcuts: desktopShortcuts(actions),
     controlsHoverDuration: const Duration(seconds: 4),
-    // The app's spinner instead of media_kit's white one.
-    bufferingIndicatorBuilder: (_) => const CircularProgressIndicator(),
+    // The same spinner as PlayerSpinner.
+    bufferingIndicatorBuilder: (_) =>
+        const CircularProgressIndicator(color: Colors.white),
     seekBarPositionColor: AppColors.accent,
     seekBarThumbColor: AppColors.accent,
     topButtonBarMargin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

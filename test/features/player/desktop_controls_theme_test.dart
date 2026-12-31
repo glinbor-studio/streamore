@@ -134,6 +134,16 @@ void main() {
     expect(calls, ['next', 'previous']);
   });
 
+  testWidgets('the loading spinner is white, like the buttons', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: Builder(builder: theme().bufferingIndicatorBuilder!)),
+    );
+    final spinner = tester.widget<CircularProgressIndicator>(
+      find.byType(CircularProgressIndicator),
+    );
+    expect(spinner.color, Colors.white);
+  });
+
   test('a movie shows the seek bar and the position', () {
     final data = theme();
 
