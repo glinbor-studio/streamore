@@ -94,7 +94,8 @@ void main() {
   testWidgets('an episode arrow only shows when there is such an episode', (
     tester,
   ) async {
-    final labels = ValueNotifier(const EpisodeLabels(next: '2'));
+    // Without numbers: the test font makes them wider than the button.
+    final labels = ValueNotifier(const EpisodeLabels(hasNext: true));
     final choices = ValueNotifier<TrackChoices>((
       audio: false,
       subtitles: false,
@@ -144,7 +145,7 @@ void main() {
     await tester.tap(next);
     final centre = tester.getCenter(find.byKey(play));
 
-    labels.value = const EpisodeLabels(previous: '1');
+    labels.value = const EpisodeLabels(hasPrevious: true);
     await tester.pump();
     expect(next, findsNothing);
     await tester.tap(previous);
