@@ -9,7 +9,8 @@
 - En la ficha de una película o serie, el botón de reproducir se ve entero en la
   tele al abrirla.
 - En un canal sin logo, la etiqueta de calidad ya no tapa el icono.
-- El título de una carátula deja aire con el marco de selección.
+- En la tele, el título de una carátula deja aire con el marco de selección. En el
+  móvil y en Windows no cambia, para no cortar títulos.
 
 ## Por qué
 

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
 import 'package:streamora/shared/widgets/focus_ring.dart';
+import 'package:streamora/shared/widgets/focus_visibility.dart';
 import 'package:streamora/shared/widgets/hover_lift.dart';
 
 /// 2:3 poster card used for movies and series.
@@ -63,6 +64,8 @@ class PosterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final television =
+        FocusVisibilityScope.maybeOf(context)?.television ?? false;
     return SizedBox(
       width: width,
       child: HoverLift(
@@ -122,8 +125,12 @@ class PosterCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   // Keeps the text off the focus ring drawn on the card edge.
+                  // Only a television always shows it: elsewhere the title
+                  // needs the room.
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: television ? 8 : 4,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
