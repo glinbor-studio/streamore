@@ -258,6 +258,8 @@ void main() {
     await _key(tester, LogicalKeyboardKey.enter);
     expect(find.text('Reproducir'), findsOneWidget);
     expect(_focusedText(), 'Reproducir');
+    // In sight without scrolling: a television is 540 px high.
+    expect(tester.getRect(find.text('Reproducir')).bottom, lessThan(530));
     await _key(tester, LogicalKeyboardKey.arrowRight);
     expect(_focusedText(), 'Mi lista');
 
@@ -282,6 +284,10 @@ void main() {
     await _key(tester, LogicalKeyboardKey.enter);
     expect(find.byKey(const Key('series-play')), findsOneWidget);
     expect(_focusIn<FilledButton>(tester), isTrue);
+    expect(
+      tester.getRect(find.byKey(const Key('series-play'))).bottom,
+      lessThan(540),
+    );
 
     // Down walks through the actions toward seasons and episodes.
     var reachedEpisode = false;
