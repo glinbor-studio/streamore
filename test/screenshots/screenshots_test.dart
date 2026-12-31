@@ -206,6 +206,7 @@ Future<void> pumpScreenshotApp(
   addTearDown(tester.view.reset);
   final downloads = FakeDownloads();
   await downloads.manager.init();
+  var progress = _seededProgress();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -218,8 +219,9 @@ Future<void> pumpScreenshotApp(
         ),
         progressRepositoryProvider.overrideWithValue(
           PrefsProgressRepository(
-            reader: () => Future.syncValue(_seededProgress()),
-            writer: (_) => Future.value(),
+            reader: () => Future.syncValue(progress),
+            // Kept, so a removed title leaves the row.
+            writer: (value) async => progress = value,
           ),
         ),
         watchedRepositoryProvider.overrideWithValue(

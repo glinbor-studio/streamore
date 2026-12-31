@@ -64,6 +64,14 @@ def digest(path):
         return hashlib.sha256(file.read()).hexdigest()
 
 
+def repeated(paths):
+    """Groups of names whose images are identical."""
+    groups = {}
+    for name in sorted(paths, key=natural):
+        groups.setdefault(digest(paths[name]), []).append(name)
+    return [names for names in groups.values() if len(names) > 1]
+
+
 def width_of(path):
     """Display width: small, as GitHub opens the full image on click."""
     with open(path, 'rb') as file:
@@ -121,6 +129,14 @@ def comment(changed, after, before, *, pr, sha, base_sha, repo):
         )
 
     lines = [f'<!-- screenshots:{pr} -->', '## Capturas', '']
+    copies = repeated(collect(AFTER[:1]))
+    if copies:
+        lines += ['> [!WARNING]', '> Capturas idénticas, sobra alguna:']
+        lines += [
+            '> - ' + ' = '.join(f'`{name[:-4]}`' for name in names)
+            for names in copies
+        ]
+        lines.append('')
     base = f'`{base_sha[:7]}`'
     if not changed:
         lines.append(

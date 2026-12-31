@@ -1,11 +1,9 @@
-// Renders the backup screen, the entry that opens it and the question asked
-// before restoring, over the real app with a fictional account.
-//
-// Separate file on purpose: the screen does not exist on the base, so its
-// screens publish as new while the rest still render their before.
+// Renders the question asked before restoring a backup, over the real app
+// with a fictional account. The screen behind it is in the sync screenshots.
 //
 // Skipped unless SCREENSHOTS_DIR is set.
 // See .github/workflows/screenshots.yml.
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -82,6 +80,9 @@ class _Files implements BackupFiles {
 
 void _suite(String platform, Size size, double dpr) {
   testScreenshots('$platform backup screenshots', (tester) async {
+    if (platform == 'windows') {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    }
     await loadScreenshotFonts(tester);
     await pumpScreenshotApp(
       tester,
@@ -108,7 +109,6 @@ void _suite(String platform, Size size, double dpr) {
     }
     await tester.tap(find.byKey(const Key('backup')));
     await tester.pumpAndSettle();
-    await shotScreenshot(tester, '$platform-46-backup', dpr);
     if (platform == 'tv') {
       // With the remote, so the selected button shows its ring.
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -121,6 +121,7 @@ void _suite(String platform, Size size, double dpr) {
     }
     await tester.pumpAndSettle();
     await shotScreenshot(tester, '$platform-46-backup-restore', dpr);
+    debugDefaultTargetPlatformOverride = null;
   });
 }
 

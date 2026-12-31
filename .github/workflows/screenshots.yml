@@ -55,6 +55,14 @@ jobs:
         env:
           FLUTTER_ALREADY_LOCKED: 'true'
         run: SCREENSHOTS_DIR="$GITHUB_WORKSPACE/build/screenshots" flutter test test/screenshots test/brand
+      # La PR solo publica lo que cambia; lanzado a mano, deja el juego entero.
+      - name: Upload every screenshot
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: screenshots
+          path: build/screenshots
+          retention-days: 7
       - name: Render screenshots (antes)
         if: github.event_name == 'pull_request'
         env:

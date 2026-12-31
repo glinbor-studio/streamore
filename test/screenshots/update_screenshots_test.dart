@@ -4,12 +4,6 @@
 // with the Downloader code. A fake latest release stands in for
 // GitHub, so no network is touched.
 //
-// Separate file on purpose: the screenshots action copies the PR
-// tests onto the base to render the "before" side, and the updates
-// feature does not exist there yet, so this file fails to load on
-// the base and its screens publish as new while the rest still
-// render their before.
-//
 // Skipped unless SCREENSHOTS_DIR is set.
 // See .github/workflows/screenshots.yml.
 import 'package:flutter_test/flutter_test.dart';

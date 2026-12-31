@@ -1,8 +1,5 @@
-// Renders the edit account form and the entries that open it, over the
-// real app and demo data with a fictional account.
-//
-// Separate file on purpose: the form does not exist on the base, so its
-// screens publish as new while the rest still render their before.
+// Renders the edit account form and the rail of an account, over the real
+// app and demo data with a fictional account.
 //
 // Skipped unless SCREENSHOTS_DIR is set.
 // See .github/workflows/screenshots.yml.
