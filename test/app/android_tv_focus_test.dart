@@ -66,6 +66,9 @@ Future<void> _pumpDemoTv(
   );
   await tester.pumpAndSettle();
   if (enterDemo) {
+    // The login form is taller than a television.
+    await tester.ensureVisible(find.byKey(const Key('demo')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('demo')));
     await tester.pumpAndSettle();
   }
