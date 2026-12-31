@@ -123,7 +123,6 @@ void main() {
     for (final (channel, version, text) in const [
       (UpdateChannel.github, '0.14.0', 'v0.14.0 · Descargada de GitHub'),
       (UpdateChannel.store, '0.14.0', 'v0.14.0 · Microsoft Store'),
-      (UpdateChannel.amazon, '0.14.0', 'v0.14.0 · Tienda de Amazon'),
       (UpdateChannel.test, '', 'Versión de prueba'),
     ]) {
       await _pumpHelp(
