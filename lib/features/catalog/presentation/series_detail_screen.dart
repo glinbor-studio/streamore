@@ -228,7 +228,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Wrap(
                       spacing: 8,
                       children: [
@@ -254,6 +254,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                     height: 44,
                     child: CardRow(
                       itemCount: d.seasons.length,
+                      horizontalPadding: 20,
                       separatorBuilder: (_, _) => const SizedBox(width: 8),
                       itemBuilder: (_, i) {
                         final s = d.seasons[i];
@@ -268,6 +269,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                   const SizedBox(height: 12),
                   for (final e in episodes)
                     Padding(
+                      // The card brings its own margin of 4.
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                       child: EpisodeCard(
                         number: e.number,

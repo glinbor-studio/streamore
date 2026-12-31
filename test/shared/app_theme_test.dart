@@ -1,7 +1,9 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/selector_tile.dart';
 
 /// WCAG 2.x contrast ratio between two opaque colors.
 double _contrast(Color a, Color b) {
@@ -195,6 +197,36 @@ void main() {
     await pump(ring: false);
     await tester.pumpAndSettle();
     expect(glow, findsNothing);
+  });
+
+  testWidgets('screen and dialog titles look like sheet titles', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          appBar: AppBar(title: const Text('Pantalla')),
+          body: const Column(
+            children: [
+              SelectorSheetHeader(title: 'Panel'),
+              AlertDialog(title: Text('Ventana')),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    TextStyle styleOf(String text) =>
+        tester.renderObject<RenderParagraph>(find.text(text)).text.style!;
+    final sheet = styleOf('Panel');
+    for (final title in ['Pantalla', 'Ventana']) {
+      final style = styleOf(title);
+      expect(style.fontWeight, sheet.fontWeight);
+      expect(style.fontSize, sheet.fontSize);
+      expect(style.fontFamily, sheet.fontFamily);
+      expect(style.color, sheet.color);
+    }
   });
 
   test('generated artwork is varied and its text reads well (4.5:1)', () {

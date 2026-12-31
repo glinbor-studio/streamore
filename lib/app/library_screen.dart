@@ -580,14 +580,18 @@ class _FoldersView extends StatelessWidget {
     final titles = state.items.length == 1
         ? '1 título'
         : '${state.items.length} títulos';
-    final header = SliverToBoxAdapter(
-      child: _Header(
-        summary: customCount == 0
-            ? titles
-            : '$titles · ${folders.length} carpetas',
-        grid: grid,
-        onToggleView: onToggleView,
-        onCreate: onCreate,
+    final header = SliverPadding(
+      // Same side space as the folders.
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      sliver: SliverToBoxAdapter(
+        child: _Header(
+          summary: customCount == 0
+              ? titles
+              : '$titles · ${folders.length} carpetas',
+          grid: grid,
+          onToggleView: onToggleView,
+          onCreate: onCreate,
+        ),
       ),
     );
     return CustomScrollView(

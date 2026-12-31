@@ -231,6 +231,16 @@ abstract final class AppTheme {
     borderRadius: BorderRadius.circular(AppRadii.medium),
   );
 
+  /// Title of a screen or dialog, like the one of a selector sheet.
+  static const TextStyle _titleStyle = TextStyle(
+    fontFamily: 'Archivo',
+    fontSize: 22,
+    height: 28 / 22,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontWeight: FontWeight.w800,
+    color: AppColors.text,
+  );
+
   /// The only theme: dark by design.
   ///
   /// With [focusRingVisible] off (touch or mouse navigation) focused
@@ -264,6 +274,7 @@ abstract final class AppTheme {
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        titleTextStyle: _titleStyle,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style:
@@ -378,6 +389,7 @@ abstract final class AppTheme {
         shape: _shape,
       ),
       dialogTheme: DialogThemeData(
+        titleTextStyle: _titleStyle,
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
