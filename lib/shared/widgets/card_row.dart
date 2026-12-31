@@ -15,6 +15,7 @@ class CardRow extends StatefulWidget {
     required this.itemBuilder,
     required this.separatorBuilder,
     this.scrollCacheExtent,
+    this.horizontalPadding = 16,
     super.key,
   });
 
@@ -29,6 +30,9 @@ class CardRow extends StatefulWidget {
 
   /// How far outside the row items are kept ready; null for the default.
   final ScrollCacheExtent? scrollCacheExtent;
+
+  /// Space before the first item and after the last one.
+  final double horizontalPadding;
 
   @override
   State<CardRow> createState() => _CardRowState();
@@ -95,7 +99,9 @@ class _CardRowState extends State<CardRow> {
                 controller: _controller,
                 clipBehavior: Clip.none,
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.horizontalPadding,
+                ),
                 itemCount: widget.itemCount,
                 scrollCacheExtent: widget.scrollCacheExtent,
                 separatorBuilder: widget.separatorBuilder,

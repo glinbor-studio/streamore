@@ -20,6 +20,7 @@ import 'package:streamora/features/player/domain/progress_repository.dart';
 import 'package:streamora/features/player/domain/watched_repository.dart';
 import 'package:streamora/features/player/presentation/player_providers.dart';
 import 'package:streamora/shared/widgets/cards.dart';
+import 'package:streamora/shared/widgets/detail_parts.dart';
 
 class _Watched implements WatchedRepository {
   new(this.keys);
@@ -178,6 +179,16 @@ void main() {
     expect(find.text('34 min'), findsOneWidget);
     expect(find.text('00:34:00'), findsNothing);
     expect(find.byKey(const Key('detail-back')), findsOneWidget);
+
+    // Everything under the title starts where the title does.
+    final left = tester.getTopLeft(find.byType(DetailTitle)).dx;
+    for (final finder in [
+      find.textContaining('episodios vistos'),
+      find.byType(ChoiceChip),
+      find.byType(EpisodeCard),
+    ]) {
+      expect(tester.getTopLeft(finder).dx, left);
+    }
   });
 
   testWidgets('series detail derives three episode states from saved data', (
