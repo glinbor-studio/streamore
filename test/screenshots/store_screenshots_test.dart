@@ -953,7 +953,7 @@ void _amazonSuite() {
       await art(
         'icono-$side',
         Size.square(side.toDouble()),
-        Image(image: icon, filterQuality: FilterQuality.medium),
+        Image(image: icon),
       );
     }
   });
