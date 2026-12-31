@@ -1,7 +1,7 @@
 // Renders the update notice over the real app and demo data: the
 // dialog on entry, the updates screen behind the account menu and
 // the rail entry with its pending dot, plus the television dialog
-// with the Downloader code. A fake latest release stands in for
+// with its Update button. A fake latest release stands in for
 // GitHub, so no network is touched.
 //
 // Skipped unless SCREENSHOTS_DIR is set.

@@ -73,21 +73,8 @@ class UpdatesScreen extends ConsumerWidget {
                 if (state.isTelevision) ...[
                   const SizedBox(height: 16),
                   const Text(
-                    'En la tele se actualiza con Downloader. '
-                    'Teclea este código:',
-                  ),
-                  const SizedBox(height: 8),
-                  const Center(
-                    child: Text(
-                      downloaderCode,
-                      key: Key('updates-downloader-code'),
-                      style: TextStyle(
-                        fontSize: 44,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 6,
-                        color: AppColors.accent,
-                      ),
-                    ),
+                    downloaderFallback,
+                    style: TextStyle(color: AppColors.textMuted),
                   ),
                 ],
               ] else
@@ -112,11 +99,11 @@ class UpdatesScreen extends ConsumerWidget {
                 Text(state.message!, textAlign: TextAlign.center),
               ],
               const SizedBox(height: 32),
-              if (state.pending && !state.isTelevision)
+              if (state.pending)
                 FilledButton(
                   key: const Key('updates-update'),
                   autofocus: true,
-                  onPressed: state.downloading
+                  onPressed: state.downloading && !state.isTelevision
                       ? null
                       : () => unawaited(controller.update()),
                   child: const Text('Actualizar'),

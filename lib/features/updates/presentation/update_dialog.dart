@@ -6,9 +6,10 @@ import 'package:streamora/features/updates/domain/update_release.dart';
 import 'package:streamora/features/updates/presentation/update_providers.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 
-/// Downloader code that always fetches the latest release on a
-/// television.
-const downloaderCode = '4392890';
+/// Plan B on a television whose installer does not open: the
+/// Downloader code always fetches the latest release.
+const downloaderFallback =
+    'Si no se abre el instalador, usa Downloader con el código 4392890.';
 
 /// Shows the update notice over the home shell. Later and No
 /// close it; Update downloads in place and reports the result.
@@ -34,8 +35,7 @@ Future<void> showUpdateNoticeDialog(BuildContext context) {
 }
 
 /// The notice itself: new version, what it includes and the
-/// Update / Later / No actions. On television it shows the
-/// Downloader code big instead of downloading.
+/// Update / Later / No actions.
 class UpdateNoticeDialog extends StatelessWidget {
   /// Creates the dialog.
   const new({
@@ -87,21 +87,8 @@ class UpdateNoticeDialog extends StatelessWidget {
               if (state.isTelevision) ...[
                 const SizedBox(height: 16),
                 const Text(
-                  'En la tele se actualiza con Downloader. '
-                  'Teclea este código:',
-                ),
-                const SizedBox(height: 8),
-                const Center(
-                  child: Text(
-                    downloaderCode,
-                    key: Key('update-downloader-code'),
-                    style: TextStyle(
-                      fontSize: 44,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 6,
-                      color: AppColors.accent,
-                    ),
-                  ),
+                  downloaderFallback,
+                  style: TextStyle(color: AppColors.textMuted),
                 ),
               ],
               if (state.downloading) ...[
@@ -136,13 +123,14 @@ class UpdateNoticeDialog extends StatelessWidget {
           onPressed: state.downloading ? null : onLater,
           child: const Text('Más tarde'),
         ),
-        if (!state.isTelevision)
-          FilledButton(
-            key: const Key('update-now'),
-            autofocus: true,
-            onPressed: state.downloading ? null : onUpdate,
-            child: const Text('Actualizar'),
-          ),
+        FilledButton(
+          key: const Key('update-now'),
+          autofocus: true,
+          // Disabling it would drop the remote's focus. A second
+          // press while downloading does nothing.
+          onPressed: state.downloading && !state.isTelevision ? null : onUpdate,
+          child: const Text('Actualizar'),
+        ),
       ],
     );
   }

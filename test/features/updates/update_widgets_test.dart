@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -129,7 +130,7 @@ void main() {
     expect(dismissed, isTrue);
   });
 
-  testWidgets('television dialog shows the Downloader code big', (
+  testWidgets('television dialog updates and keeps the code as plan B', (
     tester,
   ) async {
     final container = await _pump(
@@ -151,11 +152,59 @@ void main() {
       ),
     );
 
-    expect(find.byKey(const Key('update-downloader-code')), findsOneWidget);
-    expect(find.text('4392890'), findsOneWidget);
-    expect(find.text('Actualizar'), findsNothing);
+    expect(find.textContaining('4392890'), findsOneWidget);
+    expect(find.text('Actualizar'), findsOneWidget);
     expect(find.text('Más tarde'), findsOneWidget);
     expect(find.text('No'), findsOneWidget);
+  });
+
+  testWidgets('television keeps the focus on Update while downloading', (
+    tester,
+  ) async {
+    final container = await _pump(
+      tester,
+      target: UpdateTarget.television,
+      home: const Scaffold(body: SizedBox.shrink()),
+    );
+    final state = container.read(updateControllerProvider);
+    Future<void> show(UpdateState state) => tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: UpdateNoticeDialog(
+            state: state,
+            onUpdate: () {},
+            onLater: () {},
+            onDismiss: () {},
+          ),
+        ),
+      ),
+    );
+    bool focused() =>
+        Focus.of(tester.element(find.text('Actualizar'))).hasPrimaryFocus;
+
+    await show(state);
+    await tester.pumpAndSettle();
+    expect(focused(), isTrue);
+
+    await show(state.copyWith(downloading: true, progress: 0.5));
+    await tester.pump();
+    expect(focused(), isTrue);
+  });
+
+  testWidgets('updates screen updates a television with the remote', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      target: UpdateTarget.television,
+      home: const UpdatesScreen(),
+    );
+
+    expect(find.textContaining('4392890'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Instalador abierto'), findsOneWidget);
   });
 
   testWidgets('updates screen shows versions, notes and actions', (
