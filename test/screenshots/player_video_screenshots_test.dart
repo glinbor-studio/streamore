@@ -19,9 +19,12 @@ import 'package:streamora/shared/widgets/focus_ring.dart';
 import 'screenshot_harness.dart';
 
 const _scenes = {
-  'episode-first': EpisodeLabels(current: 'Ep. 1: Viaje roto', next: '2'),
+  'episode-first': EpisodeLabels(
+    current: 'Señal carmesí · Ep. 1: Viaje roto',
+    next: '2',
+  ),
   'episode-middle': EpisodeLabels(
-    current: 'Ep. 2: Horizonte vacío',
+    current: 'Señal carmesí · Ep. 2: Horizonte vacío',
     previous: '1',
     next: '3',
   ),

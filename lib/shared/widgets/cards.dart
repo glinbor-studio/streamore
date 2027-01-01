@@ -527,7 +527,9 @@ class _EpisodeCardState extends State<EpisodeCard> {
                                         icon: Icon(
                                           status == EpisodeStatus.watched
                                               ? Icons.check_circle
-                                              : Icons.check_circle_outline,
+                                              // An empty circle: a grey tick
+                                              // read as already seen.
+                                              : Icons.radio_button_unchecked,
                                           color: status == EpisodeStatus.watched
                                               ? AppColors.accent
                                               : AppColors.textMuted,

@@ -17,15 +17,19 @@ String? episodeTitle(PlaybackTarget target) {
   return parts.sublist(1).join(' · ').trim();
 }
 
-/// Top bar label: "Ep. 3: Title" for numbered episodes, else the title.
+/// Top bar label: "Series · Ep. 3: Title" for numbered episodes, else
+/// the title. The series goes first: the number and title alone did not
+/// say which series was playing.
 String episodeLabel(PlaybackTarget target) {
   final number = target.kind == PlaybackKind.episode
       ? episodeNumber(target)
       : null;
   if (number == null) return target.title;
   final title = episodeTitle(target);
-  if (title == null || title.isEmpty) return 'Ep. $number';
-  return 'Ep. $number: $title';
+  final episode = title == null || title.isEmpty
+      ? 'Ep. $number'
+      : 'Ep. $number: $title';
+  return target.title.isEmpty ? episode : '${target.title} · $episode';
 }
 
 /// Texts the player controls show around the current episode.

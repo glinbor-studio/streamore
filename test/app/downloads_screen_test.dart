@@ -91,6 +91,28 @@ void main() {
     expect(find.textContaining('T1 E2 · Dos'), findsOneWidget);
   });
 
+  testWidgets('rows grow on a wide screen and stop stretching', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1280, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pump(tester);
+    await run(tester, _movie);
+    await tester.pumpAndSettle();
+
+    final tile = find.ancestor(
+      of: find.text('Sintel'),
+      matching: find.byType(Card),
+    );
+    expect(tester.getSize(tile).width, lessThanOrEqualTo(780));
+    final artwork = find.descendant(of: tile, matching: find.byType(Artwork));
+    expect(tester.getSize(artwork).width, greaterThanOrEqualTo(64));
+    expect(
+      tester.widget<Text>(find.text('Sintel')).style?.fontSize,
+      greaterThanOrEqualTo(16),
+    );
+  });
+
   testWidgets('shows the saved cover, not the remote one', (tester) async {
     await pump(tester);
     await run(

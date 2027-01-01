@@ -60,11 +60,16 @@ class Artwork extends StatelessWidget {
         final bounded =
             constraints.hasBoundedWidth && constraints.hasBoundedHeight;
         final scale = MediaQuery.devicePixelRatioOf(context);
-        final width = bounded
-            ? (constraints.maxWidth * scale).round().clamp(1, 1024)
+        // Bound the box's longer side only. Given both sides, the decoder
+        // squeezes the image to the shape of the box: a poster standing in
+        // for a wide backdrop came out stretched and blurry, and there was
+        // nothing left for [alignment] to crop.
+        final wide = bounded && constraints.maxWidth >= constraints.maxHeight;
+        final width = bounded && wide
+            ? (constraints.maxWidth * scale).round().clamp(1, 2048)
             : null;
-        final height = bounded
-            ? (constraints.maxHeight * scale).round().clamp(1, 1024)
+        final height = bounded && !wide
+            ? (constraints.maxHeight * scale).round().clamp(1, 2048)
             : null;
         // Decode at display size, but leave the downloaded file untouched:
         // disk resizing re-encodes artwork and broke images on Xtream origins.

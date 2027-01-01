@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/continue_watching.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
+import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/movies_screen.dart';
 import 'package:streamora/features/player/data/prefs_progress_repository.dart';
@@ -72,6 +73,37 @@ void main() {
     );
     expect(bar.value, greaterThanOrEqualTo(0.04));
     expect(bar.minHeight, greaterThanOrEqualTo(6));
+  });
+
+  testWidgets('cards show clean titles, without quality tags or year', (
+    tester,
+  ) async {
+    var blob = jsonEncode([_movieProgress().toJson()]);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          progressRepositoryProvider.overrideWithValue(
+            PrefsProgressRepository(
+              reader: () async => blob,
+              writer: (value) async => blob = value,
+            ),
+          ),
+          catalogRepositoryProvider.overrideWithValue(_demo()),
+          moviesProvider.overrideWith(
+            (ref) async => [Movie(id: 1, title: '[4K] Big Buck Bunny (2008)')],
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: ContinueWatchingSection(kind: PlaybackKind.movie),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Big Buck Bunny'), findsWidgets);
+    expect(find.textContaining('[4K]'), findsNothing);
   });
 
   testWidgets('removing a card can be undone', (tester) async {

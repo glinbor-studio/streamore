@@ -35,6 +35,15 @@ void main() {
       i.id,
   ];
 
+  test('catalog titles are shown and sorted clean, keeping their year', () {
+    // Folders showed «[4K] Title» and sorted it under the bracket.
+    expect(libraryMeta('[4K] Zorro (1998)', null), (
+      title: 'Zorro',
+      year: '1998',
+    ));
+    expect(libraryMeta('Avatar HD', '2009'), (title: 'Avatar', year: '2009'));
+  });
+
   test('recent puts the latest saved first', () {
     expect(order(LibrarySort.recent), [1, 4, 3, 5, 2]);
   });

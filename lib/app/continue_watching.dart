@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/playback_targets.dart';
@@ -109,7 +110,7 @@ class ContinueWatchingSection extends ConsumerWidget {
           cards.add(
             (width) => PosterCard(
               width: width,
-              title: movie.title,
+              title: cleanTitle(movie.title),
               imageUrl: movie.posterUrl,
               subtitle: 'Reanudar',
               progress: p.fraction,
@@ -168,7 +169,7 @@ class _ContinueEpisodeCard extends ConsumerWidget {
 
     return PosterCard(
       width: width,
-      title: show.title,
+      title: cleanTitle(show.title),
       imageUrl: show.coverUrl,
       subtitle: continueEpisodeSubtitle(progress.subtitle),
       progress: progress.fraction,

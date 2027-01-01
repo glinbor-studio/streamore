@@ -5,6 +5,7 @@ import 'package:streamora/app/downloads.dart';
 import 'package:streamora/app/episode_status.dart';
 import 'package:streamora/app/library_toggle.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
+import 'package:streamora/features/catalog/domain/header_image_url.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/media_labels.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
@@ -52,7 +53,7 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
         false;
     final meta = [
       ?copiesYear([movie, ...copies]),
-      if (movie.rating != null) '${movie.rating!.toStringAsFixed(1)}/10',
+      ?ratingLabel(movie.rating),
       ?durationLabel(detail?.duration),
     ].join('  ·  ');
 
@@ -72,7 +73,9 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
                   // Faces sit near the top; a centred crop cut heads off,
                   // above all when the poster stands in for the backdrop.
                   alignment: Alignment.topCenter,
-                  imageUrl: detail?.backdropUrl ?? movie.posterUrl,
+                  imageUrl: headerImageUrl(
+                    detail?.backdropUrl ?? movie.posterUrl,
+                  ),
                   showTitle: false,
                 ),
                 const DecoratedBox(

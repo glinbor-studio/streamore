@@ -255,10 +255,15 @@ class QualityPicker extends StatelessWidget {
   );
 }
 
+/// A rating as a mark out of ten, or null when there is none. Providers
+/// send 0 for titles nobody has rated, which is no mark either.
+String? ratingLabel(double? rating) =>
+    rating == null || rating <= 0 ? null : '${rating.toStringAsFixed(1)}/10';
+
 /// Line under a catalog poster: year and rating, when known.
 String posterSubtitle({String? year, double? rating}) => [
   if (year != null && year.isNotEmpty) year,
-  if (rating != null) '${rating.toStringAsFixed(1)}/10',
+  ?ratingLabel(rating),
 ].join('  ·  ');
 
 /// Title above a catalog grid: [all] for the whole catalog, the

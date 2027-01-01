@@ -20,6 +20,28 @@ void main() {
     expect(target.progressKey, 'movie:${movie.id}');
   });
 
+  test('the player gets clean titles, without quality tags or year', () async {
+    final movie = (await repo.movies()).first;
+    final tagged = Movie(
+      id: movie.id,
+      title: '[4K] Sintel (2010)',
+      directUrl: movie.directUrl,
+    );
+    expect(movieTarget(repo, tagged).title, 'Sintel');
+
+    final series = (await repo.series()).first;
+    final detail = await repo.seriesDetail(series);
+    final taggedDetail = SeriesDetail(
+      series: Series(id: series.id, title: 'Big Show 4K (2021)'),
+      episodesBySeason: detail.episodesBySeason,
+    );
+    final first =
+        taggedDetail.episodesBySeason[taggedDetail.seasons.first]!.first;
+    final target = episodeTarget(repo, taggedDetail, first);
+    expect(target.title, 'Big Show');
+    expect(target.upNext.first.title, 'Big Show');
+  });
+
   test('episode target queues every later episode in order', () async {
     final series = (await repo.series()).first;
     final detail = await repo.seriesDetail(series);

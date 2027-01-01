@@ -1,4 +1,5 @@
 import 'package:streamora/features/catalog/domain/catalog_query.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/library/domain/library_sort.dart';
 import 'package:streamora/shared/text_normalizer.dart';
@@ -17,6 +18,12 @@ int? yearFromTitle(String title) {
   final match = _titleYear.firstMatch(title);
   return match == null ? null : int.parse(match.group(1)!);
 }
+
+/// What Mi lista shows and sorts by for a catalog [title] and [year]:
+/// the title without quality tags, and the year of the title when the
+/// year field is empty.
+LibraryMeta libraryMeta(String title, String? year) =>
+    (title: cleanTitle(title), year: year ?? yearFromTitle(title)?.toString());
 
 /// Release year of [meta]: the year field, or else the one in the title.
 int? libraryYear(LibraryMeta meta) =>

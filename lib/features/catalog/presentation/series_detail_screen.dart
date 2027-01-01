@@ -6,6 +6,7 @@ import 'package:streamora/app/episode_status.dart';
 import 'package:streamora/app/library_toggle.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
+import 'package:streamora/features/catalog/domain/header_image_url.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/domain/media_labels.dart';
 import 'package:streamora/features/catalog/domain/next_episode.dart';
@@ -92,7 +93,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
 
     final meta = [
       ?seriesCopiesYear([series, ...copies]),
-      if (series.rating != null) '${series.rating!.toStringAsFixed(1)}/10',
+      ?ratingLabel(series.rating),
     ].join('  ·  ');
 
     return Scaffold(
@@ -111,7 +112,9 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
                   // Faces sit near the top; a centred crop cut heads off,
                   // above all when the poster stands in for the backdrop.
                   alignment: Alignment.topCenter,
-                  imageUrl: series.backdropUrl ?? series.coverUrl,
+                  imageUrl: headerImageUrl(
+                    series.backdropUrl ?? series.coverUrl,
+                  ),
                   showTitle: false,
                 ),
                 const DecoratedBox(

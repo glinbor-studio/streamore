@@ -9,6 +9,7 @@ import 'package:streamora/app/library.dart';
 import 'package:streamora/app/library_actions.dart';
 import 'package:streamora/app/library_sort_order.dart';
 import 'package:streamora/app/library_widgets.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
@@ -290,10 +291,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     LibraryMeta? metaOf(LibraryItem item) {
       if (item.kind == LibraryKind.movie) {
         final movie = movieById[item.id];
-        return movie == null ? null : (title: movie.title, year: movie.year);
+        return movie == null ? null : libraryMeta(movie.title, movie.year);
       }
       final show = seriesById[item.id];
-      return show == null ? null : (title: show.title, year: show.year);
+      return show == null ? null : libraryMeta(show.title, show.year);
     }
 
     _Cover? coverOf(LibraryItem item) {
@@ -301,10 +302,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         final movie = movieById[item.id];
         return movie == null
             ? null
-            : (title: movie.title, imageUrl: movie.posterUrl);
+            : (title: cleanTitle(movie.title), imageUrl: movie.posterUrl);
       }
       final show = seriesById[item.id];
-      return show == null ? null : (title: show.title, imageUrl: show.coverUrl);
+      return show == null
+          ? null
+          : (title: cleanTitle(show.title), imageUrl: show.coverUrl);
     }
 
     final async = ref.watch(libraryStateProvider);
@@ -637,23 +640,26 @@ class _FoldersView extends StatelessWidget {
         else
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, shellBottomPadding),
-            sliver: SliverList.builder(
-              itemCount: entries.length,
-              itemBuilder: (context, i) {
-                final e = entries[i];
-                return FolderRow(
-                  autofocus: e.id == autofocusFolderId,
-                  key: Key('library-folder-${e.id}'),
-                  name: e.name,
-                  subtitle: e.subtitle,
-                  covers: e.covers,
-                  icon: e.icon,
-                  iconKey: Key('library-folder-icon-${e.id}'),
-                  menuKey: Key('library-folder-menu-${e.id}'),
-                  onTap: () => onOpen(e.id),
-                  onMenu: e.folder == null ? null : () => onMenu(e.folder!),
-                );
-              },
+            sliver: SliverConstrainedCrossAxis(
+              maxExtent: wideListMaxWidth,
+              sliver: SliverList.builder(
+                itemCount: entries.length,
+                itemBuilder: (context, i) {
+                  final e = entries[i];
+                  return FolderRow(
+                    autofocus: e.id == autofocusFolderId,
+                    key: Key('library-folder-${e.id}'),
+                    name: e.name,
+                    subtitle: e.subtitle,
+                    covers: e.covers,
+                    icon: e.icon,
+                    iconKey: Key('library-folder-icon-${e.id}'),
+                    menuKey: Key('library-folder-menu-${e.id}'),
+                    onTap: () => onOpen(e.id),
+                    onMenu: e.folder == null ? null : () => onMenu(e.folder!),
+                  );
+                },
+              ),
             ),
           ),
       ],

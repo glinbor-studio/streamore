@@ -4,6 +4,7 @@ import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
 import 'package:streamora/shared/widgets/focus_ring.dart';
 import 'package:streamora/shared/widgets/hover_lift.dart';
+import 'package:streamora/shared/widgets/layout.dart';
 
 /// Cover of a folder: one poster, or a 2×2 mosaic of up to four titles.
 ///
@@ -122,6 +123,9 @@ class FolderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Windows and the TV: bigger, to read from further away.
+    final large = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
+    final coverSize = large ? 96.0 : 64.0;
     return FocusRing(
       borderRadius: AppRadii.medium,
       child: MenuKeyFocus(
@@ -134,15 +138,18 @@ class FolderRow extends StatelessWidget {
           onSecondaryTap: onMenu,
           borderRadius: BorderRadius.circular(AppRadii.medium),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            padding: EdgeInsets.symmetric(
+              horizontal: 8,
+              vertical: large ? 8 : 6,
+            ),
             child: Row(
               children: [
                 SizedBox(
-                  width: 64,
-                  height: 64,
+                  width: coverSize,
+                  height: coverSize,
                   child: FolderMosaic(covers: covers, placeholder: icon),
                 ),
-                const SizedBox(width: 14),
+                SizedBox(width: large ? 20 : 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,7 +159,7 @@ class FolderRow extends StatelessWidget {
                           Icon(
                             icon,
                             key: iconKey,
-                            size: 18,
+                            size: large ? 22 : 18,
                             color: AppColors.accent,
                           ),
                           const SizedBox(width: 6),
@@ -161,21 +168,23 @@ class FolderRow extends StatelessWidget {
                               name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style:
+                                  (large
+                                          ? theme.textTheme.titleLarge
+                                          : theme.textTheme.titleMedium)
+                                      ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 2),
+                      SizedBox(height: large ? 4 : 2),
                       Text(
                         subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textMuted,
-                          fontSize: 13,
+                          fontSize: large ? 15 : 13,
                         ),
                       ),
                     ],
