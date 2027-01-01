@@ -637,16 +637,33 @@ class _ChannelRow extends StatelessWidget {
 
 /// Canales | Guía selector of Live TV, with the solid fill of the
 /// navigation on the selected one.
-class _LiveViewSelector extends StatelessWidget {
+class _LiveViewSelector extends StatefulWidget {
   const new({required this.guide, required this.onChanged});
 
   final bool guide;
   final ValueChanged<bool> onChanged;
 
   @override
+  State<_LiveViewSelector> createState() => _LiveViewSelectorState();
+}
+
+class _LiveViewSelectorState extends State<_LiveViewSelector> {
+  final _channels = FocusNode(debugLabel: 'live-view-channels');
+  final _guide = FocusNode(debugLabel: 'live-view-guide');
+
+  @override
+  void dispose() {
+    _channels.dispose();
+    _guide.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final _LiveViewSelector(:guide, :onChanged) = widget;
     Widget option({
       required String key,
+      required FocusNode focusNode,
       required IconData icon,
       required String label,
       required bool selected,
@@ -670,7 +687,14 @@ class _LiveViewSelector extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               key: Key(key),
-              onTap: onTap,
+              focusNode: focusNode,
+              // A click keeps the focus here. The view it replaces may
+              // hold the focus, which then fell back to an earlier
+              // place, such as the search box.
+              onTap: () {
+                focusNode.requestFocus();
+                onTap();
+              },
               child: SizedBox(
                 height: 42,
                 child: Row(
@@ -704,6 +728,7 @@ class _LiveViewSelector extends StatelessWidget {
       children: [
         option(
           key: 'live-view-channels',
+          focusNode: _channels,
           icon: Icons.live_tv_outlined,
           label: 'Canales',
           selected: !guide,
@@ -712,6 +737,7 @@ class _LiveViewSelector extends StatelessWidget {
         const SizedBox(width: 10),
         option(
           key: 'live-view-guide',
+          focusNode: _guide,
           icon: Icons.calendar_view_day_outlined,
           label: 'Guía',
           selected: guide,

@@ -184,6 +184,29 @@ void main() {
     }
   }, variant: _windows);
 
+  testWidgets('a click on Canales or Guía keeps the focus there', (
+    tester,
+  ) async {
+    await pumpDemo(tester, _window);
+    await _control(tester, LogicalKeyboardKey.digit1);
+    // Keyboard focus on a channel card, which the guide replaces.
+    await tester.tap(find.byType(TextField).first);
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+    }
+    Key? focused() => FocusManager.instance.primaryFocus?.context
+        ?.findAncestorWidgetOfExactType<InkWell>()
+        ?.key;
+    expect(focused(), isNull, reason: 'on a card, not on the selector');
+
+    for (final key in ['live-view-guide', 'live-view-channels']) {
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      expect(focused(), Key(key));
+    }
+  }, variant: _windows);
+
   testWidgets('there are no shortcuts outside Windows', (tester) async {
     await pumpDemo(tester, _window);
     await _control(tester, LogicalKeyboardKey.digit3);
