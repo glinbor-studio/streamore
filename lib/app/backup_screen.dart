@@ -117,7 +117,10 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         : null;
     return Scaffold(
       appBar: AppBar(title: const Text('Sincronizar y copia')),
-      body: Center(
+      // From the top, not centred: a centred block moved up when the
+      // message below the buttons appeared.
+      body: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 608),
           child: ListView(

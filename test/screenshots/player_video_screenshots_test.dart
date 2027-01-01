@@ -44,6 +44,10 @@ Widget _still(Widget w) => switch (w) {
     borderRadius: borderRadius,
     child: _still(child),
   ),
+  DecoratedBox(:final decoration, :final child?) => DecoratedBox(
+    decoration: decoration,
+    child: _still(child),
+  ),
   MaterialPlayOrPauseButton() => const Icon(
     Icons.pause,
     size: 56,

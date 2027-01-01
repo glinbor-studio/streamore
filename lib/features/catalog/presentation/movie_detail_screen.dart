@@ -69,6 +69,9 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
               children: [
                 Artwork(
                   title: movie.title,
+                  // Faces sit near the top; a centred crop cut heads off,
+                  // above all when the poster stands in for the backdrop.
+                  alignment: Alignment.topCenter,
                   imageUrl: detail?.backdropUrl ?? movie.posterUrl,
                   showTitle: false,
                 ),

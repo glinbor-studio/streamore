@@ -712,11 +712,26 @@ class ChannelCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     if (hasLogo)
-                      ColoredBox(
+                      DecoratedBox(
                         key: const Key('channel-logo-surface'),
-                        color: AppColors.surfaceHigh,
+                        // A soft light behind the logo: dark logos
+                        // vanished on the plain grey, white ones still
+                        // stand out on it.
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            radius: 0.8,
+                            colors: [_logoLight, AppColors.surfaceHigh],
+                          ),
+                        ),
                         child: Padding(
-                          padding: const EdgeInsets.all(16),
+                          // Clear of the X above and the quality chip
+                          // below, which covered it on small cards.
+                          padding: EdgeInsets.fromLTRB(
+                            onRemove == null ? 16 : 48,
+                            onRemove == null ? 16 : 8,
+                            onRemove == null ? 16 : 48,
+                            qualityLabel == null ? 16 : 30,
+                          ),
                           child: Artwork(
                             title: title,
                             imageUrl: logo,
@@ -874,6 +889,12 @@ KeyEventResult _stepToEpisode(FocusNode card, KeyEvent event) {
   );
   return KeyEventResult.handled;
 }
+
+/// Centre of the light behind a channel logo.
+final Color _logoLight = Color.alphaBlend(
+  AppColors.text.withValues(alpha: 0.2),
+  AppColors.surfaceHigh,
+);
 
 /// [Card] with the focus ring around it, not inside, where the card would
 /// cut the glow. Takes the same room as a plain card.

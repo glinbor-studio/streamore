@@ -25,6 +25,11 @@ void main() {
     final materials = tester.widgetList<Material>(find.byType(Material));
     expect(materials.any((m) => m.color == AppColors.selectedTint), isTrue);
     expect(materials.any((m) => m.color == AppColors.surfaceHigh), isTrue);
+    // A white outline is the focus ring's; the selected tile has none.
+    for (final m in materials.where((m) => m.shape != null)) {
+      final side = (m.shape! as RoundedRectangleBorder).side;
+      expect(side.color, isNot(AppColors.fill));
+    }
   });
 
   testWidgets('disabled tile does not run its tap', (tester) async {

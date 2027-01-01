@@ -181,6 +181,10 @@ void _windowsSuite() {
         borderRadius: borderRadius,
         child: substitute(child),
       ),
+      DecoratedBox(:final decoration, :final child?) => DecoratedBox(
+        decoration: decoration,
+        child: substitute(child),
+      ),
       MaterialDesktopPlayOrPauseButton() => IconButton(
         icon: const Icon(Icons.pause),
         color: Colors.white,

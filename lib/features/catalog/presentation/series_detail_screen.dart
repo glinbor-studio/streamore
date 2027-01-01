@@ -108,6 +108,9 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
               children: [
                 Artwork(
                   title: series.title,
+                  // Faces sit near the top; a centred crop cut heads off,
+                  // above all when the poster stands in for the backdrop.
+                  alignment: Alignment.topCenter,
                   imageUrl: series.backdropUrl ?? series.coverUrl,
                   showTitle: false,
                 ),
