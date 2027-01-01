@@ -10,6 +10,10 @@ const shellBottomPadding = 100.0;
 /// Width from which the desktop layout (navigation rail) is used.
 const desktopBreakpoint = 600.0;
 
+/// Widest a list of rows (Mi lista as a list, Descargas) gets on a wide
+/// screen: across a whole TV the rows were lost in empty space.
+const wideListMaxWidth = 760.0;
+
 /// Width from which the navigation rail shows labels beside its icons.
 const railExtendedBreakpoint = 840.0;
 

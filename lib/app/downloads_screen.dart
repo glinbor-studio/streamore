@@ -32,10 +32,19 @@ class DownloadsScreen extends ConsumerWidget {
             icon: Icons.download_outlined,
             message: 'Aún no has descargado nada.',
           )
-        : ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-            itemCount: items.length,
-            itemBuilder: (context, i) => _DownloadTile(item: items[i]),
+        : CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                sliver: SliverConstrainedCrossAxis(
+                  maxExtent: wideListMaxWidth,
+                  sliver: SliverList.builder(
+                    itemCount: items.length,
+                    itemBuilder: (context, i) => _DownloadTile(item: items[i]),
+                  ),
+                ),
+              ),
+            ],
           );
     final back = onBack;
     if (back == null) return SafeArea(child: body);
@@ -121,6 +130,9 @@ class _DownloadTile extends ConsumerWidget {
     final manager = ref.read(downloadManagerProvider);
     final key = item.key;
     final cover = ref.watch(downloadCoversProvider).value?[key];
+    // Windows and the TV: bigger, to read from further away.
+    final large = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
+    final small = large ? 14.0 : 12.0;
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadii.medium),
@@ -137,8 +149,8 @@ class _DownloadTile extends ConsumerWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadii.medium),
                       child: SizedBox(
-                        width: 48,
-                        height: 72,
+                        width: large ? 72 : 48,
+                        height: large ? 108 : 72,
                         child: Artwork(
                           title: item.title,
                           imageUrl: cover,
@@ -155,16 +167,19 @@ class _DownloadTile extends ConsumerWidget {
                           item.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: large ? 17 : 14,
+                          ),
                         ),
                         if (item.subtitle != null)
                           Text(
                             item.subtitle!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textMuted,
-                              fontSize: 12,
+                              fontSize: small,
                             ),
                           ),
                         const SizedBox(height: 2),
@@ -174,7 +189,7 @@ class _DownloadTile extends ConsumerWidget {
                             color: item.status == DownloadStatus.failed
                                 ? AppColors.live
                                 : AppColors.textMuted,
-                            fontSize: 12,
+                            fontSize: small,
                           ),
                         ),
                       ],

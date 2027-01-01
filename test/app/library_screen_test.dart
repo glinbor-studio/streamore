@@ -362,6 +362,39 @@ void main() {
     });
   });
 
+  group('list view size', () {
+    Future<void> pumpList(WidgetTester tester, Size size) async {
+      final view = _memoryViewRepo();
+      await view.save(grid: false);
+      await pumpLibrary(tester, size: size, viewRepo: view);
+    }
+
+    Size cover(WidgetTester tester) => tester.getSize(
+      find.descendant(
+        of: find.byKey(const Key('library-folder-movies')),
+        matching: find.byType(FolderMosaic),
+      ),
+    );
+
+    testWidgets('grows on a wide screen and stops stretching', (tester) async {
+      await pumpList(tester, const Size(1280, 800));
+
+      // Seen from the sofa, 64 px covers and a row across the whole
+      // screen were too small and too empty.
+      expect(cover(tester).width, greaterThanOrEqualTo(90));
+      expect(
+        tester.getSize(find.byKey(const Key('library-folder-movies'))).width,
+        lessThanOrEqualTo(780),
+      );
+    });
+
+    testWidgets('keeps its compact size on a phone', (tester) async {
+      await pumpList(tester, const Size(400, 900));
+
+      expect(cover(tester).width, 64);
+    });
+  });
+
   group('folder icons', () {
     for (final size in const [Size(400, 900), Size(1280, 800)]) {
       testWidgets(

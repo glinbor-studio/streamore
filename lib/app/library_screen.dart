@@ -640,23 +640,26 @@ class _FoldersView extends StatelessWidget {
         else
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, shellBottomPadding),
-            sliver: SliverList.builder(
-              itemCount: entries.length,
-              itemBuilder: (context, i) {
-                final e = entries[i];
-                return FolderRow(
-                  autofocus: e.id == autofocusFolderId,
-                  key: Key('library-folder-${e.id}'),
-                  name: e.name,
-                  subtitle: e.subtitle,
-                  covers: e.covers,
-                  icon: e.icon,
-                  iconKey: Key('library-folder-icon-${e.id}'),
-                  menuKey: Key('library-folder-menu-${e.id}'),
-                  onTap: () => onOpen(e.id),
-                  onMenu: e.folder == null ? null : () => onMenu(e.folder!),
-                );
-              },
+            sliver: SliverConstrainedCrossAxis(
+              maxExtent: wideListMaxWidth,
+              sliver: SliverList.builder(
+                itemCount: entries.length,
+                itemBuilder: (context, i) {
+                  final e = entries[i];
+                  return FolderRow(
+                    autofocus: e.id == autofocusFolderId,
+                    key: Key('library-folder-${e.id}'),
+                    name: e.name,
+                    subtitle: e.subtitle,
+                    covers: e.covers,
+                    icon: e.icon,
+                    iconKey: Key('library-folder-icon-${e.id}'),
+                    menuKey: Key('library-folder-menu-${e.id}'),
+                    onTap: () => onOpen(e.id),
+                    onMenu: e.folder == null ? null : () => onMenu(e.folder!),
+                  );
+                },
+              ),
             ),
           ),
       ],
