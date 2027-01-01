@@ -249,4 +249,30 @@ void main() {
     }
     expect(hues.length, greaterThanOrEqualTo(8));
   });
+
+  testWidgets('a filled field keeps its floating label inside the box', (
+    tester,
+  ) async {
+    // The border is invisible, so a label on its top edge, as an
+    // outline field draws it, looked like it overlapped the field.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(40),
+            child: TextField(
+              controller: TextEditingController(text: 'usuario'),
+              decoration: const InputDecoration(labelText: 'Usuario'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final field = tester.getRect(find.byType(InputDecorator));
+    final label = tester.getRect(find.text('Usuario'));
+    expect(label.top, greaterThanOrEqualTo(field.top + 4));
+    expect(tester.getRect(find.text('usuario')).top, greaterThan(label.bottom));
+  });
 }
