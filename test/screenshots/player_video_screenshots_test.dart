@@ -14,6 +14,7 @@ import 'package:streamora/features/player/presentation/episode_label.dart';
 import 'package:streamora/features/player/presentation/mobile_player_controls.dart';
 import 'package:streamora/features/player/presentation/player_spinner.dart';
 import 'package:streamora/features/player/presentation/track_choices.dart';
+import 'package:streamora/shared/widgets/focus_ring.dart';
 
 import 'screenshot_harness.dart';
 
@@ -38,6 +39,11 @@ void _nothing() {}
 /// media_kit's own buttons need a loaded video: a still copy takes their
 /// place. Every other button is the real one.
 Widget _still(Widget w) => switch (w) {
+  // The app wraps media_kit's buttons in a focus ring.
+  FocusRing(:final borderRadius, :final child) => FocusRing(
+    borderRadius: borderRadius,
+    child: _still(child),
+  ),
   MaterialPlayOrPauseButton() => const Icon(
     Icons.pause,
     size: 56,
