@@ -22,7 +22,7 @@ void main() {
   );
 }
 
-/// Lets mouse and touch drag scrollables (needed on Windows).
+/// Lets mouse, touch and touchpad drag scrollables (needed on Windows).
 class AppScrollBehavior extends MaterialScrollBehavior {
   /// Creates the behavior.
   const new();
@@ -31,6 +31,8 @@ class AppScrollBehavior extends MaterialScrollBehavior {
   Set<PointerDeviceKind> get dragDevices => {
     PointerDeviceKind.mouse,
     PointerDeviceKind.touch,
+    // Two fingers on a laptop touchpad.
+    PointerDeviceKind.trackpad,
   };
 }
 
