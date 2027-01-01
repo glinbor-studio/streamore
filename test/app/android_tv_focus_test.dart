@@ -326,6 +326,33 @@ void main() {
     }
   });
 
+  testWidgets('the Canales | Guía selector shows the focus ring', (
+    tester,
+  ) async {
+    await _pumpDemoTv(tester);
+    await _key(tester, LogicalKeyboardKey.arrowUp);
+    await _key(tester, LogicalKeyboardKey.enter);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    for (var i = 0; i < 4 && !_focusInChannelCard(tester); i++) {
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+    }
+    for (var i = 0; i < 8 && _focusInChannelCard(tester); i++) {
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+    }
+    expect(
+      _focusedKey(),
+      anyOf(const Key('live-view-channels'), const Key('live-view-guide')),
+    );
+
+    final ring = find.ancestor(
+      of: find.byKey(_focusedKey()! as Key),
+      matching: find.byKey(const Key('focus-ring')),
+    );
+    expect(ring, findsOneWidget);
+    final box = tester.widget<DecoratedBox>(ring);
+    expect((box.decoration as BoxDecoration).border, isNotNull);
+  });
+
   testWidgets('Series walk with D-pad and detail reaches episodes', (
     tester,
   ) async {
