@@ -201,19 +201,25 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
         const LiveBadge()
       else
         const MaterialDesktopPositionIndicator(),
+      // The now line takes the whole gap, so the buttons after it keep to
+      // the right edge; beside a Spacer they got only half of it.
       if (isLive && guide != null)
-        Flexible(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360),
-            child: ValueListenableBuilder<LiveGuideState?>(
-              valueListenable: guide,
-              builder: (_, value, _) => value == null
-                  ? const SizedBox.shrink()
-                  : LiveNowLine(programme: value.current, now: value.now),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: ValueListenableBuilder<LiveGuideState?>(
+                valueListenable: guide,
+                builder: (_, value, _) => value == null
+                    ? const SizedBox.shrink()
+                    : LiveNowLine(programme: value.current, now: value.now),
+              ),
             ),
           ),
-        ),
-      const Spacer(),
+        )
+      else
+        const Spacer(),
       if (download != null)
         KeyedSubtree(key: const Key('player-download'), child: download),
       _trackButton(

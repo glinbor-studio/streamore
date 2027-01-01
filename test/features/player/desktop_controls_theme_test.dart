@@ -264,6 +264,43 @@ void main() {
     );
   });
 
+  for (final programme in [true, false]) {
+    testWidgets('live buttons stay at the right edge '
+        '${programme ? 'with' : 'without'} a programme', (tester) async {
+      final guide = ValueNotifier<LiveGuideState?>(
+        programme
+            ? (
+                current: EpgProgramme(
+                  channelId: 'nova.es',
+                  title: 'Partido',
+                  start: DateTime(2026, 12, 22, 20),
+                  end: DateTime(2026, 12, 22, 21),
+                ),
+                now: DateTime(2026, 12, 22, 20, 30),
+              )
+            : null,
+      );
+      addTearDown(guide.dispose);
+      tester.view.physicalSize = const Size(1280, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final data = theme(isLive: true, guide: guide, onGuide: () {});
+
+      // Our own widgets only: media_kit's need a VideoState.
+      await pumpBar(tester, [
+        for (final w in data.bottomButtonBar)
+          if (w is LiveBadge ||
+              w is Flexible ||
+              w is Spacer ||
+              w.key == const Key('player-fit'))
+            w,
+      ]);
+
+      final right = tester.getTopRight(find.byKey(const Key('player-fit')));
+      expect(right.dx, 1280);
+    });
+  }
+
   testWidgets('every button shows the focus ring for the keyboard', (
     tester,
   ) async {
