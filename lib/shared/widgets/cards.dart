@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
@@ -325,201 +327,210 @@ class _EpisodeCardState extends State<EpisodeCard> {
       :onTap,
     ) = widget;
     final showSynopsisBelow = _revealed && plot != null;
-    return _FocusableCard(
-      child: InkWell(
-        key: const Key('episode-card-body'),
-        onTap: onTap,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              children: [
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: 160,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (_hideSpoilers)
-                        ImageFiltered(
-                          imageFilter: ui.ImageFilter.blur(
-                            sigmaX: 8,
-                            sigmaY: 8,
+    // Down and up go straight to the next or previous episode; the
+    // buttons inside the card stay one press to the right.
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: _stepToEpisode,
+      child: _FocusableCard(
+        child: InkWell(
+          key: const Key('episode-card-body'),
+          onTap: onTap,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                children: [
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: 160,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (_hideSpoilers)
+                          ImageFiltered(
+                            imageFilter: ui.ImageFilter.blur(
+                              sigmaX: 8,
+                              sigmaY: 8,
+                            ),
+                            child: ExcludeSemantics(
+                              child: Artwork(
+                                title: title,
+                                imageUrl: imageUrl,
+                                showTitle: false,
+                              ),
+                            ),
+                          )
+                        else
+                          Artwork(
+                            title: title,
+                            imageUrl: imageUrl,
+                            showTitle: false,
                           ),
-                          child: ExcludeSemantics(
-                            child: Artwork(
-                              title: title,
-                              imageUrl: imageUrl,
-                              showTitle: false,
+                        Positioned(
+                          top: 6,
+                          left: 6,
+                          child: _StatusChip(status: status),
+                        ),
+                        if (trailing != null)
+                          Positioned(top: 0, right: 0, child: trailing),
+                        if (status == EpisodeStatus.watching &&
+                            progress != null)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: LinearProgressIndicator(
+                              value: progress,
+                              minHeight: 4,
+                              backgroundColor: Colors.black54,
                             ),
                           ),
-                        )
-                      else
-                        Artwork(
-                          title: title,
-                          imageUrl: imageUrl,
-                          showTitle: false,
-                        ),
-                      Positioned(
-                        top: 6,
-                        left: 6,
-                        child: _StatusChip(status: status),
-                      ),
-                      if (trailing != null)
-                        Positioned(top: 0, right: 0, child: trailing),
-                      if (status == EpisodeStatus.watching && progress != null)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 4,
-                            backgroundColor: Colors.black54,
+                        Center(
+                          child: Icon(
+                            Icons.play_circle_outline,
+                            color: AppColors.text.withValues(alpha: 0.75),
+                            size: 36,
                           ),
                         ),
-                      Center(
-                        child: Icon(
-                          Icons.play_circle_outline,
-                          color: AppColors.text.withValues(alpha: 0.75),
-                          size: 36,
+                      ],
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      const SizedBox(width: 160),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '$number. $title',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              if (duration != null)
+                                Text(
+                                  duration,
+                                  style: const TextStyle(
+                                    color: AppColors.textMuted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              if (plot != null && !showSynopsisBelow) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  _hideSpoilers
+                                      ? 'Sinopsis oculta para evitar spoilers'
+                                      : plot,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.textMuted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                              if (onToggleWatched != null || plot != null)
+                                Row(
+                                  children: [
+                                    if (plot != null)
+                                      Expanded(
+                                        child: Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: TextButton(
+                                            clipBehavior: Clip.none,
+                                            key: Key('episode-reveal-$number'),
+                                            onPressed: () => setState(
+                                              () => _revealed = !_revealed,
+                                            ),
+                                            style: TextButton.styleFrom(
+                                              foregroundColor:
+                                                  AppColors.textMuted,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 4,
+                                                  ),
+                                              textStyle: Theme.of(context)
+                                                  .textTheme
+                                                  .labelMedium,
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Flexible(
+                                                  child: Text(
+                                                    _revealed
+                                                        ? 'Ocultar sinopsis'
+                                                        : 'Mostrar sinopsis',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                                Icon(
+                                                  _revealed
+                                                      ? Icons.expand_less
+                                                      : Icons.expand_more,
+                                                  size: 18,
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    if (plot == null) const Spacer(),
+                                    if (onToggleWatched != null)
+                                      IconButton(
+                                        key: Key('episode-watched-$number'),
+                                        tooltip: status == EpisodeStatus.watched
+                                            ? 'Marcar como no visto'
+                                            : 'Marcar como visto',
+                                        onPressed: onToggleWatched,
+                                        icon: Icon(
+                                          status == EpisodeStatus.watched
+                                              ? Icons.check_circle
+                                              : Icons.check_circle_outline,
+                                          color: status == EpisodeStatus.watched
+                                              ? AppColors.accent
+                                              : AppColors.textMuted,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ),
-                Row(
-                  children: [
-                    const SizedBox(width: 160),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '$number. $title',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            if (duration != null)
-                              Text(
-                                duration,
-                                style: const TextStyle(
-                                  color: AppColors.textMuted,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            if (plot != null && !showSynopsisBelow) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                _hideSpoilers
-                                    ? 'Sinopsis oculta para evitar spoilers'
-                                    : plot,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.textMuted,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                            if (onToggleWatched != null || plot != null)
-                              Row(
-                                children: [
-                                  if (plot != null)
-                                    Expanded(
-                                      child: Align(
-                                        alignment: Alignment.centerLeft,
-                                        child: TextButton(
-                                          clipBehavior: Clip.none,
-                                          key: Key('episode-reveal-$number'),
-                                          onPressed: () => setState(
-                                            () => _revealed = !_revealed,
-                                          ),
-                                          style: TextButton.styleFrom(
-                                            foregroundColor:
-                                                AppColors.textMuted,
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 4,
-                                            ),
-                                            textStyle: Theme.of(context)
-                                                .textTheme
-                                                .labelMedium,
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Flexible(
-                                                child: Text(
-                                                  _revealed
-                                                      ? 'Ocultar sinopsis'
-                                                      : 'Mostrar sinopsis',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                              Icon(
-                                                _revealed
-                                                    ? Icons.expand_less
-                                                    : Icons.expand_more,
-                                                size: 18,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  if (plot == null) const Spacer(),
-                                  if (onToggleWatched != null)
-                                    IconButton(
-                                      key: Key('episode-watched-$number'),
-                                      tooltip: status == EpisodeStatus.watched
-                                          ? 'Marcar como no visto'
-                                          : 'Marcar como visto',
-                                      onPressed: onToggleWatched,
-                                      icon: Icon(
-                                        status == EpisodeStatus.watched
-                                            ? Icons.check_circle
-                                            : Icons.check_circle_outline,
-                                        color: status == EpisodeStatus.watched
-                                            ? AppColors.accent
-                                            : AppColors.textMuted,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                          ],
-                        ),
+                ],
+              ),
+              if (showSynopsisBelow)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      plot,
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
+                        height: 1.4,
                       ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            if (showSynopsisBelow)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    plot,
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 13,
-                      height: 1.4,
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -795,6 +806,73 @@ class ChannelCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Moves the focus from an episode card, or a button in it, to the body
+/// of the next (down) or previous (up) episode card, in one press, and
+/// between the card and its buttons with right and left.
+///
+/// Plain traversal stopped first at the download button of each card,
+/// so every episode took two presses. Without an episode that way the
+/// key goes on, for example up to the seasons.
+KeyEventResult _stepToEpisode(FocusNode card, KeyEvent event) {
+  if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+    return KeyEventResult.ignored;
+  }
+  bool isBody(FocusNode node) =>
+      node.context?.findAncestorWidgetOfExactType<InkWell>()?.key ==
+      const Key('episode-card-body');
+  final key = event.logicalKey;
+  // Right and left step between the card and the buttons inside it,
+  // which sit over the picture, not to the right of the card.
+  if (key == LogicalKeyboardKey.arrowRight ||
+      key == LogicalKeyboardKey.arrowLeft) {
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null) return KeyEventResult.ignored;
+    final inside = [
+      for (final node in card.traversalDescendants)
+        if (node.canRequestFocus) node,
+    ];
+    final right = key == LogicalKeyboardKey.arrowRight;
+    final target = right && isBody(primary)
+        ? inside.where((node) => !isBody(node)).firstOrNull
+        : !right && !isBody(primary)
+        ? inside.where(isBody).firstOrNull
+        : null;
+    if (target == null) return KeyEventResult.ignored;
+    target.requestFocus();
+    return KeyEventResult.handled;
+  }
+  final down = key == LogicalKeyboardKey.arrowDown;
+  if (!down && key != LogicalKeyboardKey.arrowUp) {
+    return KeyEventResult.ignored;
+  }
+  final scope = card.nearestScope;
+  if (scope == null) return KeyEventResult.ignored;
+  final here = card.rect;
+  final bodies = [
+    for (final node in scope.traversalDescendants)
+      if (isBody(node) && !card.descendants.contains(node)) node,
+  ];
+  FocusNode? best;
+  for (final node in bodies) {
+    final top = node.rect.top;
+    if (down ? top < here.bottom - 1 : top > here.top - 1) continue;
+    final current = best?.rect.top;
+    if (current == null || (down ? top < current : top > current)) {
+      best = node;
+    }
+  }
+  final target = best;
+  if (target == null || target.context == null) return KeyEventResult.ignored;
+  target.requestFocus();
+  Scrollable.ensureVisible(
+    target.context!,
+    alignmentPolicy: down
+        ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
+        : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+  );
+  return KeyEventResult.handled;
 }
 
 /// [Card] with the focus ring around it, not inside, where the card would
