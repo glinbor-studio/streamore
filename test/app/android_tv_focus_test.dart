@@ -130,6 +130,21 @@ Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.pumpAndSettle();
 }
 
+/// Fails unless the focused card is fully inside the window.
+void _expectFocusOnScreen(WidgetTester tester, String step) {
+  final box =
+      FocusManager.instance.primaryFocus!.context!.findRenderObject()!
+          as RenderBox;
+  final rect = box.localToGlobal(Offset.zero) & box.size;
+  final screen = Offset.zero & tester.view.physicalSize / 2;
+  expect(
+    screen.inflate(1).contains(rect.topLeft) &&
+        screen.inflate(1).contains(rect.bottomRight),
+    isTrue,
+    reason: '$step: focused card at $rect is off the screen $screen',
+  );
+}
+
 void main() {
   testWidgets('shell and Live walk with D-pad, OK and back', (tester) async {
     await _pumpDemoTv(tester);
@@ -267,6 +282,48 @@ void main() {
     expect(await tester.binding.handlePopRoute(), isTrue);
     await tester.pumpAndSettle();
     expect(FocusManager.instance.primaryFocus!.context, rememberedPoster);
+  });
+
+  testWidgets('the channel grid scrolls to follow the focus', (tester) async {
+    await _pumpDemoTv(tester);
+    await _key(tester, LogicalKeyboardKey.arrowUp);
+    await _key(tester, LogicalKeyboardKey.enter);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    for (var i = 0; i < 4 && !_focusInChannelCard(tester); i++) {
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+    }
+    expect(_focusInChannelCard(tester), isTrue);
+
+    for (var i = 1; i <= 8; i++) {
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(_focusInChannelCard(tester), isTrue);
+      _expectFocusOnScreen(tester, 'down $i');
+    }
+    for (var i = 1; i <= 8 && _focusInChannelCard(tester); i++) {
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      if (_focusInChannelCard(tester)) _expectFocusOnScreen(tester, 'up $i');
+    }
+  });
+
+  testWidgets('poster rows scroll to follow the focus', (tester) async {
+    await _pumpDemoTv(tester);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusIn<PosterCard>(tester), isTrue);
+
+    for (var i = 1; i <= 10; i++) {
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(_focusIn<PosterCard>(tester), isTrue);
+      _expectFocusOnScreen(tester, 'right $i');
+    }
+    for (var i = 1; i <= 10; i++) {
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+      _expectFocusOnScreen(tester, 'left $i');
+    }
+    for (var i = 1; i <= 6; i++) {
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(_focusIn<PosterCard>(tester), isTrue);
+      _expectFocusOnScreen(tester, 'down $i');
+    }
   });
 
   testWidgets('Series walk with D-pad and detail reaches episodes', (

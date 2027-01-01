@@ -232,6 +232,16 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     }
     if (best == null) return KeyEventResult.ignored;
     best.requestFocus();
+    // Plain requestFocus does not scroll, unlike the default
+    // traversal: bring the card into view in rows and grids.
+    Scrollable.ensureVisible(
+      best.context!,
+      alignmentPolicy:
+          direction == TraversalDirection.left ||
+              direction == TraversalDirection.up
+          ? ScrollPositionAlignmentPolicy.keepVisibleAtStart
+          : ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+    );
     return KeyEventResult.handled;
   }
 
