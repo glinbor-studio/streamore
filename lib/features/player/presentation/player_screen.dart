@@ -10,6 +10,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:streamora/app/watched.dart';
 import 'package:streamora/features/catalog/domain/epg.dart';
+import 'package:streamora/features/player/domain/item_switch_guard.dart';
 import 'package:streamora/features/player/domain/media_sources.dart';
 import 'package:streamora/features/player/domain/picture_in_picture.dart';
 import 'package:streamora/features/player/domain/playback.dart';
@@ -81,6 +82,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   );
   late final ProgressRepository _repo = ref.read(progressRepositoryProvider);
   late final WatchedRepository _watched = ref.read(watchedRepositoryProvider);
+
+  /// Keeps the end of the previous episode from being saved as the
+  /// progress of the next one.
+  final ItemSwitchGuard _switchGuard = ItemSwitchGuard();
   late final ProviderContainer _container = ProviderScope.containerOf(context);
   late PlaybackTarget _target = widget.target;
   // The download button follows the episode that is playing.
@@ -329,6 +334,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           // Save the outgoing episode before switching target: media_kit may
           // advance on its own when a playlist item finishes.
           unawaited(_save());
+          _switchGuard.onSwitch(_position, _duration);
           _trackChoices.value = (audio: false, subtitles: false);
           setState(() {
             _queueIndex = i;
@@ -661,6 +667,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final key = _target.progressKey;
     if (key == null) return;
     if (!ResumePolicy.shouldTrack(_position, _duration)) return;
+    if (!_switchGuard.settled(_position, _duration)) return;
     if (ResumePolicy.isFinished(_position, _duration)) {
       await _repo.remove(key);
       await _markWatched();
