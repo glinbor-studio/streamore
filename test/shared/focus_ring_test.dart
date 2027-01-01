@@ -166,6 +166,37 @@ void main() {
       });
     }
 
+    testWidgets('the X of a recent channel shows the ring when focused', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          SizedBox(
+            width: 300,
+            height: 240,
+            child: ChannelCard(title: 'Cuatro', onTap: () {}, onRemove: () {}),
+          ),
+        ),
+      );
+      final remove = find.byKey(const Key('channel-remove'));
+      final ring = find.ancestor(
+        of: remove,
+        matching: find.byKey(const Key('focus-ring')),
+      );
+      expect(ring, findsWidgets);
+
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+      Focus.of(tester.element(find.byIcon(Icons.close))).requestFocus();
+      await tester.pump();
+
+      expect(_ringBorder(tester, ring.first), isNotNull);
+    });
+
     testWidgets('does not draw a ring for pointer focus', (tester) async {
       await tester.pumpWidget(
         _app(
