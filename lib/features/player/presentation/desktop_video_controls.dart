@@ -19,19 +19,34 @@ Widget _barButton({
 }) => FocusRing(
   key: Key(key),
   borderRadius: _iconSize,
-  child: IconButton(
-    tooltip: tooltip,
-    icon: Icon(icon),
-    iconSize: _iconSize,
-    color: Colors.white,
-    onPressed: onPressed,
+  child: _halo(
+    IconButton(
+      tooltip: tooltip,
+      icon: Icon(icon),
+      iconSize: _iconSize,
+      color: Colors.white,
+      onPressed: onPressed,
+    ),
   ),
 );
 
 /// media_kit's focusable buttons, with the ring its theme leaves out:
 /// it turns the focus colour off, so a Tab walk was invisible.
 Widget _ringed(Widget button) =>
-    FocusRing(borderRadius: _iconSize, child: button);
+    FocusRing(borderRadius: _iconSize, child: _halo(button));
+
+/// A soft dark glow behind a white button, so it reads over a light
+/// picture. It suits media_kit's play button too, whose animated icon
+/// takes no shadow.
+Widget _halo(Widget button) => DecoratedBox(
+  decoration: const BoxDecoration(
+    gradient: RadialGradient(
+      radius: 0.6,
+      colors: [Color(0x66000000), Color(0x00000000)],
+    ),
+  ),
+  child: button,
+);
 
 /// A skip button with the number of the episode it leads to beside it.
 /// Nothing without such an episode: media_kit's own buttons stay at both ends.
@@ -247,6 +262,25 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
   );
 }
 
+/// Gives the text of the controls a soft shadow, so the title, times and
+/// the programme line stay readable over a light picture. media_kit's
+/// own shadow at the top and bottom is faint.
+class ReadableOverVideo extends StatelessWidget {
+  /// Wraps [child].
+  const new({required this.child, super.key});
+
+  /// The controls.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DefaultTextStyle.merge(
+    style: const TextStyle(shadows: [_shadow]),
+    child: child,
+  );
+}
+
+const _shadow = Shadow(color: Color(0xB3000000), blurRadius: 6);
+
 /// Builds mouse-and-keyboard controls for the Windows player.
 ///
 /// media_kit uses this builder in the window and in full screen, so Tab
@@ -257,5 +291,7 @@ Widget desktopVideoControls({
 }) => MaterialDesktopVideoControlsTheme(
   normal: theme,
   fullscreen: theme,
-  child: KeyboardRevealsControls(child: MaterialDesktopVideoControls(state)),
+  child: KeyboardRevealsControls(
+    child: ReadableOverVideo(child: MaterialDesktopVideoControls(state)),
+  ),
 );
