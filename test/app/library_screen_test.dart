@@ -11,6 +11,7 @@ import 'package:streamora/app/library_widgets.dart';
 import 'package:streamora/features/catalog/data/demo_catalog_repository.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/downloads/domain/download_item.dart';
+import 'package:streamora/features/library/data/prefs_library_view_repository.dart';
 import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/library/domain/library_repository.dart';
 import 'package:streamora/features/library/domain/library_sort.dart';
@@ -160,6 +161,15 @@ LibraryItem _movie(int id, String folderId, int addedAtMs) => LibraryItem(
   addedAtMs: addedAtMs,
 );
 
+/// View preference kept in memory, shared by every screen built with it.
+PrefsLibraryViewRepository _memoryViewRepo() {
+  String? blob;
+  return PrefsLibraryViewRepository(
+    reader: () async => blob,
+    writer: (value) async => blob = value,
+  );
+}
+
 void main() {
   final demo = DemoCatalogRepository(
     () => Future.syncValue(File('assets/demo/demo.json').readAsStringSync()),
@@ -174,6 +184,7 @@ void main() {
     _Repo? repo,
     Size? size,
     FakeDownloads? downloads,
+    PrefsLibraryViewRepository? viewRepo,
   }) async {
     if (size != null) {
       tester.view
@@ -195,6 +206,9 @@ void main() {
       ProviderScope(
         overrides: [
           libraryRepositoryProvider.overrideWithValue(r),
+          libraryViewRepositoryProvider.overrideWithValue(
+            viewRepo ?? _memoryViewRepo(),
+          ),
           catalogRepositoryProvider.overrideWithValue(demo),
           downloadManagerProvider.overrideWithValue(
             (downloads ?? FakeDownloads()).manager,
@@ -459,6 +473,64 @@ void main() {
 
     testWidgets('wide windows start with tiles', (tester) async {
       await pumpLibrary(tester, size: const Size(1280, 800));
+      expect(find.byType(FolderTile), findsNWidgets(3));
+    });
+
+    testWidgets('the chosen grid is kept after restarting the app', (
+      tester,
+    ) async {
+      final view = _memoryViewRepo();
+      await pumpLibrary(tester, size: const Size(400, 800), viewRepo: view);
+      await tapKey(tester, 'library-view-toggle');
+      expect(find.byType(FolderTile), findsNWidgets(3));
+
+      // A new ProviderScope stands for a fresh start of the app.
+      await tester.pumpWidget(const SizedBox());
+      await pumpLibrary(tester, size: const Size(400, 800), viewRepo: view);
+
+      expect(find.byType(FolderTile), findsNWidgets(3));
+      expect(find.byType(FolderRow), findsNothing);
+      expect(find.byTooltip('Ver como lista'), findsOneWidget);
+    });
+
+    testWidgets('the chosen list is kept after restarting the app', (
+      tester,
+    ) async {
+      final view = _memoryViewRepo();
+      await pumpLibrary(tester, size: const Size(1280, 800), viewRepo: view);
+      await tapKey(tester, 'library-view-toggle');
+      expect(find.byType(FolderRow), findsNWidgets(3));
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpLibrary(tester, size: const Size(1280, 800), viewRepo: view);
+
+      expect(find.byType(FolderRow), findsNWidgets(3));
+      expect(find.byType(FolderTile), findsNothing);
+      expect(find.byTooltip('Ver como cuadrícula'), findsOneWidget);
+    });
+
+    testWidgets('the chosen view is kept when coming back to the screen', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, size: const Size(400, 800));
+      await tapKey(tester, 'library-view-toggle');
+      final scope = tester.widget<ProviderScope>(find.byType(ProviderScope));
+
+      // Same ProviderScope, screen removed and built again.
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: scope.overrides,
+          child: const MaterialApp(home: SizedBox()),
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: scope.overrides,
+          child: const MaterialApp(home: Scaffold(body: LibraryScreen())),
+        ),
+      );
+      await tester.pumpAndSettle();
+
       expect(find.byType(FolderTile), findsNWidgets(3));
     });
 
