@@ -27,11 +27,52 @@ String? spacedList(String? raw) {
   return items.join(', ');
 }
 
+/// Spanish names of the English genres providers copy from TMDB.
+const _spanishGenres = {
+  'action': 'Acción',
+  'action & adventure': 'Acción y aventura',
+  'adventure': 'Aventura',
+  'animation': 'Animación',
+  'comedy': 'Comedia',
+  'crime': 'Crimen',
+  'documentary': 'Documental',
+  'drama': 'Drama',
+  'family': 'Familia',
+  'fantasy': 'Fantasía',
+  'history': 'Historia',
+  'horror': 'Terror',
+  'kids': 'Infantil',
+  'music': 'Música',
+  'mystery': 'Misterio',
+  'news': 'Noticias',
+  'reality': 'Reality',
+  'romance': 'Romance',
+  'sci-fi': 'Ciencia ficción',
+  'sci-fi & fantasy': 'Ciencia ficción y fantasía',
+  'science fiction': 'Ciencia ficción',
+  'soap': 'Telenovela',
+  'talk': 'Entrevistas',
+  'thriller': 'Suspense',
+  'tv movie': 'Película de TV',
+  'war': 'Bélica',
+  'war & politics': 'Bélica y política',
+  'western': 'Western',
+};
+
 /// Individual genres of a label such as "Animación / Familia, Comedia".
-List<String> genreList(String? raw) => [
-  for (final genre in (raw ?? '').split(RegExp('[/,]')))
-    if (genre.trim().isNotEmpty) genre.trim(),
-];
+///
+/// The usual English genres come out in Spanish, and a genre given in
+/// both languages shows once. Any other genre is kept as it comes.
+List<String> genreList(String? raw) {
+  final genres = <String>[];
+  for (final part in (raw ?? '').split(RegExp('[/,]'))) {
+    final genre = part.trim();
+    if (genre.isEmpty) continue;
+    final name = _spanishGenres[genre.toLowerCase()] ?? genre;
+    if (!genres.contains(name)) genres.add(name);
+  }
+  return genres;
+}
 
 /// Episode title without the series name and the SxxExx code that some
 /// providers put in front ("Trinity (2026) S01E01 - Title" becomes "Title").
