@@ -1,12 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:streamora/app/poster_library_menu.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_home.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/movie_detail_screen.dart';
 import 'package:streamora/features/catalog/presentation/trending_row.dart';
+import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 import 'package:streamora/shared/widgets/glass_header.dart';
@@ -108,6 +113,7 @@ class _MoviesContent extends ConsumerWidget {
                   rating: group.best.rating,
                   width: width,
                   onTap: () => open(group.best),
+                  onMenu: () => _menu(context, ref, group.best),
                 ),
               );
             },
@@ -147,6 +153,7 @@ class _MoviesContent extends ConsumerWidget {
                 year: copiesYear(group.copies),
                 rating: m.rating,
                 onTap: () => open(m),
+                onMenu: () => _menu(context, ref, m),
               );
             },
           ),
@@ -182,3 +189,14 @@ class _MoviesSkeleton extends StatelessWidget {
     );
   }
 }
+
+/// The My list options of [item], from its poster.
+void _menu(BuildContext context, WidgetRef ref, Movie item) => unawaited(
+  showPosterLibraryMenu(
+    context,
+    ref,
+    kind: LibraryKind.movie,
+    id: item.id,
+    title: cleanTitle(item.title),
+  ),
+);
