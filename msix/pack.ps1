@@ -36,6 +36,21 @@ $content = Get-Content $manifest -Raw
 $content = $content -replace '(<Identity\b[^>]*\bVersion=")[^"]+(")', "`${1}$Version`${2}"
 [System.IO.File]::WriteAllText($manifest, $content, (New-Object System.Text.UTF8Encoding($false)))
 
+# Index the resources so Windows picks the targetsize and unplated icons
+# (taskbar, title bar, Start); without resources.pri it only looks for the
+# exact file names in the manifest.
+$makepri = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makepri.exe' `
+  -ErrorAction SilentlyContinue | Sort-Object FullName -Descending |
+  Select-Object -First 1 -ExpandProperty FullName
+if (-not $makepri) {
+  throw 'makepri.exe not found. Install the Windows SDK (App Development / MSI tools).'
+}
+$priConfig = Join-Path $root 'build\msix\priconfig.xml'
+& $makepri createconfig /cf $priConfig /dq en-US /pv 10.0.0 /o
+if ($LASTEXITCODE -ne 0) { throw "makepri createconfig failed with exit code $LASTEXITCODE" }
+& $makepri new /pr $stagingDir /cf $priConfig /mn $manifest /of (Join-Path $stagingDir 'resources.pri') /o
+if ($LASTEXITCODE -ne 0) { throw "makepri new failed with exit code $LASTEXITCODE" }
+
 $makeappx = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe' `
   -ErrorAction SilentlyContinue | Sort-Object FullName -Descending |
   Select-Object -First 1 -ExpandProperty FullName

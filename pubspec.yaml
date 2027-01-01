@@ -105,7 +105,7 @@ flutter_launcher_icons:
   image_path: "assets/brand/icon-1024.png"
   adaptive_icon_background: "assets/brand/icon-background-1024.png"
   adaptive_icon_foreground: "assets/brand/icon-foreground-1024.png"
+  # The Windows .ico, with every size Windows asks for, comes from
+  # msix/generate_assets.ps1.
   windows:
-    generate: true
-    image_path: "assets/brand/icon-1024.png"
-    icon_size: 256
+    generate: false
