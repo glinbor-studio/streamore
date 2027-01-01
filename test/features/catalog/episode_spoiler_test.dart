@@ -196,6 +196,27 @@ void main() {
     expect(find.byTooltip('Marcar como visto'), findsOneWidget);
   });
 
+  testWidgets('only a watched episode shows a tick', (tester) async {
+    IconData icon() => tester
+        .widget<Icon>(
+          find.descendant(
+            of: find.byKey(const Key('episode-watched-3')),
+            matching: find.byType(Icon),
+          ),
+        )
+        .icon!;
+
+    // A grey tick on an episode not seen yet read as already seen.
+    await tester.pumpWidget(_card(status: EpisodeStatus.unwatched));
+    expect(
+      icon(),
+      isNot(anyOf(Icons.check_circle, Icons.check_circle_outline)),
+    );
+
+    await tester.pumpWidget(_card(status: EpisodeStatus.watched));
+    expect(icon(), Icons.check_circle);
+  });
+
   testWidgets('watching episode shows still, synopsis and progress', (
     tester,
   ) async {
