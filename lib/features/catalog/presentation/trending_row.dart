@@ -139,32 +139,25 @@ class _TrendingRow extends StatelessWidget {
         final place = i + 1;
         final gutter = width * (place < 10 ? 0.5 : 0.85);
         final size = width * 0.82;
-        return SizedBox(
-          width: gutter + width,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                left: 0,
-                width: gutter + width * 0.08,
-                top: width * 1.5 - size,
-                height: size,
-                child: IgnorePointer(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.bottomRight,
-                    child: _Rank(place, size: size),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: gutter,
-                top: 0,
-                bottom: 0,
-                width: width,
-                child: card(i, width),
-              ),
-            ],
+        // The arrow keys bring the focused card into view; back to the
+        // left that left its place out, beside the card.
+        return Builder(
+          builder: (item) => Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onFocusChange: (focused) {
+              if (!focused ||
+                  FocusManager.instance.highlightMode !=
+                      FocusHighlightMode.traditional) {
+                return;
+              }
+              Scrollable.ensureVisible(
+                item,
+                alignmentPolicy:
+                    ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+              );
+            },
+            child: _place(i, place, gutter, size, width),
           ),
         );
       },
@@ -212,6 +205,38 @@ class _TrendingRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// Place [place] beside the card at [i].
+  Widget _place(int i, int place, double gutter, double size, double width) {
+    return SizedBox(
+      width: gutter + width,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 0,
+            width: gutter + width * 0.08,
+            top: width * 1.5 - size,
+            height: size,
+            child: IgnorePointer(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.bottomRight,
+                child: _Rank(place, size: size),
+              ),
+            ),
+          ),
+          Positioned(
+            left: gutter,
+            top: 0,
+            bottom: 0,
+            width: width,
+            child: card(i, width),
+          ),
+        ],
       ),
     );
   }

@@ -310,6 +310,35 @@ class EpisodeCard extends StatefulWidget {
 class _EpisodeCardState extends State<EpisodeCard> {
   bool _revealed = false;
 
+  /// Holds the whole card, to catch the focus coming in from outside.
+  final FocusNode _cardNode = FocusNode(
+    debugLabel: 'episode card',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
+  @override
+  void dispose() {
+    _cardNode.dispose();
+    super.dispose();
+  }
+
+  /// With the keyboard or the remote, coming from outside the card (the
+  /// seasons, for example) lands on the card, not on the download button
+  /// over its picture, which plain traversal reached first.
+  void _enterCard(bool focused) {
+    if (!focused ||
+        FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
+      return;
+    }
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null || _isEpisodeBody(primary)) return;
+    _cardNode.traversalDescendants
+        .where(_isEpisodeBody)
+        .firstOrNull
+        ?.requestFocus();
+  }
+
   bool get _hideSpoilers => widget.status == EpisodeStatus.unwatched;
 
   @override
@@ -330,8 +359,8 @@ class _EpisodeCardState extends State<EpisodeCard> {
     // Down and up go straight to the next or previous episode; the
     // buttons inside the card stay one press to the right.
     return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
+      focusNode: _cardNode,
+      onFocusChange: _enterCard,
       onKeyEvent: _stepToEpisode,
       child: _FocusableCard(
         child: InkWell(
@@ -825,6 +854,11 @@ class ChannelCard extends StatelessWidget {
   }
 }
 
+/// Whether [node] is the body of an episode card, not a button in it.
+bool _isEpisodeBody(FocusNode node) =>
+    node.context?.findAncestorWidgetOfExactType<InkWell>()?.key ==
+    const Key('episode-card-body');
+
 /// Moves the focus from an episode card, or a button in it, to the body
 /// of the next (down) or previous (up) episode card, in one press, and
 /// between the card and its buttons with right and left.
@@ -836,9 +870,6 @@ KeyEventResult _stepToEpisode(FocusNode card, KeyEvent event) {
   if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
     return KeyEventResult.ignored;
   }
-  bool isBody(FocusNode node) =>
-      node.context?.findAncestorWidgetOfExactType<InkWell>()?.key ==
-      const Key('episode-card-body');
   final key = event.logicalKey;
   // Right and left step between the card and the buttons inside it,
   // which sit over the picture, not to the right of the card.
@@ -851,10 +882,10 @@ KeyEventResult _stepToEpisode(FocusNode card, KeyEvent event) {
         if (node.canRequestFocus) node,
     ];
     final right = key == LogicalKeyboardKey.arrowRight;
-    final target = right && isBody(primary)
-        ? inside.where((node) => !isBody(node)).firstOrNull
-        : !right && !isBody(primary)
-        ? inside.where(isBody).firstOrNull
+    final target = right && _isEpisodeBody(primary)
+        ? inside.where((node) => !_isEpisodeBody(node)).firstOrNull
+        : !right && !_isEpisodeBody(primary)
+        ? inside.where(_isEpisodeBody).firstOrNull
         : null;
     if (target == null) return KeyEventResult.ignored;
     target.requestFocus();
@@ -869,7 +900,7 @@ KeyEventResult _stepToEpisode(FocusNode card, KeyEvent event) {
   final here = card.rect;
   final bodies = [
     for (final node in scope.traversalDescendants)
-      if (isBody(node) && !card.descendants.contains(node)) node,
+      if (_isEpisodeBody(node) && !card.descendants.contains(node)) node,
   ];
   FocusNode? best;
   for (final node in bodies) {

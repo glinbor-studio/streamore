@@ -485,6 +485,31 @@ void main() {
     expect(FocusManager.instance.primaryFocus!.context, rememberedPoster);
   });
 
+  testWidgets('down from the seasons lands on the first episode', (
+    tester,
+  ) async {
+    await _pumpDemoTv(tester);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    await _key(tester, LogicalKeyboardKey.enter);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    await _key(tester, LogicalKeyboardKey.enter);
+    for (var i = 0; i < 10 && !_focusIn<ChoiceChip>(tester); i++) {
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+    }
+    expect(_focusIn<ChoiceChip>(tester), isTrue, reason: 'a season chip');
+
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+
+    // The card, not the download button over its picture.
+    expect(_focusedKey(), const Key('episode-card-body'));
+    expect(
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<EpisodeCard>()
+          ?.number,
+      1,
+    );
+  });
+
   testWidgets('one press of down or up moves from episode to episode', (
     tester,
   ) async {

@@ -108,6 +108,7 @@ class _SearchFieldState extends State<SearchField> {
         controller: _controller,
         focusNode: _focusNode,
         onChanged: widget.onChanged,
+        textAlignVertical: TextAlignVertical.center,
         decoration: InputDecoration(
           hintText: widget.hint,
           prefixIcon: const Icon(Icons.search),

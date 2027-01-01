@@ -63,6 +63,24 @@ void main() {
     expect(find.byKey(_forward), findsNothing);
   });
 
+  testWidgets('the arrows step aside while the keyboard is in use', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    final mouse = await _hover(tester);
+    expect(find.byKey(_forward), findsOneWidget);
+
+    // The mouse stays over the row while the arrow keys walk the cards:
+    // the arrows would cover the card with the focus at the edge.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(find.byKey(_forward), findsNothing);
+
+    await mouse.moveBy(const Offset(5, 0));
+    await tester.pump();
+    expect(find.byKey(_forward), findsOneWidget);
+  });
+
   testWidgets('the arrows move the row and disappear at each end', (
     tester,
   ) async {
