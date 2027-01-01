@@ -71,6 +71,23 @@ void main() {
       ]);
       expect(genreList(null), isEmpty);
     });
+
+    test('shows the usual English genres in Spanish, once each', () {
+      expect(genreList('Sci-Fi & Fantasy, Action & Adventure, Drama'), [
+        'Ciencia ficción y fantasía',
+        'Acción y aventura',
+        'Drama',
+      ]);
+      expect(genreList('comedy / Comedia, Kids'), ['Comedia', 'Infantil']);
+      expect(genreList('War & Politics, Thriller'), [
+        'Bélica y política',
+        'Suspense',
+      ]);
+    });
+
+    test('keeps a genre it does not know as it comes', () {
+      expect(genreList('Anime, Drama'), ['Anime', 'Drama']);
+    });
   });
 
   group('MovieDetailScreen', () {
