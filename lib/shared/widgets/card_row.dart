@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 
@@ -44,10 +45,28 @@ class _CardRowState extends State<CardRow> {
   bool _canGoBack = false;
   bool _canGoForward = false;
 
+  /// Whether the keyboard or a remote is in use: the arrows step aside
+  /// then, or they would cover the card with the focus at each edge.
+  bool _keyboard = false;
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _controller.dispose();
     super.dispose();
+  }
+
+  bool _onKey(KeyEvent event) {
+    if (event is KeyDownEvent && !_keyboard && mounted) {
+      setState(() => _keyboard = true);
+    }
+    return false;
   }
 
   bool _onMetrics(ScrollMetrics metrics) {
@@ -84,6 +103,10 @@ class _CardRowState extends State<CardRow> {
   @override
   Widget build(BuildContext context) => MouseRegion(
     onEnter: (_) => setState(() => _hovered = true),
+    // Moving the mouse brings the arrows back.
+    onHover: (_) {
+      if (_keyboard) setState(() => _keyboard = false);
+    },
     onExit: (_) => setState(() => _hovered = false),
     child: Stack(
       fit: StackFit.expand,
@@ -110,7 +133,7 @@ class _CardRowState extends State<CardRow> {
             ),
           ),
         ),
-        if (_hovered && _canGoBack)
+        if (_hovered && !_keyboard && _canGoBack)
           Align(
             alignment: Alignment.centerLeft,
             child: _RowArrow(
@@ -120,7 +143,7 @@ class _CardRowState extends State<CardRow> {
               onPressed: () => _move(-1),
             ),
           ),
-        if (_hovered && _canGoForward)
+        if (_hovered && !_keyboard && _canGoForward)
           Align(
             alignment: Alignment.centerRight,
             child: _RowArrow(

@@ -51,6 +51,23 @@ bool _searching(WidgetTester tester, String hint) {
   return tester.widget<TextField>(field).focusNode!.hasPrimaryFocus;
 }
 
+/// Key of the menu entry with the focus, if the focus is on the menu.
+String? _focusedNav() {
+  String? found;
+  FocusManager.instance.primaryFocus?.context?.visitAncestorElements((e) {
+    final key = e.widget.key;
+    if (key is ValueKey<String> && key.value.startsWith('nav-')) {
+      found = key.value;
+    }
+    return found == null;
+  });
+  final own = FocusManager.instance.primaryFocus?.context?.widget.key;
+  if (own is ValueKey<String> && own.value.startsWith('nav-')) {
+    found = own.value;
+  }
+  return found;
+}
+
 void main() {
   testWidgets('Ctrl and a number open each section, one after another', (
     tester,
@@ -65,6 +82,46 @@ void main() {
       await _control(tester, key);
       expect(_section(tester), index);
     }
+  }, variant: _windows);
+
+  testWidgets('Ctrl and a number work from a detail page too', (tester) async {
+    await pumpDemo(tester, _window);
+    await tester.tap(find.byType(PosterCard).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(DetailBackButton), findsOneWidget);
+
+    await _control(tester, LogicalKeyboardKey.digit4);
+
+    expect(find.byType(DetailBackButton), findsNothing);
+    expect(_section(tester), 3);
+  }, variant: _windows);
+
+  testWidgets('Ctrl and a number leave an open dialog alone', (tester) async {
+    await pumpDemo(tester, _window);
+    await _question(tester);
+    expect(find.byType(Dialog), findsOneWidget);
+    final before = _section(tester);
+
+    await _control(tester, LogicalKeyboardKey.digit4);
+
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(_section(tester), before);
+  }, variant: _windows);
+
+  testWidgets('with the focus on the menu, Ctrl and a number move it too', (
+    tester,
+  ) async {
+    await pumpDemo(tester, _window);
+    // The app opens with the focus on the menu, on the section shown.
+    expect(
+      _focusedNav(),
+      'nav-${const ['live', 'movies', 'series', 'library'][_section(tester)]}',
+    );
+
+    await _control(tester, LogicalKeyboardKey.digit3);
+
+    expect(_section(tester), 2);
+    expect(_focusedNav(), 'nav-series');
   }, variant: _windows);
 
   testWidgets('Ctrl+F goes to the search of the section on display', (

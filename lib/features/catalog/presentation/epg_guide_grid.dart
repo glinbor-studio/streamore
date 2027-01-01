@@ -97,6 +97,13 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
   bool _placed = false;
   double _offset = 0;
 
+  /// Width of a minute when [_offset] was taken.
+  double _pxPerMinute = 0;
+
+  /// The timeline left the screen (empty state) and comes back at
+  /// offset 0 unless put back.
+  bool _detached = false;
+
   @override
   void initState() {
     super.initState();
@@ -243,10 +250,11 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
   @override
   Widget build(BuildContext context) {
     final rows = widget.rows;
+    final hasGuide = rows.any((row) => row.programmes.isNotEmpty);
+    if (rows.isEmpty || !hasGuide) _detached = _placed;
     if (rows.isEmpty) {
       return EmptyView(icon: Icons.search_off, message: widget.emptyMessage);
     }
-    final hasGuide = rows.any((row) => row.programmes.isNotEmpty);
     if (!hasGuide) {
       if (!widget.guideLoaded) {
         return const Center(
@@ -286,6 +294,7 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
         final totalWidth = _timeline.inMinutes * pxPerMinute;
         if (!_placed) {
           _placed = true;
+          _pxPerMinute = pxPerMinute;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _jumpTo(
               epgGridInitialStart(widget.now),
@@ -293,6 +302,19 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
               animate: false,
             );
           });
+        } else if (_detached || pxPerMinute != _pxPerMinute) {
+          // Keep the hour on the left, not the pixels: a resize changes
+          // the width of a minute, and the timeline comes back at 0
+          // after the empty state.
+          final keep = _origin.add(
+            Duration(minutes: (_offset / _pxPerMinute).round()),
+          );
+          _detached = false;
+          _pxPerMinute = pxPerMinute;
+          _offset = _xOf(keep, pxPerMinute);
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _jumpTo(keep, pxPerMinute, animate: false),
+          );
         }
         final visibleStart = _origin.add(
           Duration(minutes: (_offset / pxPerMinute).round()),

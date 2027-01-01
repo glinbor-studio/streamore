@@ -343,9 +343,19 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     return false;
   }
 
+  /// Ctrl and a number: with the focus on the menu, it moves to the
+  /// section opened, so the menu never shows one and focus another.
+  void _selectFromKeyboard(int i) {
+    final onMenu = _railScope.hasFocus;
+    _select(i);
+    if (onMenu) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _focusCurrentNav());
+    }
+  }
+
   @override
   Widget build(BuildContext context) => AppShortcuts(
-    onSection: _select,
+    onSection: _selectFromKeyboard,
     onSearch: _focusSearch,
     child: _shell(context),
   );
