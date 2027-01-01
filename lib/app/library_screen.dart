@@ -60,8 +60,20 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     _openId = null;
   });
 
-  /// Grid or list of folders; null follows the window width.
+  /// Grid or list chosen in this screen, until the saved choice reloads.
   bool? _gridOverride;
+
+  /// Shows the folders as a grid or a list and remembers the choice.
+  Future<void> _setGrid({required bool grid}) async {
+    setState(() => _gridOverride = grid);
+    try {
+      await ref.read(libraryViewRepositoryProvider).save(grid: grid);
+    } on Object {
+      // The view still changes; it just is not remembered.
+      return;
+    }
+    ref.invalidate(libraryGridProvider);
+  }
 
   LibraryActions get _actions => ref.read(libraryActionsProvider);
 
@@ -356,6 +368,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               onExplore: widget.onExplore,
             );
           }
+          final grid =
+              _gridOverride ??
+              ref.watch(libraryGridProvider).value ??
+              MediaQuery.sizeOf(context).width >= desktopBreakpoint;
           return _FoldersView(
             state: state,
             downloadCount: downloads.length,
@@ -368,14 +384,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ))
                 ?coverOf(item),
             ].take(4).toList(),
-            grid:
-                _gridOverride ??
-                MediaQuery.sizeOf(context).width >= desktopBreakpoint,
-            onToggleView: () => setState(
-              () => _gridOverride =
-                  !(_gridOverride ??
-                      MediaQuery.sizeOf(context).width >= desktopBreakpoint),
-            ),
+            grid: grid,
+            onToggleView: () => _setGrid(grid: !grid),
             onCreate: () => unawaited(_createFolder(state)),
             autofocusFolderId: _restoreFolderId,
             onOpen: (id) => setState(() => _openId = id),
