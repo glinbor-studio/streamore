@@ -9,6 +9,7 @@ import 'package:streamora/app/library.dart';
 import 'package:streamora/app/library_actions.dart';
 import 'package:streamora/app/library_sort_order.dart';
 import 'package:streamora/app/library_widgets.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
@@ -290,10 +291,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     LibraryMeta? metaOf(LibraryItem item) {
       if (item.kind == LibraryKind.movie) {
         final movie = movieById[item.id];
-        return movie == null ? null : (title: movie.title, year: movie.year);
+        return movie == null ? null : libraryMeta(movie.title, movie.year);
       }
       final show = seriesById[item.id];
-      return show == null ? null : (title: show.title, year: show.year);
+      return show == null ? null : libraryMeta(show.title, show.year);
     }
 
     _Cover? coverOf(LibraryItem item) {
@@ -301,10 +302,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         final movie = movieById[item.id];
         return movie == null
             ? null
-            : (title: movie.title, imageUrl: movie.posterUrl);
+            : (title: cleanTitle(movie.title), imageUrl: movie.posterUrl);
       }
       final show = seriesById[item.id];
-      return show == null ? null : (title: show.title, imageUrl: show.coverUrl);
+      return show == null
+          ? null
+          : (title: cleanTitle(show.title), imageUrl: show.coverUrl);
     }
 
     final async = ref.watch(libraryStateProvider);
