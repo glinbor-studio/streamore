@@ -33,12 +33,13 @@ void main() {
     test('combines number and title', () {
       expect(
         episodeLabel(_episode(1, 'S1 E3 · The Pilot')),
-        'Ep. 3: The Pilot',
+        // The series first: the number and title alone did not say which.
+        'Series · Ep. 3: The Pilot',
       );
     });
 
     test('falls back to the number alone', () {
-      expect(episodeLabel(_episode(1, 'S1 E3')), 'Ep. 3');
+      expect(episodeLabel(_episode(1, 'S1 E3')), 'Series · Ep. 3');
     });
 
     test('shows the title for movies and live channels', () {
@@ -73,7 +74,7 @@ void main() {
     test('describes the current, previous and next episodes', () {
       final labels = EpisodeLabels.of(two, previous: one, next: three);
 
-      expect(labels.current, 'Ep. 2: Two');
+      expect(labels.current, 'Series · Ep. 2: Two');
       expect(labels.previous, '1');
       expect(labels.next, '3');
     });
