@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/app_shortcuts.dart';
 
 /// Makes the Escape key do what the phone's back button does, and on Windows
-/// also Alt with the left arrow.
+/// also Alt with the left arrow and Backspace.
 ///
 /// It asks the app navigator to pop, so screens that intercept "back" (an open
 /// "Mi lista" folder, for example) behave the same way for both. A text field
@@ -22,11 +22,17 @@ class EscapeGoesBack extends StatelessWidget {
   /// Key of the navigator that should go back.
   final GlobalKey<NavigatorState> navigatorKey;
 
-  /// Whether the player is open: Alt with the left arrow does not leave it.
+  /// Whether the player is open: Alt with the left arrow and Backspace do
+  /// not leave it.
   final bool Function() inPlayer;
 
   /// The app.
   final Widget child;
+
+  /// Goes back unless a text field has the keyboard or the player is open.
+  void _back() {
+    if (!isTyping() && !inPlayer()) navigatorKey.currentState?.maybePop();
+  }
 
   @override
   Widget build(BuildContext context) => CallbackShortcuts(
@@ -39,10 +45,11 @@ class EscapeGoesBack extends StatelessWidget {
           navigatorKey.currentState?.maybePop(),
       const SingleActivator(LogicalKeyboardKey.browserBack): () =>
           navigatorKey.currentState?.maybePop(),
-      if (defaultTargetPlatform == TargetPlatform.windows)
-        const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): () {
-          if (!isTyping() && !inPlayer()) navigatorKey.currentState?.maybePop();
-        },
+      if (defaultTargetPlatform == TargetPlatform.windows) ...{
+        const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): _back,
+        // As in a browser; a text field keeps the key for deleting.
+        const SingleActivator(LogicalKeyboardKey.backspace): _back,
+      },
     },
     child: child,
   );
