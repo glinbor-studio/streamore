@@ -127,6 +127,51 @@ void main() {
     }
   });
 
+  testWidgets('back to the first card, its place is on screen too', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pump(tester, const MoviesScreen(), source: _Source());
+    final row = find.descendant(
+      of: find.byKey(const Key('trending-row')),
+      matching: find.byType(Scrollable),
+    );
+    final position = tester.state<ScrollableState>(row).position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byKey(const Key('trending-rank-1'))).left,
+      lessThan(0),
+    );
+
+    // What the arrow keys do: focus the card and bring it into view.
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    final card = _rowCards().first;
+    final inner = find.descendant(
+      of: find.descendant(of: card, matching: find.byType(InkWell)).first,
+      matching: find.byType(Stack),
+    );
+    Focus.of(tester.element(inner.first)).requestFocus();
+    await tester.pump();
+    Scrollable.ensureVisible(
+      tester.element(card),
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getRect(find.byKey(const Key('trending-rank-1'))).left,
+      greaterThanOrEqualTo(0),
+    );
+  });
+
   testWidgets('the row credits TMDB with its logo and notice', (tester) async {
     await _pump(tester, const MoviesScreen(), source: _Source());
 
