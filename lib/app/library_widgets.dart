@@ -130,6 +130,8 @@ class FolderRow extends StatelessWidget {
           autofocus: autofocus,
           onTap: onTap,
           onLongPress: onMenu,
+          // Right click, as on the posters: a mouse has no long press.
+          onSecondaryTap: onMenu,
           borderRadius: BorderRadius.circular(AppRadii.medium),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -251,6 +253,7 @@ class FolderTile extends StatelessWidget {
             autofocus: autofocus,
             onTap: onTap,
             onLongPress: onMenu,
+            onSecondaryTap: onMenu,
             borderRadius: BorderRadius.circular(AppRadii.medium),
             child: Padding(
               padding: const EdgeInsets.all(8),
