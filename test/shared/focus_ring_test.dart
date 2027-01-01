@@ -39,6 +39,79 @@ void main() {
       expect(_ringBorder(tester, ring)!.top.color, AppColors.text);
     });
 
+    testWidgets('only the ring nearest the focus lights, never two', (
+      tester,
+    ) async {
+      // A card with a ringed chip and a plain icon button inside it,
+      // like a channel's quality chip or an episode's download button.
+      final card = FocusNode();
+      final chip = FocusNode();
+      final icon = FocusNode();
+      addTearDown(card.dispose);
+      addTearDown(chip.dispose);
+      addTearDown(icon.dispose);
+      await tester.pumpWidget(
+        _app(
+          FocusRing(
+            key: const Key('card'),
+            borderRadius: 10,
+            child: InkWell(
+              focusNode: card,
+              onTap: () {},
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FocusRing(
+                    key: const Key('chip'),
+                    borderRadius: 4,
+                    child: InkWell(
+                      focusNode: chip,
+                      onTap: () {},
+                      child: const SizedBox.square(dimension: 20),
+                    ),
+                  ),
+                  IconButton(
+                    focusNode: icon,
+                    onPressed: () {},
+                    icon: const Icon(Icons.download),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      Border? ring(String key) => _ringBorder(
+        tester,
+        find
+            .descendant(
+              of: find.byKey(Key(key)),
+              matching: find.byKey(const Key('focus-ring')),
+            )
+            .first,
+      );
+      // Keyboard highlight, as after Tab.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+
+      card.requestFocus();
+      await tester.pump();
+      expect(ring('card'), isNotNull);
+      expect(ring('chip'), isNull);
+
+      chip.requestFocus();
+      await tester.pump();
+      expect(ring('card'), isNull);
+      expect(ring('chip'), isNotNull);
+
+      icon.requestFocus();
+      await tester.pump();
+      expect(ring('card'), isNull, reason: 'the button draws its own focus');
+
+      card.requestFocus();
+      await tester.pump();
+      expect(ring('card'), isNotNull);
+    });
+
     testWidgets('lights a glow outside the focused element', (tester) async {
       await tester.pumpWidget(
         _app(
@@ -92,6 +165,37 @@ void main() {
         );
       });
     }
+
+    testWidgets('the X of a recent channel shows the ring when focused', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          SizedBox(
+            width: 300,
+            height: 240,
+            child: ChannelCard(title: 'Cuatro', onTap: () {}, onRemove: () {}),
+          ),
+        ),
+      );
+      final remove = find.byKey(const Key('channel-remove'));
+      final ring = find.ancestor(
+        of: remove,
+        matching: find.byKey(const Key('focus-ring')),
+      );
+      expect(ring, findsWidgets);
+
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+      Focus.of(tester.element(find.byIcon(Icons.close))).requestFocus();
+      await tester.pump();
+
+      expect(_ringBorder(tester, ring.first), isNotNull);
+    });
 
     testWidgets('does not draw a ring for pointer focus', (tester) async {
       await tester.pumpWidget(
