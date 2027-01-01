@@ -326,6 +326,24 @@ void main() {
     }
   });
 
+  testWidgets('back from the content returns to the section on display', (
+    tester,
+  ) async {
+    await _pumpDemoTv(tester);
+    expect(_focusedKey(), const Key('nav-movies'));
+
+    // Walk the rail down to Mi lista without opening it: Movies is
+    // still on display when focus enters the content.
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusedKey(), const Key('nav-library'));
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusIn<PosterCard>(tester), isTrue);
+
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(_focusedKey(), const Key('nav-movies'));
+  });
+
   testWidgets('Series walk with D-pad and detail reaches episodes', (
     tester,
   ) async {
