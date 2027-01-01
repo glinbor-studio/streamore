@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:streamora/features/player/presentation/desktop_shortcuts.dart';
 import 'package:streamora/features/player/presentation/episode_label.dart';
+import 'package:streamora/features/player/presentation/keyboard_reveal.dart';
 import 'package:streamora/features/player/presentation/live_badge.dart';
 import 'package:streamora/features/player/presentation/track_choices.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/focus_ring.dart';
 
 const double _iconSize = 28;
 
@@ -14,14 +16,22 @@ Widget _barButton({
   required String tooltip,
   required IconData icon,
   required VoidCallback onPressed,
-}) => IconButton(
+}) => FocusRing(
   key: Key(key),
-  tooltip: tooltip,
-  icon: Icon(icon),
-  iconSize: _iconSize,
-  color: Colors.white,
-  onPressed: onPressed,
+  borderRadius: _iconSize,
+  child: IconButton(
+    tooltip: tooltip,
+    icon: Icon(icon),
+    iconSize: _iconSize,
+    color: Colors.white,
+    onPressed: onPressed,
+  ),
 );
+
+/// media_kit's focusable buttons, with the ring its theme leaves out:
+/// it turns the focus colour off, so a Tab walk was invisible.
+Widget _ringed(Widget button) =>
+    FocusRing(borderRadius: _iconSize, child: button);
 
 /// A skip button with the number of the episode it leads to beside it.
 /// Nothing without such an episode: media_kit's own buttons stay at both ends.
@@ -165,7 +175,7 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
             onPressed: () => actions.previousEpisode?.call(),
           ),
         ),
-      const MaterialDesktopPlayOrPauseButton(),
+      _ringed(const MaterialDesktopPlayOrPauseButton()),
       if (onNextChannel != null)
         _barButton(
           key: 'player-next-channel',
@@ -186,7 +196,7 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
             onPressed: () => actions.nextEpisode?.call(),
           ),
         ),
-      const MaterialDesktopVolumeButton(),
+      _ringed(const MaterialDesktopVolumeButton()),
       if (isLive)
         const LiveBadge()
       else
@@ -238,17 +248,20 @@ MaterialDesktopVideoControlsThemeData desktopControlsTheme({
         icon: Icons.aspect_ratio,
         onPressed: onToggleFit,
       ),
-      const MaterialDesktopFullscreenButton(),
+      _ringed(const MaterialDesktopFullscreenButton()),
     ],
   );
 }
 
 /// Builds mouse-and-keyboard controls for the Windows player.
+///
+/// media_kit uses this builder in the window and in full screen, so Tab
+/// reveals the controls in both.
 Widget desktopVideoControls({
   required VideoState state,
   required MaterialDesktopVideoControlsThemeData theme,
 }) => MaterialDesktopVideoControlsTheme(
   normal: theme,
   fullscreen: theme,
-  child: MaterialDesktopVideoControls(state),
+  child: KeyboardRevealsControls(child: MaterialDesktopVideoControls(state)),
 );

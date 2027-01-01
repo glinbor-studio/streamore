@@ -8,6 +8,7 @@ import 'package:streamora/features/player/presentation/desktop_video_controls.da
 import 'package:streamora/features/player/presentation/episode_label.dart';
 import 'package:streamora/features/player/presentation/live_badge.dart';
 import 'package:streamora/features/player/presentation/track_choices.dart';
+import 'package:streamora/shared/widgets/focus_ring.dart';
 
 DesktopShortcutActions _actions({
   VoidCallback? previousEpisode,
@@ -299,4 +300,41 @@ void main() {
       expect(right.dx, 1280);
     });
   }
+
+  testWidgets('every button shows the focus ring for the keyboard', (
+    tester,
+  ) async {
+    // media_kit turns its focus colour off, so a Tab walk was invisible.
+    final choices = ValueNotifier<TrackChoices>((audio: true, subtitles: true));
+    addTearDown(choices.dispose);
+    final data = theme(choices: choices, onChannels: () {}, onGuide: () {});
+
+    await pumpBar(tester, data.topButtonBar);
+    for (final key in ['player-back', 'player-guide', 'player-channels']) {
+      final button = find.descendant(
+        of: find.byKey(Key(key)),
+        matching: find.byType(IconButton),
+        matchRoot: true,
+      );
+      expect(
+        find.ancestor(of: button, matching: find.byType(FocusRing)),
+        findsOneWidget,
+        reason: key,
+      );
+    }
+
+    // media_kit's own focusable buttons come wrapped too.
+    final wrapped = [
+      for (final w in data.bottomButtonBar.whereType<FocusRing>())
+        w.child.runtimeType,
+    ];
+    expect(
+      wrapped,
+      containsAll(<Type>[
+        MaterialDesktopPlayOrPauseButton,
+        MaterialDesktopVolumeButton,
+        MaterialDesktopFullscreenButton,
+      ]),
+    );
+  });
 }
