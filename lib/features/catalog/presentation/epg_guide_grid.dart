@@ -718,8 +718,11 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
     // edge, until too little of it is left to read anything.
     final hidden = (_offset - left).clamp(0.0, math.max(0.0, width - 64));
     final textWidth = width - hidden;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
+    // A very short programme keeps its margins small, so a few letters
+    // of the title show instead of an empty box.
+    final narrow = width < 64;
+    final block = Padding(
+      padding: EdgeInsets.symmetric(horizontal: narrow ? 1 : 2),
       child: FocusRing(
         borderRadius: AppRadii.medium,
         child: Material(
@@ -742,9 +745,9 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
                 Padding(
                   // The bell keeps its corner free of text.
                   padding: EdgeInsets.fromLTRB(
-                    hidden + 10,
+                    hidden + (narrow ? 3 : 10),
                     7,
-                    showBell ? 24 : 8,
+                    showBell ? 24 : (narrow ? 3 : 8),
                     7,
                   ),
                   child: Column(
@@ -803,6 +806,13 @@ class _EpgGuideGridState extends State<EpgGuideGrid> {
           ),
         ),
       ),
+    );
+    // Too narrow for the time, and maybe for the title: the mouse
+    // shows both.
+    if (textWidth >= 110) return block;
+    return Tooltip(
+      message: subtitle == null ? title : '$title · $subtitle',
+      child: block,
     );
   }
 }

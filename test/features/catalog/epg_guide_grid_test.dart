@@ -280,6 +280,31 @@ void main() {
     expect((marker.center.dx - block.left) / block.width, closeTo(1 / 6, 0.02));
   });
 
+  testWidgets('a very short programme shows a bit of its title and all of '
+      'it on hover', (tester) async {
+    await _pump(
+      tester,
+      size: const Size(1280, 800),
+      rows: [
+        _row(
+          1,
+          'Gol TV',
+          programmes: [
+            EpgProgramme(
+              channelId: 'gol.es',
+              title: 'Noticias breves',
+              start: DateTime(2026, 12, 25, 17, 30),
+              end: DateTime(2026, 12, 25, 17, 35),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    expect(tester.getSize(find.text('Noticias breves')).width, greaterThan(12));
+    expect(find.byTooltip('Noticias breves · 17:30–17:35'), findsOneWidget);
+  });
+
   testWidgets('a programme under way keeps its title readable', (tester) async {
     await _pump(
       tester,
