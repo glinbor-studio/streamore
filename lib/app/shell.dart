@@ -262,6 +262,29 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     return KeyEventResult.handled;
   }
 
+  /// Back from the content lands on the section on display, not on
+  /// whatever rail entry was focused last: walking the rail without
+  /// OK, or Ctrl+1..4, leaves that memory on another section.
+  void _focusCurrentNav() {
+    final key = Key('nav-${_items[_index].id}');
+    for (final node in _railScope.traversalDescendants) {
+      final context = node.context;
+      if (context == null) continue;
+      var match = context.widget.key == key;
+      if (!match) {
+        context.visitAncestorElements((element) {
+          match = element.widget.key == key;
+          return !match && element.widget is! IconRail;
+        });
+      }
+      if (match) {
+        node.requestFocus();
+        return;
+      }
+    }
+    _railScope.requestFocus();
+  }
+
   void _bodyFocusChanged(bool focused) {
     if (_focusInBody != focused) setState(() => _focusInBody = focused);
   }
@@ -358,7 +381,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       return PopScope(
         canPop: !_focusInBody,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _railScope.requestFocus();
+          if (!didPop) _focusCurrentNav();
         },
         child: Scaffold(
           body: Row(
