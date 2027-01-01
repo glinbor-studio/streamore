@@ -69,8 +69,13 @@ class RemotePlayerShortcuts extends StatelessWidget {
     required this.actions,
     required this.isLive,
     required this.child,
+    this.enabled = true,
     super.key,
   });
+
+  /// False on Windows: the desktop controls bring their own keyboard
+  /// shortcuts, and this handler would take the focus from them.
+  final bool enabled;
 
   /// What each remote key does.
   final RemotePlayerActions actions;
@@ -160,10 +165,12 @@ class RemotePlayerShortcuts extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Focus(
-    autofocus: true,
-    skipTraversal: true,
-    onKeyEvent: _onKey,
-    child: child,
-  );
+  Widget build(BuildContext context) => !enabled
+      ? child
+      : Focus(
+          autofocus: true,
+          skipTraversal: true,
+          onKeyEvent: _onKey,
+          child: child,
+        );
 }
