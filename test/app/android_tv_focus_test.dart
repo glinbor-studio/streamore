@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -400,6 +401,27 @@ void main() {
     expect(_focusedKey(), const Key('live-view-channels'));
     await _key(tester, LogicalKeyboardKey.arrowDown);
     expect(_focusOnFirstCard<ChannelCard>(tester), isTrue);
+  });
+
+  testWidgets('the menu key and a right click open the poster menu', (
+    tester,
+  ) async {
+    await _pumpDemoTv(tester);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusIn<PosterCard>(tester), isTrue);
+
+    await _key(tester, LogicalKeyboardKey.contextMenu);
+    expect(find.byKey(const Key('poster-menu-add-movies')), findsOneWidget);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('poster-menu-add-movies')), findsNothing);
+
+    await tester.tap(
+      find.byType(PosterCard).hitTestable().first,
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('poster-menu-add-movies')), findsOneWidget);
   });
 
   testWidgets('Series walk with D-pad and detail reaches episodes', (

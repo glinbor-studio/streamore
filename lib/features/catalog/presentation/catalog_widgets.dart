@@ -168,12 +168,14 @@ class DomainCategoryPicker extends StatelessWidget {
 
 /// Poster card of a catalog title: clean title, quality badge and the
 /// year (read from the title when the provider gives none) with rating.
+/// [onMenu] opens its options.
 PosterCard catalogPosterCard({
   required String title,
   required String? imageUrl,
   required String? year,
   required double? rating,
   required VoidCallback onTap,
+  VoidCallback? onMenu,
   double width = 140,
 }) => PosterCard(
   title: cleanTitle(title),
@@ -182,6 +184,8 @@ PosterCard catalogPosterCard({
   subtitle: posterSubtitle(year: year ?? yearInTitle(title), rating: rating),
   width: width,
   onTap: onTap,
+  // Right click, long press and the remote menu key.
+  onLongPress: onMenu,
 );
 
 /// Labels of the copies titled [titles]: their quality, "Estándar" when
