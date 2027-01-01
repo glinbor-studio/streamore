@@ -161,6 +161,10 @@ class FocusGlowPainter extends CustomPainter {
 /// invisible, the label looked like it overlapped the field. Not being an
 /// outline, it floats inside, as in any filled field, while keeping the
 /// rounded corners and the focus ring.
+///
+/// Fields that are not outlines put their text at the top, so a field
+/// taller than its text, such as a search with an icon, sets
+/// `textAlignVertical: TextAlignVertical.center`.
 class _FieldBorder extends OutlineInputBorder {
   const new({super.borderSide, super.borderRadius});
 

@@ -212,6 +212,7 @@ class _CategorySheetState extends State<_CategorySheet> {
                 controller: _searchController,
                 focusNode: _searchFocus,
                 onChanged: (v) => setState(() => _query = v),
+                textAlignVertical: TextAlignVertical.center,
                 decoration: const InputDecoration(
                   hintText: 'Buscar categoría',
                   prefixIcon: Icon(Icons.search),
