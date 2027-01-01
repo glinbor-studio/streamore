@@ -6,6 +6,7 @@ import 'package:streamora/features/catalog/domain/media_labels.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/movie_detail_screen.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
+import 'package:streamora/shared/widgets/artwork.dart';
 
 void main() {
   group('durationLabel', () {
@@ -123,6 +124,15 @@ void main() {
       expect(find.text('Familia'), findsOneWidget);
       expect(find.textContaining(' / '), findsNothing);
       expect(find.textContaining('27 min'), findsOneWidget);
+    });
+
+    testWidgets('the backdrop keeps the top of the image, where faces are', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      final backdrop = tester.widget<Artwork>(find.byType(Artwork).first);
+      expect(backdrop.alignment, Alignment.topCenter);
     });
 
     testWidgets('the back button has a scrim and a 48 px target', (

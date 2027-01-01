@@ -16,6 +16,7 @@ class Artwork extends StatelessWidget {
     this.imageUrl,
     this.showTitle = true,
     this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
     this.missing,
     super.key,
   });
@@ -33,6 +34,9 @@ class Artwork extends StatelessWidget {
   /// How a remote image fills the box.
   final BoxFit fit;
 
+  /// Which part of the image stays in view when [fit] crops it.
+  final Alignment alignment;
+
   /// Shown when there is no image or it fails, instead of the generated
   /// one. A neutral block covers the loading.
   final Widget? missing;
@@ -47,6 +51,7 @@ class Artwork extends StatelessWidget {
       return Image.file(
         File.fromUri(Uri.parse(url)),
         fit: fit,
+        alignment: alignment,
         errorBuilder: (_, _, _) => missing,
       );
     }
@@ -70,6 +75,7 @@ class Artwork extends StatelessWidget {
           memCacheWidth: width,
           memCacheHeight: height,
           fit: fit,
+          alignment: alignment,
           // Swap the placeholder out fast: the package default keeps its title
           // over the poster for a second, and fading layers cost paint while
           // scrolling.
