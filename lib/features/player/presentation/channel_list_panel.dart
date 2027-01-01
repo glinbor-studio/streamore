@@ -152,12 +152,8 @@ class _ChannelRow extends StatelessWidget {
           color: selected ? AppColors.selectedTint : AppColors.surfaceHigh,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.medium),
-            side: BorderSide(
-              color: selected
-                  ? AppColors.fill
-                  : AppColors.text.withValues(alpha: 0.08),
-              width: selected ? 1.5 : 1,
-            ),
+            // No white outline when selected: that is the focus ring's.
+            side: BorderSide(color: AppColors.text.withValues(alpha: 0.08)),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(

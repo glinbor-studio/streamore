@@ -57,15 +57,16 @@ void main() {
     );
   });
 
-  testWidgets('a hovered poster gets an accent glow', (tester) async {
+  testWidgets('a hovered poster lifts with a shadow, without the outline '
+      'and glow of the focus', (tester) async {
     await tester.pumpWidget(_app(PosterCard(title: 'Sintel', onTap: () {})));
 
-    BoxDecoration glow() =>
+    BoxDecoration lift() =>
         tester
                 .widget<DecoratedBox>(find.byKey(const Key('hover-glow')))
                 .decoration
             as BoxDecoration;
-    expect(glow().border, isNull);
+    expect(lift().boxShadow, isNull);
 
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: const Offset(1, 1));
@@ -73,6 +74,10 @@ void main() {
     await mouse.moveTo(tester.getCenter(find.byType(PosterCard)));
     await tester.pump();
 
-    expect((glow().border! as Border).top.color, AppColors.accent);
+    expect(lift().border, isNull);
+    expect(lift().boxShadow, isNotEmpty);
+    for (final shadow in lift().boxShadow!) {
+      expect(shadow.color.b, lessThan(0.1), reason: 'a dark shadow, not blue');
+    }
   });
 }
