@@ -24,6 +24,7 @@ import 'package:streamora/features/catalog/presentation/programme_reminders_shee
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/card_row.dart';
 import 'package:streamora/shared/widgets/cards.dart';
+import 'package:streamora/shared/widgets/focus_ring.dart';
 import 'package:streamora/shared/widgets/glass_header.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 import 'package:streamora/shared/widgets/selector_tile.dart';
@@ -652,40 +653,46 @@ class _LiveViewSelector extends StatelessWidget {
       required VoidCallback onTap,
     }) {
       return Expanded(
-        child: Material(
-          color: selected ? AppColors.fill : AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.medium),
-            side: BorderSide(
-              color: selected
-                  ? AppColors.fill
-                  : AppColors.text.withValues(alpha: 0.08),
-              width: selected ? 1.5 : 1,
+        // Outside the clipped Material, or the ring would be cut.
+        child: FocusRing(
+          borderRadius: AppRadii.medium,
+          child: Material(
+            color: selected ? AppColors.fill : AppColors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadii.medium),
+              side: BorderSide(
+                color: selected
+                    ? AppColors.fill
+                    : AppColors.text.withValues(alpha: 0.08),
+                width: selected ? 1.5 : 1,
+              ),
             ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: Key(key),
-            onTap: onTap,
-            child: SizedBox(
-              height: 42,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    icon,
-                    size: 19,
-                    color: selected ? AppColors.onFill : AppColors.textMuted,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      color: selected ? AppColors.onFill : AppColors.text,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: Key(key),
+              onTap: onTap,
+              child: SizedBox(
+                height: 42,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 19,
+                      color: selected ? AppColors.onFill : AppColors.textMuted,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: selected ? AppColors.onFill : AppColors.text,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

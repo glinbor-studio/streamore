@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:streamora/app/continue_watching.dart';
+import 'package:streamora/app/poster_library_menu.dart';
+import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
 import 'package:streamora/features/catalog/presentation/catalog_home.dart';
 import 'package:streamora/features/catalog/presentation/catalog_providers.dart';
 import 'package:streamora/features/catalog/presentation/catalog_widgets.dart';
 import 'package:streamora/features/catalog/presentation/series_detail_screen.dart';
 import 'package:streamora/features/catalog/presentation/trending_row.dart';
+import 'package:streamora/features/library/domain/library_item.dart';
 import 'package:streamora/features/player/domain/playback.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
@@ -104,6 +109,7 @@ class _SeriesContent extends ConsumerWidget {
                   rating: group.best.rating,
                   width: width,
                   onTap: () => open(group.best),
+                  onMenu: () => _menu(context, ref, group.best),
                 ),
               );
             },
@@ -143,6 +149,7 @@ class _SeriesContent extends ConsumerWidget {
                 year: seriesCopiesYear(group.copies),
                 rating: s.rating,
                 onTap: () => open(s),
+                onMenu: () => _menu(context, ref, s),
               );
             },
           ),
@@ -178,3 +185,14 @@ class _SeriesSkeleton extends StatelessWidget {
     );
   }
 }
+
+/// The My list options of [item], from its poster.
+void _menu(BuildContext context, WidgetRef ref, Series item) => unawaited(
+  showPosterLibraryMenu(
+    context,
+    ref,
+    kind: LibraryKind.series,
+    id: item.id,
+    title: cleanTitle(item.title),
+  ),
+);

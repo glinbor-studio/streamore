@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:streamora/features/updates/data/device_update_installer.dart';
 import 'package:streamora/features/updates/data/github_release_repository.dart';
 import 'package:streamora/features/updates/data/prefs_update_store.dart';
+import 'package:streamora/features/updates/data/store_page.dart';
 import 'package:streamora/features/updates/domain/app_version.dart';
 import 'package:streamora/features/updates/domain/update_installer.dart';
 import 'package:streamora/features/updates/domain/update_release.dart';
@@ -24,6 +25,11 @@ final updateStoreProvider = Provider<UpdateStore>((ref) => PrefsUpdateStore());
 /// Device installer. Override in tests.
 final updateInstallerProvider = Provider<UpdateInstaller>(
   (ref) => DeviceUpdateInstaller(),
+);
+
+/// Opens Streamore in Microsoft Store. Override in tests.
+final openStorePageProvider = Provider<Future<void> Function()>(
+  (ref) => openStorePage,
 );
 
 /// Clock for the daily cache. Override in tests.
