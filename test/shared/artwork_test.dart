@@ -69,12 +69,33 @@ void main() {
       find.byType(CachedNetworkImage),
     );
 
-    expect(image.memCacheWidth, 280);
+    // One side only: with both, the image was squeezed to the box shape.
+    expect(image.memCacheWidth, isNull);
     expect(image.memCacheHeight, 420);
     expect(image.maxWidthDiskCache, isNull);
     expect(image.maxHeightDiskCache, isNull);
     expect(image.cacheManager, same(artworkCacheManager));
     expect(image.httpHeaders, {'User-Agent': xtreamUserAgent});
+  });
+
+  testWidgets('a wide header keeps the image shape and its sharpness', (
+    tester,
+  ) async {
+    // A 2:3 poster standing in for the backdrop of a 1280x420 header was
+    // decoded at exactly 1024x840, stretched, and the topCenter crop that
+    // keeps faces in view had nothing left to crop.
+    tester.view
+      ..physicalSize = const Size(1400, 900)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_artworkAt(1280, 420));
+
+    final image = tester.widget<CachedNetworkImage>(
+      find.byType(CachedNetworkImage),
+    );
+
+    expect(image.memCacheWidth, 2048);
+    expect(image.memCacheHeight, isNull);
   });
 
   testWidgets('keeps unbounded artwork behavior', (tester) async {
