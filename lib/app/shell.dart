@@ -24,6 +24,7 @@ import 'package:streamora/features/updates/presentation/update_providers.dart';
 import 'package:streamora/features/updates/presentation/updates_screen.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
+import 'package:streamora/shared/widgets/directional_text_field.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 import 'package:streamora/shared/widgets/logo.dart';
 import 'package:streamora/shared/widgets/nav.dart';
@@ -194,7 +195,23 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       return inCard && box is RenderBox && box.hasSize && box.size.width >= 120;
     }
 
-    if (!isCardBody(currentContext)) return KeyEventResult.ignored;
+    if (!isCardBody(currentContext)) {
+      // Down from a header control (the Canales | Guía selector) into
+      // the cards: the first card of the row, not the star of
+      // whichever card is nearest.
+      if (direction != TraversalDirection.down) return KeyEventResult.ignored;
+      final card = rowBelow(current).where((n) {
+        final context = n.context;
+        return context != null && isCardBody(context);
+      }).firstOrNull;
+      if (card == null) return KeyEventResult.ignored;
+      card.requestFocus();
+      Scrollable.ensureVisible(
+        card.context!,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+      return KeyEventResult.handled;
+    }
     final currentBox = currentContext.findRenderObject()! as RenderBox;
     final from = currentBox.localToGlobal(currentBox.size.center(Offset.zero));
     FocusNode? best;
@@ -243,6 +260,29 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
           : ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
     );
     return KeyEventResult.handled;
+  }
+
+  /// Back from the content lands on the section on display, not on
+  /// whatever rail entry was focused last: walking the rail without
+  /// OK, or Ctrl+1..4, leaves that memory on another section.
+  void _focusCurrentNav() {
+    final key = Key('nav-${_items[_index].id}');
+    for (final node in _railScope.traversalDescendants) {
+      final context = node.context;
+      if (context == null) continue;
+      var match = context.widget.key == key;
+      if (!match) {
+        context.visitAncestorElements((element) {
+          match = element.widget.key == key;
+          return !match && element.widget is! IconRail;
+        });
+      }
+      if (match) {
+        node.requestFocus();
+        return;
+      }
+    }
+    _railScope.requestFocus();
   }
 
   void _bodyFocusChanged(bool focused) {
@@ -341,7 +381,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       return PopScope(
         canPop: !_focusInBody,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _railScope.requestFocus();
+          if (!didPop) _focusCurrentNav();
         },
         child: Scaffold(
           body: Row(

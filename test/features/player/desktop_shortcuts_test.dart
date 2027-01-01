@@ -46,8 +46,7 @@ void main() {
     return action!;
   }
 
-  test('arrows seek ten seconds and arrows with volume keys change volume',
-      () {
+  test('arrows seek ten seconds and arrows with volume keys change volume', () {
     pressed(LogicalKeyboardKey.arrowLeft).call();
     expect(seekedBy, const Duration(seconds: -10));
 
@@ -81,6 +80,11 @@ void main() {
     fullscreen = false;
     pressed(LogicalKeyboardKey.escape).call();
     expect(calls.last, 'close');
+  });
+
+  test('F11 toggles full screen like F, as in other Windows players', () {
+    pressed(LogicalKeyboardKey.f11).call();
+    expect(calls, ['toggleFullscreen']);
   });
 
   test('missing episodes make their shortcuts harmless', () {
