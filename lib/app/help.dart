@@ -75,6 +75,7 @@ const List<List<_Section>> _windowsHelp = [
         keys: [
           ['Esc'],
           ['Alt', '←'],
+          ['Retroceso'],
         ],
       ),
       _Entry(

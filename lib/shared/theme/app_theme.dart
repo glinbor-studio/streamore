@@ -154,6 +154,47 @@ class FocusGlowPainter extends CustomPainter {
       spread != oldDelegate.spread;
 }
 
+/// Rounded border of the filled text fields that keeps a floating label
+/// inside the box.
+///
+/// An outline border puts the label on its top edge; with the edge
+/// invisible, the label looked like it overlapped the field. Not being an
+/// outline, it floats inside, as in any filled field, while keeping the
+/// rounded corners and the focus ring.
+class _FieldBorder extends OutlineInputBorder {
+  const new({super.borderSide, super.borderRadius});
+
+  @override
+  bool get isOutline => false;
+
+  @override
+  _FieldBorder copyWith({
+    BorderSide? borderSide,
+    BorderRadius? borderRadius,
+    double? gapPadding,
+  }) => _FieldBorder(
+    borderSide: borderSide ?? this.borderSide,
+    borderRadius: borderRadius ?? this.borderRadius,
+  );
+
+  // The default ones turn it back into an outline.
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => a is _FieldBorder
+      ? _FieldBorder(
+          borderSide: BorderSide.lerp(a.borderSide, borderSide, t),
+          borderRadius: BorderRadius.lerp(a.borderRadius, borderRadius, t)!,
+        )
+      : super.lerpFrom(a, t);
+
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) => b is _FieldBorder
+      ? _FieldBorder(
+          borderSide: BorderSide.lerp(borderSide, b.borderSide, t),
+          borderRadius: BorderRadius.lerp(borderRadius, b.borderRadius, t)!,
+        )
+      : super.lerpTo(b, t);
+}
+
 /// Shape of what has the white fill. A side aligned outside is drawn as the
 /// focus ring, set apart by a dark line: touching the fill it would not show.
 class _FillShape extends RoundedRectangleBorder {
@@ -372,11 +413,11 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
-        border: OutlineInputBorder(
+        border: _FieldBorder(
           borderRadius: BorderRadius.circular(AppRadii.medium),
           borderSide: BorderSide.none,
         ),
-        focusedBorder: OutlineInputBorder(
+        focusedBorder: _FieldBorder(
           borderRadius: BorderRadius.circular(AppRadii.medium),
           borderSide: focusRingVisible
               ? _ring

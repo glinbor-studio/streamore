@@ -156,6 +156,55 @@ void main() {
     expect(find.byType(DetailBackButton), findsNothing);
   }, variant: _windows);
 
+  testWidgets('Backspace goes back from a detail page', (tester) async {
+    await pumpDemo(tester, _window);
+    await tester.tap(find.byType(PosterCard).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(DetailBackButton), findsOneWidget);
+
+    await _press(tester, LogicalKeyboardKey.backspace);
+    expect(find.byType(DetailBackButton), findsNothing);
+  }, variant: _windows);
+
+  testWidgets('Backspace in the search box deletes, it does not go back', (
+    tester,
+  ) async {
+    await pumpDemo(tester, _window);
+    await _control(tester, LogicalKeyboardKey.keyF);
+    await tester.enterText(find.byType(TextField).first, 'ab');
+    await tester.pumpAndSettle();
+
+    // An empty box too: the key stays with the field.
+    for (var i = 0; i < 3; i++) {
+      await _press(tester, LogicalKeyboardKey.backspace);
+    }
+    expect(_searching(tester, 'Buscar películas'), isTrue);
+  }, variant: _windows);
+
+  testWidgets('Backspace does not leave the player', (tester) async {
+    for (final (inPlayer, page) in [(true, 'Player'), (false, 'Home')]) {
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          navigatorKey: navigator,
+          builder: (_, child) => EscapeGoesBack(
+            navigatorKey: navigator,
+            inPlayer: () => inPlayer,
+            child: child!,
+          ),
+          home: const Text('Home'),
+        ),
+      );
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => const Text('Player')),
+      );
+      await tester.pumpAndSettle();
+      await _press(tester, LogicalKeyboardKey.backspace);
+      expect(find.text(page), findsOneWidget);
+    }
+  }, variant: _windows);
+
   testWidgets('Alt and the left arrow do not leave the player', (tester) async {
     for (final (inPlayer, page) in [(true, 'Player'), (false, 'Home')]) {
       final navigator = GlobalKey<NavigatorState>();

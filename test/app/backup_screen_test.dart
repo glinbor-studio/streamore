@@ -140,6 +140,19 @@ void main() {
     }
   });
 
+  testWidgets('the message appears below without moving the buttons', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openScreen(tester);
+    final export = find.byKey(const Key('backup-export'));
+    final before = tester.getTopLeft(export);
+
+    await tap(tester, 'backup-export');
+    expect(find.text('Copia guardada.'), findsOneWidget);
+    expect(tester.getTopLeft(export), before);
+  });
+
   testWidgets('combining adds the copy to what is here', (tester) async {
     files.toOpen = copyOf({'movie:2'});
     await pumpApp(tester);

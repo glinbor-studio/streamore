@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,16 +62,16 @@ Future<ProviderContainer> _pump(
   WidgetTester tester, {
   required Widget home,
   UpdateTarget target = UpdateTarget.android,
+  UpdateChannel channel = UpdateChannel.github,
   _Store? store,
+  Future<void> Function()? openStore,
 }) async {
   final container = ProviderContainer(
     overrides: [
       buildInfoProvider.overrideWithValue(
-        BuildInfo(
-          version: AppVersion.tryParse('0.10.0'),
-          channel: UpdateChannel.github,
-        ),
+        BuildInfo(version: AppVersion.tryParse('0.10.0'), channel: channel),
       ),
+      if (openStore != null) openStorePageProvider.overrideWithValue(openStore),
       latestReleaseRepositoryProvider.overrideWithValue(_Repository()),
       updateStoreProvider.overrideWithValue(store ?? _Store()),
       updateInstallerProvider.overrideWithValue(_Installer(target)),
@@ -239,5 +241,44 @@ void main() {
 
     expect(container.read(updateControllerProvider).pending, isTrue);
     expect(find.text('Actualización disponible: v0.11.0'), findsOneWidget);
+  });
+
+  testWidgets('a Store install opens Microsoft Store from the screen', (
+    tester,
+  ) async {
+    var opened = 0;
+    await _pump(
+      tester,
+      channel: UpdateChannel.store,
+      home: const UpdatesScreen(),
+      openStore: () async => opened++,
+    );
+
+    expect(
+      find.text('Las actualizaciones llegan desde Microsoft Store.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('updates-open-store')));
+    await tester.pumpAndSettle();
+    expect(opened, 1);
+  });
+
+  testWidgets('says so when Microsoft Store does not open', (tester) async {
+    await _pump(
+      tester,
+      channel: UpdateChannel.store,
+      home: const UpdatesScreen(),
+      openStore: () async => throw const OSError('no store'),
+    );
+
+    await tester.tap(find.byKey(const Key('updates-open-store')));
+    await tester.pumpAndSettle();
+    expect(find.text('No se pudo abrir Microsoft Store.'), findsOneWidget);
+  });
+
+  testWidgets('other installs have no Store button', (tester) async {
+    await _pump(tester, home: const UpdatesScreen(), openStore: () async {});
+
+    expect(find.byKey(const Key('updates-open-store')), findsNothing);
   });
 }

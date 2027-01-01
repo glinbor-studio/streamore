@@ -41,6 +41,7 @@ import 'package:streamora/features/player/presentation/track_choices.dart';
 import 'package:streamora/main.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
+import 'package:streamora/shared/widgets/focus_ring.dart';
 
 import '../app/download_fakes.dart';
 import '../features/auth/fakes.dart';
@@ -809,6 +810,11 @@ void main() {
       ),
     );
     Widget substitute(Widget w) => switch (w) {
+      // The app wraps media_kit's buttons in a focus ring.
+      FocusRing(:final borderRadius, :final child) => FocusRing(
+        borderRadius: borderRadius,
+        child: substitute(child),
+      ),
       MaterialDesktopPlayOrPauseButton() => IconButton(
         icon: const Icon(Icons.pause),
         color: Colors.white,
