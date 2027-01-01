@@ -28,12 +28,14 @@ void main() {
     WidgetTester tester, {
     required bool isLive,
     Widget? child,
+    bool enabled = true,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: RemotePlayerShortcuts(
           actions: actions,
           isLive: isLive,
+          enabled: enabled,
           child: child ?? const Scaffold(body: SizedBox.expand()),
         ),
       ),
@@ -122,5 +124,45 @@ void main() {
     // Channel and media keys still work while a control has focus.
     await key(tester, LogicalKeyboardKey.channelUp);
     expect(calls, ['button', 'next']);
+  });
+
+  testWidgets('disabled, the desktop controls keep the keyboard in live TV', (
+    tester,
+  ) async {
+    // Like media_kit's desktop controls: their own shortcuts around an
+    // autofocused node. The remote must not take the focus from them.
+    await pumpRemote(
+      tester,
+      isLive: true,
+      enabled: false,
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.keyF): () =>
+              calls.add('desktop:fullscreen'),
+          const SingleActivator(LogicalKeyboardKey.keyN): () =>
+              calls.add('desktop:next'),
+          const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+              calls.add('desktop:volume-down'),
+          const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+              calls.add('desktop:seek'),
+        },
+        child: const Focus(
+          autofocus: true,
+          child: Scaffold(body: SizedBox.expand()),
+        ),
+      ),
+    );
+
+    await key(tester, LogicalKeyboardKey.keyF);
+    await key(tester, LogicalKeyboardKey.keyN);
+    await key(tester, LogicalKeyboardKey.arrowDown);
+    await key(tester, LogicalKeyboardKey.arrowRight);
+
+    expect(calls, [
+      'desktop:fullscreen',
+      'desktop:next',
+      'desktop:volume-down',
+      'desktop:seek',
+    ]);
   });
 }

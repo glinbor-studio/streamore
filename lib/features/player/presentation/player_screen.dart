@@ -1292,6 +1292,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       child: RemotePlayerShortcuts(
         actions: _remoteActions,
         isLive: _isLive,
+        // Windows uses the desktop shortcuts listed in Help.
+        enabled: !_isDesktop,
         child: Scaffold(
           backgroundColor: Colors.black,
           body: Stack(
