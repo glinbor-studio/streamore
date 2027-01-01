@@ -4,6 +4,15 @@ import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/artwork.dart';
 import 'package:streamora/shared/widgets/cards.dart';
 
+/// WCAG 2.x contrast ratio between two opaque colors.
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final lighter = la > lb ? la : lb;
+  final darker = la > lb ? lb : la;
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 Widget _card({String? logoUrl, VoidCallback? onTap}) => MaterialApp(
   theme: AppTheme.dark(),
   home: Scaffold(
@@ -32,10 +41,63 @@ void main() {
 
       final artwork = tester.widget<Artwork>(find.byType(Artwork));
       expect(artwork.fit, BoxFit.contain);
-      final surface = tester.widget<ColoredBox>(
+      final surface = tester.widget<DecoratedBox>(
         find.byKey(const Key('channel-logo-surface')),
       );
-      expect(surface.color, AppColors.surfaceHigh);
+      final gradient =
+          (surface.decoration as BoxDecoration).gradient! as RadialGradient;
+      expect(gradient.colors.last, AppColors.surfaceHigh);
+    });
+
+    testWidgets('a soft light behind the logo lets dark logos show', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_card(logoUrl: 'https://example.test/c4.png'));
+
+      final surface = tester.widget<DecoratedBox>(
+        find.byKey(const Key('channel-logo-surface')),
+      );
+      final centre =
+          ((surface.decoration as BoxDecoration).gradient! as RadialGradient)
+              .colors
+              .first;
+      // A black logo reads on it, and a white one still stands out.
+      expect(_contrast(centre, Colors.black), greaterThanOrEqualTo(3));
+      expect(_contrast(centre, Colors.white), greaterThanOrEqualTo(4.5));
+    });
+
+    testWidgets('the logo stays clear of the quality chip and the X', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: Center(
+              // The size of the recent cards.
+              child: SizedBox(
+                width: 160,
+                height: 126,
+                child: ChannelCard(
+                  title: 'La 1',
+                  logoUrl: 'https://example.test/la1.png',
+                  qualityLabel: 'Full HD',
+                  onQualityTap: () {},
+                  onRemove: () {},
+                  onTap: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final logo = tester.getRect(find.byType(Artwork));
+      final chip = tester.getRect(find.byKey(const Key('channel-quality')));
+      final remove = tester.getRect(find.byKey(const Key('channel-remove')));
+      expect(logo.overlaps(chip), isFalse);
+      expect(logo.overlaps(remove), isFalse);
+      expect(logo.height, greaterThanOrEqualTo(12));
     });
 
     testWidgets('keeps a placeholder icon when the channel has no logo', (
