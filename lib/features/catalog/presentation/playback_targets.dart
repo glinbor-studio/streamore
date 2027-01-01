@@ -177,7 +177,7 @@ PlaybackTarget movieTarget(CatalogRepository repo, Movie movie) =>
     PlaybackTarget(
       kind: PlaybackKind.movie,
       id: movie.id,
-      title: movie.title,
+      title: cleanTitle(movie.title),
       subtitle: movie.year,
       imageUrl: movie.posterUrl,
       url: repo.movieUrl(movie),
@@ -197,7 +197,7 @@ PlaybackTarget episodeTarget(
   PlaybackTarget buildAt(int i) => PlaybackTarget(
     kind: PlaybackKind.episode,
     id: ordered[i].id,
-    title: detail.series.title,
+    title: cleanTitle(detail.series.title),
     subtitle:
         'T${ordered[i].season} E${ordered[i].number} · ${ordered[i].title}',
     seriesId: detail.series.id,
@@ -214,7 +214,7 @@ PlaybackTarget episodeTarget(
     return PlaybackTarget(
       kind: PlaybackKind.episode,
       id: episode.id,
-      title: detail.series.title,
+      title: cleanTitle(detail.series.title),
       subtitle: 'T${episode.season} E${episode.number} · ${episode.title}',
       seriesId: detail.series.id,
       imageUrl: detail.series.coverUrl,
