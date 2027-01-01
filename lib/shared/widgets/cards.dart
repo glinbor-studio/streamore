@@ -213,21 +213,25 @@ class _RemoveButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: tooltip,
-    child: InkResponse(
-      key: buttonKey,
-      onTap: onRemove,
-      radius: 24,
-      child: SizedBox.square(
-        dimension: 48,
-        child: Center(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.72),
-              shape: BoxShape.circle,
-            ),
-            child: const SizedBox.square(
-              dimension: 28,
-              child: Icon(Icons.close, size: 16, color: AppColors.text),
+    // The default highlight is a faint disc on a dark card.
+    child: FocusRing(
+      borderRadius: 24,
+      child: InkResponse(
+        key: buttonKey,
+        onTap: onRemove,
+        radius: 24,
+        child: SizedBox.square(
+          dimension: 48,
+          child: Center(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.72),
+                shape: BoxShape.circle,
+              ),
+              child: const SizedBox.square(
+                dimension: 28,
+                child: Icon(Icons.close, size: 16, color: AppColors.text),
+              ),
             ),
           ),
         ),
