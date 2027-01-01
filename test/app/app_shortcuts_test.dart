@@ -67,6 +67,30 @@ void main() {
     }
   }, variant: _windows);
 
+  testWidgets('Ctrl and a number work from a detail page too', (tester) async {
+    await pumpDemo(tester, _window);
+    await tester.tap(find.byType(PosterCard).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(DetailBackButton), findsOneWidget);
+
+    await _control(tester, LogicalKeyboardKey.digit4);
+
+    expect(find.byType(DetailBackButton), findsNothing);
+    expect(_section(tester), 3);
+  }, variant: _windows);
+
+  testWidgets('Ctrl and a number leave an open dialog alone', (tester) async {
+    await pumpDemo(tester, _window);
+    await _question(tester);
+    expect(find.byType(Dialog), findsOneWidget);
+    final before = _section(tester);
+
+    await _control(tester, LogicalKeyboardKey.digit4);
+
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(_section(tester), before);
+  }, variant: _windows);
+
   testWidgets('Ctrl+F goes to the search of the section on display', (
     tester,
   ) async {
