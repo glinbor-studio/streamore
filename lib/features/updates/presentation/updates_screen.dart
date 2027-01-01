@@ -15,6 +15,18 @@ class UpdatesScreen extends ConsumerWidget {
   /// Creates the screen.
   const new({super.key});
 
+  /// Opens Streamore in Microsoft Store, where a pending update waits.
+  Future<void> _openStore(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await ref.read(openStorePageProvider)();
+    } on Object {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('No se pudo abrir Microsoft Store.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(updateControllerProvider);
@@ -45,12 +57,22 @@ class UpdatesScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              if (state.buildInfo.channel == UpdateChannel.store)
+              if (state.buildInfo.channel == UpdateChannel.store) ...[
                 const Text(
                   'Las actualizaciones llegan desde Microsoft Store.',
                   textAlign: TextAlign.center,
-                )
-              else if (state.buildInfo.channel == UpdateChannel.test)
+                ),
+                const SizedBox(height: 16),
+                Center(
+                  child: OutlinedButton.icon(
+                    clipBehavior: Clip.none,
+                    key: const Key('updates-open-store'),
+                    icon: const Icon(Icons.storefront_outlined),
+                    label: const Text('Abrir Microsoft Store'),
+                    onPressed: () => unawaited(_openStore(context, ref)),
+                  ),
+                ),
+              ] else if (state.buildInfo.channel == UpdateChannel.test)
                 const Text(
                   'Esta es una versión de prueba: no avisa de '
                   'actualizaciones.',
