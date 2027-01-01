@@ -356,6 +356,24 @@ void main() {
     }
   });
 
+  testWidgets('back from the content returns to the section on display', (
+    tester,
+  ) async {
+    await _pumpDemoTv(tester);
+    expect(_focusedKey(), const Key('nav-movies'));
+
+    // Walk the rail down to Mi lista without opening it: Movies is
+    // still on display when focus enters the content.
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusedKey(), const Key('nav-library'));
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusIn<PosterCard>(tester), isTrue);
+
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(_focusedKey(), const Key('nav-movies'));
+  });
+
   testWidgets('down from the search box goes to the first result', (
     tester,
   ) async {
@@ -382,6 +400,33 @@ void main() {
     expect(_focusedKey(), const Key('live-view-channels'));
     await _key(tester, LogicalKeyboardKey.arrowDown);
     expect(_focusOnFirstCard<ChannelCard>(tester), isTrue);
+  });
+
+  testWidgets('the Canales | Guía selector shows the focus ring', (
+    tester,
+  ) async {
+    await _pumpDemoTv(tester);
+    await _key(tester, LogicalKeyboardKey.arrowUp);
+    await _key(tester, LogicalKeyboardKey.enter);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    for (var i = 0; i < 4 && !_focusInChannelCard(tester); i++) {
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+    }
+    for (var i = 0; i < 8 && _focusInChannelCard(tester); i++) {
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+    }
+    expect(
+      _focusedKey(),
+      anyOf(const Key('live-view-channels'), const Key('live-view-guide')),
+    );
+
+    final ring = find.ancestor(
+      of: find.byKey(_focusedKey()! as Key),
+      matching: find.byKey(const Key('focus-ring')),
+    );
+    expect(ring, findsOneWidget);
+    final box = tester.widget<DecoratedBox>(ring);
+    expect((box.decoration as BoxDecoration).border, isNotNull);
   });
 
   testWidgets('Series walk with D-pad and detail reaches episodes', (
