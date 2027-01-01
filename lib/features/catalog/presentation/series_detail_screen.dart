@@ -92,7 +92,7 @@ class _SeriesDetailState extends ConsumerState<SeriesDetailScreen> {
 
     final meta = [
       ?seriesCopiesYear([series, ...copies]),
-      if (series.rating != null) '${series.rating!.toStringAsFixed(1)}/10',
+      ?ratingLabel(series.rating),
     ].join('  ·  ');
 
     return Scaffold(

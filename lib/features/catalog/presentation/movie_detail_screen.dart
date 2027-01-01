@@ -52,7 +52,7 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
         false;
     final meta = [
       ?copiesYear([movie, ...copies]),
-      if (movie.rating != null) '${movie.rating!.toStringAsFixed(1)}/10',
+      ?ratingLabel(movie.rating),
       ?durationLabel(detail?.duration),
     ].join('  ·  ');
 
