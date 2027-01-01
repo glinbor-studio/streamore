@@ -261,6 +261,50 @@ void main() {
     expect(find.text('Hoy · viernes 25 dic'), findsOneWidget);
   });
 
+  testWidgets('clearing a search that emptied the guide keeps the hour', (
+    tester,
+  ) async {
+    final evening = DateTime(2026, 12, 25, 20, 10);
+    await _pump(tester, size: const Size(1280, 800), now: evening);
+    final before = tester.getTopLeft(find.text('Cine de la noche')).dx;
+
+    // Searching a channel without guide shows the empty state, then
+    // clearing the search brings the rows back.
+    await _pump(
+      tester,
+      size: const Size(1280, 800),
+      now: evening,
+      rows: [_row(2, 'Canal sin guía')],
+    );
+    expect(find.byKey(const Key('epg-empty')), findsOneWidget);
+    await _pump(tester, size: const Size(1280, 800), now: evening);
+
+    expect(
+      tester.getTopLeft(find.text('Cine de la noche')).dx,
+      moreOrLessEquals(before, epsilon: 1),
+    );
+  });
+
+  testWidgets('resizing the window keeps the hour on the left', (tester) async {
+    final evening = DateTime(2026, 12, 25, 20, 10);
+    // Minutes between the left of the timeline and the 21:00 programme.
+    double minutesTo21(double width) {
+      const channelWidth = 184.0;
+      final pxPerMinute = ((width - channelWidth) / 180).clamp(2.0, 4.5);
+      final block = find.byKey(
+        Key('epg-block-1-${DateTime(2026, 12, 25, 21).millisecondsSinceEpoch}'),
+      );
+      return (tester.getTopLeft(block).dx - channelWidth) / pxPerMinute;
+    }
+
+    await _pump(tester, size: const Size(1280, 800), now: evening);
+    expect(minutesTo21(1280), moreOrLessEquals(60, epsilon: 1));
+
+    await _pump(tester, size: const Size(700, 800), now: evening);
+
+    expect(minutesTo21(700), moreOrLessEquals(60, epsilon: 1));
+  });
+
   testWidgets('now is marked over the hours, never across the titles', (
     tester,
   ) async {
