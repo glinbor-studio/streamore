@@ -27,6 +27,14 @@ DesktopShortcutActions _actions({
   nextEpisode: nextEpisode,
 );
 
+/// The button inside a halo, or [w] itself.
+Widget _unhaloed(Widget w) =>
+    w is DecoratedBox && w.decoration is BoxDecoration ? w.child! : w;
+
+bool _isHalo(Widget w) =>
+    w is DecoratedBox &&
+    (w.decoration as BoxDecoration?)?.gradient is RadialGradient;
+
 void main() {
   late ValueNotifier<EpisodeLabels> labels;
   late List<String> calls;
@@ -326,7 +334,7 @@ void main() {
     // media_kit's own focusable buttons come wrapped too.
     final wrapped = [
       for (final w in data.bottomButtonBar.whereType<FocusRing>())
-        w.child.runtimeType,
+        _unhaloed(w.child).runtimeType,
     ];
     expect(
       wrapped,
@@ -336,5 +344,42 @@ void main() {
         MaterialDesktopFullscreenButton,
       ]),
     );
+  });
+
+  testWidgets('every button has a dark halo, to read over a light video', (
+    tester,
+  ) async {
+    final choices = ValueNotifier<TrackChoices>((audio: true, subtitles: true));
+    addTearDown(choices.dispose);
+    final data = theme(choices: choices, onChannels: () {}, onGuide: () {});
+
+    await pumpBar(tester, data.topButtonBar);
+    for (final key in ['player-back', 'player-guide', 'player-channels']) {
+      expect(
+        find.ancestor(
+          of: find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(IconButton),
+          ),
+          matching: find.byWidgetPredicate(_isHalo),
+        ),
+        findsOneWidget,
+        reason: key,
+      );
+    }
+    for (final ring in data.bottomButtonBar.whereType<FocusRing>()) {
+      expect(_isHalo(ring.child), isTrue, reason: '${ring.child}');
+    }
+  });
+
+  testWidgets('text over the video carries a shadow', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: ReadableOverVideo(child: Text('12:00 / 45:00'))),
+    );
+
+    final style = DefaultTextStyle.of(
+      tester.element(find.text('12:00 / 45:00')),
+    ).style;
+    expect(style.shadows, isNotEmpty);
   });
 }
