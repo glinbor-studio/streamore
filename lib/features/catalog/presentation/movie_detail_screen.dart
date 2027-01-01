@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:streamora/app/download_button.dart';
 import 'package:streamora/app/downloads.dart';
+import 'package:streamora/app/episode_status.dart';
 import 'package:streamora/app/library_toggle.dart';
 import 'package:streamora/features/catalog/domain/copies.dart';
 import 'package:streamora/features/catalog/domain/media.dart';
@@ -42,6 +43,13 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
     final plot = detail?.plot ?? movie.plot;
     final genres = genreList(detail?.genre ?? movie.genre);
     final isWide = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
+    // Same wording as the "Seguir viendo" card of a film left halfway.
+    final resume =
+        ref
+            .watch(episodeProgressProvider)
+            .value
+            ?.containsKey('movie:${movie.id}') ??
+        false;
     final meta = [
       ?copiesYear([movie, ...copies]),
       if (movie.rating != null) '${movie.rating!.toStringAsFixed(1)}/10',
@@ -113,7 +121,7 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
                         movieTarget(ref.read(catalogRepositoryProvider), movie),
                       ),
                       icon: const Icon(Icons.play_arrow),
-                      label: const Text('Reproducir'),
+                      label: Text(resume ? 'Reanudar' : 'Reproducir'),
                     ),
                     LibraryToggleButton(kind: LibraryKind.movie, id: movie.id),
                     // Icon only on phones, so the three actions share a row.
