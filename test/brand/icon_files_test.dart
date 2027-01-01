@@ -23,11 +23,36 @@ final List<String> _icons = [
   'windows/runner/resources/app_icon.ico',
 ];
 
+/// Sizes Windows picks for the taskbar, title bar, Start and Alt+Tab.
+const _windowsSizes = [16, 24, 32, 48, 256];
+
+/// Side and bytes of each image in an .ico file.
+Map<int, Uint8List> _icoImages(String path) {
+  final bytes = File(path).readAsBytesSync();
+  final data = ByteData.sublistView(bytes);
+  final count = data.getUint16(4, Endian.little);
+  return {
+    for (var i = 0; i < count; i++)
+      (bytes[6 + i * 16] == 0 ? 256 : bytes[6 + i * 16]): Uint8List.sublistView(
+        bytes,
+        data.getUint32(6 + i * 16 + 12, Endian.little),
+        data.getUint32(6 + i * 16 + 12, Endian.little) +
+            data.getUint32(6 + i * 16 + 8, Endian.little),
+      ),
+  };
+}
+
+/// Width and height of a PNG, from its header.
+(int, int) _pngSize(Uint8List bytes) {
+  final data = ByteData.sublistView(bytes);
+  return (data.getUint32(16), data.getUint32(20));
+}
+
 /// Reads the pixel at a fraction of the width and height of an image.
 Future<ui.Color Function(double x, double y)> _read(String path) async {
   var bytes = File(path).readAsBytesSync();
-  // The .ico holds a single PNG after its 22 bytes of header.
-  if (path.endsWith('.ico')) bytes = Uint8List.sublistView(bytes, 22);
+  // The largest image of the .ico.
+  if (path.endsWith('.ico')) bytes = _icoImages(path)[256]!;
   final codec = await ui.instantiateImageCodec(bytes);
   final image = (await codec.getNextFrame()).image;
   final data = (await image.toByteData())!;
@@ -74,6 +99,37 @@ void main() {
       }
     });
   }
+
+  // Without these, Windows draws the 44 px logo on a coloured plate in
+  // the taskbar instead of the logo alone.
+  for (final size in _windowsSizes) {
+    for (final variant in ['', '_altform-unplated']) {
+      final path = 'msix/Assets/Square44x44Logo.targetsize-$size$variant.png';
+      test('$path is a $size px icon with the colors of the app', () async {
+        expect(File(path).existsSync(), isTrue, reason: path);
+        expect(_pngSize(File(path).readAsBytesSync()), (size, size));
+        if (size >= 32) {
+          final pixel = await _read(path);
+          expect(pixel(0.35, 0.36), _near(AppColors.accent));
+        }
+      });
+    }
+  }
+
+  test('the MSIX carries a resource index, so Windows finds those icons', () {
+    // Without resources.pri Windows only looks for the exact file name.
+    final pack = File('msix/pack.ps1').readAsStringSync();
+    expect(pack, contains('makepri'));
+    expect(pack, contains('resources.pri'));
+  });
+
+  test('the Windows .ico holds every size Windows asks for', () {
+    final images = _icoImages('windows/runner/resources/app_icon.ico');
+    expect(images.keys, containsAll(_windowsSizes));
+    for (final MapEntry(key: size, value: png) in images.entries) {
+      expect(_pngSize(png), (size, size), reason: '$size px image');
+    }
+  });
 
   for (final name in ['Wide310x150Logo', 'SplashScreen']) {
     test('$name has the background of the app', () async {
