@@ -485,6 +485,43 @@ void main() {
     expect(FocusManager.instance.primaryFocus!.context, rememberedPoster);
   });
 
+  testWidgets('one press of down or up moves from episode to episode', (
+    tester,
+  ) async {
+    await _pumpDemoTv(tester);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    await _key(tester, LogicalKeyboardKey.enter);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    await _key(tester, LogicalKeyboardKey.enter);
+    for (var i = 0; i < 10 && !_focusIn<EpisodeCard>(tester); i++) {
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+    }
+    int? episode() => FocusManager.instance.primaryFocus?.context
+        ?.findAncestorWidgetOfExactType<EpisodeCard>()
+        ?.number;
+    final first = episode()!;
+
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(episode(), first + 1);
+    expect(_focusedKey(), const Key('episode-card-body'));
+    _expectFocusOnScreen(tester, 'next episode');
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(episode(), first + 2);
+    await _key(tester, LogicalKeyboardKey.arrowUp);
+    expect(episode(), first + 1);
+    expect(_focusedKey(), const Key('episode-card-body'));
+
+    // The download button is still one press to the right.
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focusedKey(), const Key('download-button'));
+    expect(episode(), first + 1);
+    await _key(tester, LogicalKeyboardKey.arrowLeft);
+    expect(_focusedKey(), const Key('episode-card-body'));
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(episode(), first + 2);
+  });
+
   testWidgets('login walks with D-pad and text fields let focus leave', (
     tester,
   ) async {
