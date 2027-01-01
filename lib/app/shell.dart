@@ -24,6 +24,7 @@ import 'package:streamora/features/updates/presentation/update_providers.dart';
 import 'package:streamora/features/updates/presentation/updates_screen.dart';
 import 'package:streamora/shared/theme/app_theme.dart';
 import 'package:streamora/shared/widgets/cards.dart';
+import 'package:streamora/shared/widgets/directional_text_field.dart';
 import 'package:streamora/shared/widgets/layout.dart';
 import 'package:streamora/shared/widgets/logo.dart';
 import 'package:streamora/shared/widgets/nav.dart';
@@ -194,7 +195,23 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       return inCard && box is RenderBox && box.hasSize && box.size.width >= 120;
     }
 
-    if (!isCardBody(currentContext)) return KeyEventResult.ignored;
+    if (!isCardBody(currentContext)) {
+      // Down from a header control (the Canales | Guía selector) into
+      // the cards: the first card of the row, not the star of
+      // whichever card is nearest.
+      if (direction != TraversalDirection.down) return KeyEventResult.ignored;
+      final card = rowBelow(current).where((n) {
+        final context = n.context;
+        return context != null && isCardBody(context);
+      }).firstOrNull;
+      if (card == null) return KeyEventResult.ignored;
+      card.requestFocus();
+      Scrollable.ensureVisible(
+        card.context!,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+      return KeyEventResult.handled;
+    }
     final currentBox = currentContext.findRenderObject()! as RenderBox;
     final from = currentBox.localToGlobal(currentBox.size.center(Offset.zero));
     FocusNode? best;

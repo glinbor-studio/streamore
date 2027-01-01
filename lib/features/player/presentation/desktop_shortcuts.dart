@@ -55,7 +55,8 @@ class DesktopShortcutActions {
   final VoidCallback? previousEpisode;
 }
 
-/// Desktop shortcuts: arrows seek 10 seconds, `N`/`P` change episode.
+/// Desktop shortcuts: arrows seek 10 seconds, `N`/`P` change episode,
+/// `F` or `F11` toggle full screen.
 Map<ShortcutActivator, VoidCallback> desktopShortcuts(
   DesktopShortcutActions actions,
 ) {
@@ -74,13 +75,13 @@ Map<ShortcutActivator, VoidCallback> desktopShortcuts(
         actions.seek(const Duration(seconds: -10)),
     const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
         actions.seek(const Duration(seconds: 10)),
-    const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-        actions.volume(5),
+    const SingleActivator(LogicalKeyboardKey.arrowUp): () => actions.volume(5),
     const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
         actions.volume(-5),
     const SingleActivator(LogicalKeyboardKey.keyN): next,
     const SingleActivator(LogicalKeyboardKey.keyP): previous,
     const SingleActivator(LogicalKeyboardKey.keyF): actions.toggleFullscreen,
+    const SingleActivator(LogicalKeyboardKey.f11): actions.toggleFullscreen,
     const SingleActivator(LogicalKeyboardKey.escape): () {
       if (actions.isFullscreen()) {
         actions.exitFullscreen();

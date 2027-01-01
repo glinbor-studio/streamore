@@ -145,6 +145,36 @@ void _expectFocusOnScreen(WidgetTester tester, String step) {
   );
 }
 
+/// Whether focus is on the main tappable of the top-left card [T] on
+/// screen: the first result, as a reader would see it.
+bool _focusOnFirstCard<T extends Widget>(WidgetTester tester) {
+  final focusContext = FocusManager.instance.primaryFocus!.context!;
+  final focused = focusContext.findRenderObject()! as RenderBox;
+  if (focused.size.width < 120) return false;
+  final card = focusContext.findAncestorRenderObjectOfType<RenderBox>();
+  Element? cardElement;
+  focusContext.visitAncestorElements((element) {
+    if (element.widget is T) cardElement = element;
+    return cardElement == null;
+  });
+  if (card == null || cardElement == null) return false;
+  final at = (cardElement!.renderObject! as RenderBox).localToGlobal(
+    Offset.zero,
+  );
+  final screen = Offset.zero & tester.view.physicalSize / 2;
+  for (final element in find.byType(T).evaluate()) {
+    final other = (element.renderObject! as RenderBox).localToGlobal(
+      Offset.zero,
+    );
+    if (!screen.contains(other)) continue;
+    if (other.dy < at.dy - 1 ||
+        (other.dy - at.dy).abs() <= 1 && other.dx < at.dx - 1) {
+      return false;
+    }
+  }
+  return true;
+}
+
 void main() {
   testWidgets('shell and Live walk with D-pad, OK and back', (tester) async {
     await _pumpDemoTv(tester);
@@ -342,6 +372,34 @@ void main() {
 
     await _key(tester, LogicalKeyboardKey.escape);
     expect(_focusedKey(), const Key('nav-movies'));
+  });
+
+  testWidgets('down from the search box goes to the first result', (
+    tester,
+  ) async {
+    await _pumpDemoTv(tester);
+    await tester.showKeyboard(find.byType(TextField).first);
+    await tester.enterText(find.byType(TextField).first, 'e');
+    await tester.pumpAndSettle();
+    expect(find.byType(PosterCard), findsWidgets);
+
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusOnFirstCard<PosterCard>(tester), isTrue);
+  });
+
+  testWidgets('down from the Live search reaches Canales, then a card', (
+    tester,
+  ) async {
+    await _pumpDemoTv(tester);
+    await _key(tester, LogicalKeyboardKey.arrowUp);
+    await _key(tester, LogicalKeyboardKey.enter);
+    await tester.showKeyboard(find.byType(TextField).first);
+    await tester.pumpAndSettle();
+
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusedKey(), const Key('live-view-channels'));
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusOnFirstCard<ChannelCard>(tester), isTrue);
   });
 
   testWidgets('Series walk with D-pad and detail reaches episodes', (

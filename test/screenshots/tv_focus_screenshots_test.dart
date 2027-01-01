@@ -324,11 +324,12 @@ void main() {
 
     // Right onto the first poster, down to a trending one (Continue
     // watching would play instead of opening the detail), OK opens
-    // the detail with Reproducir focused.
+    // the detail with its play button focused. The demo has this film
+    // half watched, so the button offers to resume it.
     await _key(tester, LogicalKeyboardKey.arrowRight);
     await _key(tester, LogicalKeyboardKey.arrowDown);
     await _key(tester, LogicalKeyboardKey.enter);
-    expect(find.text('Reproducir'), findsOneWidget);
+    expect(find.text('Reanudar'), findsOneWidget);
     await shotScreenshot(tester, 'tv-36-movie-detail-focus', 2);
   });
 

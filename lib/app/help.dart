@@ -111,6 +111,7 @@ const List<List<_Section>> _windowsHelp = [
         'Pantalla completa',
         keys: [
           ['F'],
+          ['F11'],
         ],
       ),
       _Entry(
