@@ -21,6 +21,7 @@ import 'package:streamora/features/player/presentation/episode_label.dart';
 import 'package:streamora/features/player/presentation/mobile_player_controls.dart';
 import 'package:streamora/features/player/presentation/source_failover_notice.dart';
 import 'package:streamora/features/player/presentation/track_choices.dart';
+import 'package:streamora/shared/widgets/focus_ring.dart';
 
 import 'screenshot_harness.dart';
 
@@ -175,6 +176,11 @@ void _windowsSuite() {
     );
 
     Widget substitute(Widget w) => switch (w) {
+      // The app wraps media_kit's buttons in a focus ring.
+      FocusRing(:final borderRadius, :final child) => FocusRing(
+        borderRadius: borderRadius,
+        child: substitute(child),
+      ),
       MaterialDesktopPlayOrPauseButton() => IconButton(
         icon: const Icon(Icons.pause),
         color: Colors.white,

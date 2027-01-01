@@ -708,6 +708,33 @@ void main() {
       expect(enabled('library-folder-right'), isFalse);
     });
 
+    testWidgets('right click on a folder opens its menu', (tester) async {
+      await pumpLibrary(tester);
+
+      await tester.tap(
+        find.byKey(const Key('library-folder-movies')),
+        buttons: kSecondaryMouseButton,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('library-folder-sort')), findsOneWidget);
+    });
+
+    testWidgets('right click on a folder in the list opens its menu', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, size: const Size(400, 800));
+      expect(find.byType(FolderRow), findsWidgets);
+
+      await tester.tap(
+        find.byKey(const Key('library-folder-movies')),
+        buttons: kSecondaryMouseButton,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('library-folder-sort')), findsOneWidget);
+    });
+
     testWidgets('built-in folders can only be sorted', (tester) async {
       await pumpLibrary(tester);
 
